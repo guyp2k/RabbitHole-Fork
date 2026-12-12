@@ -1,0 +1,226 @@
+"use strict";
+(function (root, factory) {
+  const model = factory();
+  if (typeof module === "object" && module.exports) module.exports = model;
+  else root.tvModel = model;
+})(typeof self !== "undefined" ? self : this, function () {
+  const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+  const STATE_LABELS = { playing: "Playing", paused: "Paused", stopped: "Stopped", loading: "Loading" };
+  const STARS = { love: 5, like: 4, ok: 3, dislike: 2, never: 1 };
+
+  function clock(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    const hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60), secs = total % 60;
+    return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}` : `${minutes}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function roonSummary(now = {}) {
+    const lookup = now.radio_lookup || {}, enriched = now.radio_enrichment || {};
+    if (lookup.title && lookup.artist) return { title: clean(lookup.title), artist: clean(lookup.artist), album: clean(enriched.album || lookup.album) };
+    if (enriched.title && enriched.artist) return { title: clean(enriched.title), artist: clean(enriched.artist), album: clean(enriched.album || now.three_line?.line3) };
+    return {
+      title: clean(now.two_line?.line1 || now.three_line?.line1 || now.one_line?.line1),
+      artist: clean(now.two_line?.line2 || now.three_line?.line2 || now.one_line?.line2),
+      album: clean(now.three_line?.line3)
+    };
+  }
+
+  function metadataArtAllowed(now = {}, metadata = {}) {
+    const roonMs = Number(now.length || 0) * 1000, metadataMs = Number(metadata.durationMs || 0);
+    if (!(roonMs > 0) || !(metadataMs > 0)) return true;
+    return Math.abs(roonMs - metadataMs) <= Math.max(30000, roonMs * 0.12);
+  }
+
+  function roonArt(now = {}) {
+    const radio = now.radio_enrichment || {}, metadata = now.metadata_enrichment || {};
+    const allowed = metadataArtAllowed(now, metadata);
+    const meta = allowed ? [metadata.sourceImageUrl, metadata.imageUrl] : [];
+    const roon = now.image_key ? `/api/roon/image/${encodeURIComponent(now.image_key)}?width=720&height=720` : "";
+    const list = now.radio_lookup ? [...meta, radio.sourceImageUrl, radio.imageUrl, roon] : [roon, ...meta, radio.sourceImageUrl, radio.imageUrl];
+    return list.map(clean).find((url) => /^(https?:\/\/|\/api\/)/.test(url)) || "";
+  }
+
+  function roonUpNext(zone = {}, summary = {}) {
+    if (zone.now_playing?.radio_lookup) return "";
+    const items = Array.isArray(zone.queue?.items) ? zone.queue.items : [];
+    const playingTitle = clean(summary.title).toLowerCase();
+    const rest = items.length && playingTitle && clean(items[0].title).toLowerCase().startsWith(playingTitle) ? items.slice(1) : items;
+    const count = Number(zone.queue_items_remaining);
+    const left = Number(zone.queue_time_remaining);
+    const parts = [];
+    if (rest[0]?.title) parts.push(clean(rest[0].title));
+    if (Number.isFinite(count) && count > 0) parts.push(`${count} queued`);
+    if (Number.isFinite(left) && left > 0) parts.push(`${clock(left)} left`);
+    return parts.length ? parts.join(" · ") : "";
+  }
+
+  function roonVolume(zone = {}) {
+    const output = (zone.outputs || []).find((candidate) => candidate.volume) || null;
+    const volume = output?.volume;
+    if (!volume) return null;
+    return { outputId: output.output_id, value: volume.value ?? null, min: volume.min ?? 0, max: volume.max ?? 100, step: volume.step ?? 1, type: volume.type || "", muted: !!volume.is_muted };
+  }
+
+  function roonCard(zone) {
+    if (!zone) return null;
+    const now = zone.now_playing || null;
+    const summary = now ? roonSummary(now) : { title: "", artist: "", album: "" };
+    const length = Math.max(0, Number(now?.length || 0));
+    const live = !!now?.radio_lookup;
+    const stars = STARS[clean(zone.memoryTrack?.feedback).toLowerCase()] || 0;
+    return {
+      system: "roon",
+      id: zone.zone_id,
+      room: clean(zone.display_name),
+      state: clean(zone.state) || "stopped",
+      title: summary.title,
+      artist: summary.artist,
+      album: summary.album && ![summary.title, summary.artist].some((value) => value.toLowerCase() === summary.album.toLowerCase()) ? summary.album : "",
+      art: now ? roonArt(now) : "",
+      position: Math.max(0, Number(now?.seek_position || 0)),
+      duration: live ? 0 : length,
+      live,
+      canSeek: !!zone.is_seek_allowed && length > 0 && !live,
+      stars,
+      upNext: now ? roonUpNext(zone, summary) : "",
+      volume: roonVolume(zone),
+      waveform: now && !live ? `/api/roon/waveform?zone_id=${encodeURIComponent(zone.zone_id)}` : "",
+      trackKey: now ? [zone.zone_id, summary.title, summary.artist, summary.album, length].join("|") : ""
+    };
+  }
+
+  function lyrionUpNext(status = {}) {
+    const queue = Array.isArray(status.queue) ? status.queue : [];
+    const index = Number(status.queueIndex) || 0;
+    const next = queue.find((item) => item.index === index + 1);
+    const remaining = Math.max(0, (Number(status.queueCount) || 0) - index - 1);
+    const parts = [];
+    if (next) parts.push([clean(next.title), clean(next.artist)].filter(Boolean).join(" - "));
+    if (remaining) parts.push(`${remaining} queued`);
+    return parts.join(" · ");
+  }
+
+  function lyrionCard(status) {
+    if (!status || !status.playerId) return null;
+    const now = status.nowPlaying || null;
+    const duration = Math.max(0, Number(status.duration || 0));
+    const volume = status.volume || null;
+    const local = now?.source === "Local" && /^\d+$/.test(String(now?.id || ""));
+    return {
+      system: "lyrion",
+      id: status.playerId,
+      room: clean(status.playerName),
+      state: status.connected === false ? "stopped" : clean(status.state) || "stopped",
+      title: clean(now?.title),
+      artist: clean(now?.artist),
+      album: clean(now?.album),
+      art: clean(now?.artwork),
+      position: Math.max(0, Number(status.position || 0)),
+      duration,
+      live: !!now && !duration,
+      canSeek: !!status.canSeek && duration > 0,
+      stars: 0,
+      upNext: now ? lyrionUpNext(status) : "",
+      volume: volume ? { value: volume.value ?? null, min: volume.min ?? 0, max: volume.max ?? 100, step: volume.step ?? 1, type: volume.type || "", muted: !!volume.is_muted } : null,
+      waveform: local ? `/api/lyrion/waveform?trackId=${encodeURIComponent(now.id)}` : "",
+      trackKey: now ? [status.playerId, now.id, now.url, now.title].join("|") : "",
+      hqplayer: status.hqplayer || null
+    };
+  }
+
+  function formatChips(details = {}) {
+    if (!details) return [];
+    const chips = [];
+    const rate = Number(details.sampleRate) || 0, bits = Number(details.bitDepth) || 0;
+    const head = [clean(details.format), rate ? `${+(rate / 1000).toFixed(1)} kHz${bits ? ` / ${bits}-bit` : ""}` : ""].filter(Boolean).join(" · ");
+    if (head) chips.push(head);
+    if (Number(details.trackNumber) > 0) chips.push(`Track ${details.trackNumber}`);
+    if (Number(details.year) > 0) chips.push(String(details.year));
+    return chips;
+  }
+
+  function view(card, now = Date.now(), receivedAt = now) {
+    if (!card) return { empty: true, stateLabel: "", title: "Nothing Playing", artist: "", album: "", room: "", elapsed: "", total: "", seekMax: 1, seekValue: 0, seekable: false, playing: false };
+    const playing = card.state === "playing";
+    const drift = playing && card.duration ? Math.max(0, (now - receivedAt) / 1000) : 0;
+    const position = card.duration ? Math.min(card.duration, card.position + drift) : card.position;
+    return {
+      empty: !card.title,
+      stateLabel: STATE_LABELS[card.state] || clean(card.state),
+      playing,
+      title: card.title || "Nothing Playing",
+      artist: card.artist,
+      album: card.album,
+      room: card.room,
+      art: card.art,
+      stars: card.stars,
+      upNext: card.upNext,
+      seekable: card.canSeek,
+      seekMax: card.duration || 1,
+      seekValue: card.duration ? Math.floor(position) : 0,
+      elapsed: card.title ? clock(position) : "",
+      total: card.live ? "Live" : card.duration ? clock(card.duration) : "",
+      volumeText: card.volume && card.volume.value !== null ? `${card.volume.value}${card.volume.type === "db" ? " dB" : ""}${card.volume.muted ? " · Muted" : ""}` : ""
+    };
+  }
+
+  function pickZone(zones = [], wanted = "") {
+    const list = Array.isArray(zones) ? zones : [];
+    return list.find((zone) => zone.zone_id === wanted)
+      || list.find((zone) => zone.state === "playing" && zone.now_playing)
+      || list.find((zone) => zone.now_playing)
+      || list[0]
+      || null;
+  }
+
+  function pickPlayer(players = [], wanted = "", fallback = "") {
+    const list = Array.isArray(players) ? players : [];
+    return list.find((player) => player.id === wanted)
+      || list.find((player) => player.id === fallback)
+      || list.find((player) => player.playing)
+      || list[0]
+      || null;
+  }
+
+  function seekHeld(hold, card, now = Date.now()) {
+    return !!card && !!hold && hold.key === card.trackKey && now < hold.until;
+  }
+
+  const KEY_ACTIONS = {
+    MediaPlayPause: "playpause", MediaPlay: "play", MediaPause: "pause", MediaStop: "stop",
+    MediaTrackNext: "next", MediaTrackPrevious: "previous", MediaFastForward: "forward", MediaRewind: "rewind"
+  };
+  const KEYCODE_ACTIONS = { 85: "playpause", 126: "play", 127: "pause", 86: "stop", 87: "next", 88: "previous", 90: "forward", 89: "rewind", 179: "playpause", 176: "next", 177: "previous", 178: "stop" };
+  const DIRECTIONS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+
+  function keyAction(event = {}) {
+    return KEY_ACTIONS[event.key] || KEYCODE_ACTIONS[event.keyCode] || null;
+  }
+
+  function keyDirection(event = {}) {
+    return DIRECTIONS[event.key] || { 37: "left", 38: "up", 39: "right", 40: "down" }[event.keyCode] || null;
+  }
+
+  function nextFocus(from, candidates, direction) {
+    if (!from || !Array.isArray(candidates)) return null;
+    const cx = from.left + from.width / 2, cy = from.top + from.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const candidate of candidates) {
+      const rect = candidate.rect;
+      if (!rect || candidate === from.self) continue;
+      const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+      let main, cross;
+      if (direction === "left") { if (rect.left + rect.width > from.left + 1 && x >= cx) continue; main = cx - x; cross = Math.abs(y - cy); }
+      else if (direction === "right") { if (rect.left < from.left + from.width - 1 && x <= cx) continue; main = x - cx; cross = Math.abs(y - cy); }
+      else if (direction === "up") { if (rect.top + rect.height > from.top + 1 && y >= cy) continue; main = cy - y; cross = Math.abs(x - cx); }
+      else if (direction === "down") { if (rect.top < from.top + from.height - 1 && y <= cy) continue; main = y - cy; cross = Math.abs(x - cx); }
+      else return null;
+      if (main <= 0) continue;
+      const score = main + cross * 2;
+      if (score < bestScore) { bestScore = score; best = candidate; }
+    }
+    return best;
+  }
+
+  return { clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, nextFocus };
+});
