@@ -50,11 +50,15 @@
     return { setPeaks(next) { peaks = Array.isArray(next) && next.length ? next : null; drawn = ""; draw(); } };
   }
 
-  async function load(url, key, current, target) {
+  const ROON_TRIES = 4, RETRY_MS = 8000;
+
+  async function load(url, key, current, target, triesLeft = 1) {
     try {
       const response = await fetch(url, { cache: "no-store" });
       const data = response.ok ? await response.json() : null;
-      if (current() === key) target.setPeaks(data?.peaks || null);
+      if (current() !== key) return;
+      if (!data?.peaks && triesLeft > 1) return void setTimeout(() => { if (current() === key) void load(url, key, current, target, triesLeft - 1); }, RETRY_MS);
+      target.setPeaks(data?.peaks || null);
     } catch { if (current() === key) target.setPeaks(null); }
   }
 
@@ -70,7 +74,7 @@
       const key = zone && lines.line1 ? JSON.stringify([zone.zone_id, lines.line1, lines.line2, lines.line3, zone.now_playing.length]) : "";
       if (key === roonKey) return;
       roonKey = key; roon.setPeaks(null);
-      if (key) void load(`/api/roon/waveform?zone_id=${encodeURIComponent(zone.zone_id)}`, key, () => roonKey, roon);
+      if (key) void load(`/api/roon/waveform?zone_id=${encodeURIComponent(zone.zone_id)}`, key, () => roonKey, roon, ROON_TRIES);
     }, 1000);
   }
 

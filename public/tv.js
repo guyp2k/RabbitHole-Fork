@@ -42,6 +42,7 @@
 
   const wave = window.waveformSeek.attach($("tvSeek"));
   let waveKey = "";
+  const WAVE_TRIES = 4, WAVE_RETRY_MS = 8000;
 
   function rooms() {
     return state.system === "roon"
@@ -204,6 +205,17 @@
     if (!state.userMoved || (state.focused && (!state.focused.isConnected || !focusable(state.focused)))) focus(defaultFocus());
   }
 
+  function loadWave(url, waveFor, triesLeft) {
+    getJson(url)
+      .then((result) => {
+        if (waveKey !== waveFor) return;
+        if (!result?.peaks && triesLeft > 1) return void setTimeout(() => { if (waveKey === waveFor) loadWave(url, waveFor, triesLeft - 1); }, WAVE_RETRY_MS);
+        wave.setPeaks(result?.peaks || null);
+        $("tvWaveNote").textContent = model.waveNote(result);
+      })
+      .catch(() => {});
+  }
+
   function trackChanged() {
     const card = state.card;
     const key = card?.trackKey || "";
@@ -212,15 +224,12 @@
     state.trackKey = key;
     state.format = "";
     const nextWave = card?.waveform || "";
-    if (nextWave !== waveKey) {
-      waveKey = nextWave;
+    const nextKey = nextWave ? `${key}|${nextWave}` : "";
+    if (nextKey !== waveKey) {
+      waveKey = nextKey;
       wave.setPeaks(null);
       $("tvWaveNote").textContent = "";
-      if (nextWave) {
-        getJson(nextWave)
-          .then((result) => { if (waveKey !== nextWave) return; wave.setPeaks(result?.peaks || null); $("tvWaveNote").textContent = model.waveNote(result); })
-          .catch(() => {});
-      }
+      if (nextWave) loadWave(nextWave, nextKey, WAVE_TRIES);
     }
     if (card && state.system === "roon" && card.title) {
       getJson(`/api/roon/source-format?zone_id=${encodeURIComponent(card.id)}`)

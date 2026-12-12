@@ -197,9 +197,10 @@ test("a Roon track whose file credits a different track artist is still found th
   assert.equal(libraryTrackId(track, [file]), "", "a title-search row with another artist is not trusted on its own");
 });
 
-test("the Roon waveform never names Lyrion when a track has no file", () => {
+test("the Roon waveform route never names Lyrion", () => {
   const server = fs.readFileSync(path.join(__dirname, "..", "src", "server.js"), "utf8");
   const route = server.slice(server.indexOf('pathname === "/api/roon/waveform"'), server.indexOf('pathname === "/api/roon/source-format"'));
-  assert.match(route, /reason: "No waveform: this track's file is not in your music library\." \}/);
+  const module = fs.readFileSync(path.join(__dirname, "..", "src", "roonWaveform.js"), "utf8");
   assert.doesNotMatch(route, /Lyrion|LMS/);
+  assert.doesNotMatch(module.match(/const NOTHING_PLAYING = .*\n.*\n/)[0], /Lyrion|LMS|library/i);
 });
