@@ -440,7 +440,6 @@
     const direction = model.keyDirection(event);
     if (direction) {
       event.preventDefault();
-      if (state.focused?.id === "tvSeek" && (direction === "left" || direction === "right")) return void seekBy(direction === "right" ? 10 : -10);
       return move(direction);
     }
     if (model.isBack(event) && !(event.key === "Backspace" && event.target?.tagName === "INPUT")) {
@@ -459,7 +458,7 @@
   document.addEventListener("click", (event) => {
     if (wake()) return;
     const element = event.target.closest("[data-tv-focus]");
-    if (!element || element.id === "tvSeek") return;
+    if (!element) return;
     state.userMoved = true;
     focus(element);
     activate(element);

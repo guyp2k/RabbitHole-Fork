@@ -72,7 +72,8 @@ The same screen drives Lyrion players: Now Playing, the queue, Browse (Search, H
 |-----|------|
 | D-pad | Moves between controls. The cursor stays where you leave it |
 | OK | Presses the focused control |
-| Play/pause, next, previous, stop, fast forward, rewind | Control the zone or player on screen |
+| Play/pause, next, previous, stop | Control the zone or player on screen |
+| Fast forward, rewind | Skip 10 seconds forward or back. The seek bar itself cannot be selected with the D-pad |
 | Back | Closes a menu, leaves a folder, returns from Browse to Now Playing, then leaves the app |
 | Menu (Android app) | Changes the server address |
 

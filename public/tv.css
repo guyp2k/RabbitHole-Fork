@@ -185,8 +185,6 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
   box-shadow: 0 0 0 0.35vw rgba(216, 177, 255, 0.45), 0 0 2vw rgba(216, 177, 255, 0.6);
 }
 .tvButton.tvFocus { transform: scale(1.08); }
-.tvSeek .waveformSeek:has(> input.tvFocus) { outline: 3px solid #fff; outline-offset: 0.6vh; box-shadow: 0 0 2vw rgba(216, 177, 255, 0.5); }
-.tvSeek .waveformSeek:has(> input:focus-visible) { outline: 3px solid #fff; }
 
 .tvTile.tvFocus { border-color: transparent !important; box-shadow: none; }
 .tvMenuAction.tvFocus { background: rgba(216, 177, 255, 0.28); }
