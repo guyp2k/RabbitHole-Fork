@@ -80,6 +80,35 @@
     return rails().find((rail) => rail.id === section())?.label || "";
   }
 
+  let roonPlaylistLine = Promise.resolve();
+  let coverRun = 0;
+  const roonCovers = new Map();
+
+  function roonPlaylistLookup(body) {
+    const run = roonPlaylistLine.then(() => app.postJson("/api/roon/playlist-tracks", body));
+    roonPlaylistLine = run.catch(() => {});
+    return run;
+  }
+
+  async function fillRoonCovers(tiles) {
+    const run = ++coverRun;
+    for (const tile of tiles) {
+      const call = tile.actions[0]?.call;
+      if (tile.art || call?.kind !== "roon-playlist") continue;
+      if (!roonCovers.has(tile.title)) {
+        if (run !== coverRun) return;
+        try { roonCovers.set(tile.title, model.playlistCover(await roonPlaylistLookup({ itemKey: call.itemKey, title: call.title }))); } catch { roonCovers.set(tile.title, ""); }
+      }
+      if (run !== coverRun) return;
+      const art = roonCovers.get(tile.title);
+      const index = browse.tiles.indexOf(tile);
+      const slot = index >= 0 ? $("tvGrid").querySelector(`[data-tv-tile="${index}"] .tvTileArt`) : null;
+      if (!art || !slot) continue;
+      tile.art = art;
+      slot.replaceChildren(el("img", { src: art, alt: "", loading: "lazy", decoding: "async" }));
+    }
+  }
+
   function renderGrid(sections, append = false) {
     const grid = $("tvGrid");
     if (!append) { grid.replaceChildren(); browse.tiles = []; grid.scrollTop = 0; }
@@ -113,7 +142,12 @@
         return { sections: model.roonAlbumSections(result), total: result.total, offset, message: result.total ? `${result.total.toLocaleString()} albums` : "No albums match." };
       }
       if (["recent", "top", "picks"].includes(name)) return { sections: model.roonAlbumSections(await app.getJson(`/api/roon-library/view/${name}`)) };
-      if (name === "playlists") return { sections: [{ title: "", tiles: model.playlistTiles(await app.getJson("/api/roon/playlists")) }] };
+      if (name === "playlists") {
+        const tiles = model.playlistTiles(await app.getJson("/api/roon/playlists"));
+        for (const tile of tiles) if (!tile.art && roonCovers.get(tile.title)) tile.art = roonCovers.get(tile.title);
+        queueMicrotask(() => void fillRoonCovers(tiles));
+        return { sections: [{ title: "", tiles }] };
+      }
       if (name === "tidal") {
         const [mixes, playlists] = await Promise.all(["/api/tidal/mixes", "/api/tidal/playlists"].map((path) => app.getJson(path).catch((error) => ({ error: error.message }))));
         return model.tidalSections(mixes, playlists);
@@ -142,6 +176,7 @@
 
   async function load({ append = false } = {}) {
     const asked = ++browse.request;
+    if (!append) coverRun += 1;
     if (!append) {
       browse.loadedFor = contextKey();
       browse.more = null;
@@ -279,7 +314,8 @@
     try {
       const source = model.playlistTracks(call);
       if (source) {
-        const loaded = await app.postJson(source.path, source.body);
+        coverRun += 1;
+        const loaded = call.kind === "roon-playlist" ? await roonPlaylistLookup(source.body) : await app.postJson(source.path, source.body);
         if (!loaded.tracks?.length) throw new Error(`${call.title} has no playable tracks.`);
         const request = model.playlistQueue(loaded.tracks, call.mode, target.zoneId);
         await app.postJson(request.path, request.body);

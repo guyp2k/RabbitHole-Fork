@@ -222,3 +222,18 @@ test("Settings offers Theme and the idle screen delay, and the delay menu marks 
   assert.deepEqual(idle.actions[0].call, { kind: "idle", ms: 0 });
   assert.equal(browse.idleMenu(42).focus, 0);
 });
+
+test("a Roon playlist without its own image uses the cover of its first track that has one, and none when no track has one", () => {
+  assert.equal(browse.playlistCover({ tracks: [{ title: "a", imageKey: "" }, { title: "b", imageKey: "k2" }, { title: "c", imageKey: "k3" }] }), "/api/roon/image/k2?width=360&height=360");
+  assert.equal(browse.playlistCover({ tracks: [{ title: "a" }] }), "");
+  assert.equal(browse.playlistCover({}), "");
+});
+
+test("Roon playlist lookups for covers and for playing run one at a time, and playing or leaving the list cancels covers still waiting", () => {
+  const page = fs.readFileSync(path.join(__dirname, "..", "public", "tvBrowse.js"), "utf8");
+  assert.match(page, /function roonPlaylistLookup\(body\) \{\s*const run = roonPlaylistLine\.then\(\(\) => app\.postJson\("\/api\/roon\/playlist-tracks", body\)\);\s*roonPlaylistLine = run\.catch\(\(\) => \{\}\);\s*return run;/);
+  assert.match(page, /coverRun \+= 1;\s*const loaded = call\.kind === "roon-playlist" \? await roonPlaylistLookup\(source\.body\) : await app\.postJson\(source\.path, source\.body\);/);
+  assert.match(page, /const asked = \+\+browse\.request;\s*if \(!append\) coverRun \+= 1;/);
+  assert.match(page, /if \(run !== coverRun\) return;\s*try \{ roonCovers\.set\(tile\.title, model\.playlistCover\(await roonPlaylistLookup\(/);
+  assert.equal((page.match(/"\/api\/roon\/playlist-tracks"/g) || []).length, 1, "every Roon playlist lookup goes through the one queue");
+});

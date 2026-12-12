@@ -119,6 +119,11 @@
     return { sections, message: problems.join(" "), total: mixTiles.length + listTiles.length };
   }
 
+  function playlistCover(loaded = {}) {
+    const track = (Array.isArray(loaded?.tracks) ? loaded.tracks : []).find((item) => clean(item?.imageKey));
+    return track ? roonImage(clean(track.imageKey)) : "";
+  }
+
   function playlistTracks(call = {}) {
     if (call.kind === "roon-playlist") return { path: "/api/roon/playlist-tracks", body: { itemKey: call.itemKey, title: call.title } };
     if (call.kind === "tidal-playlist") return { path: "/api/tidal/playlist-tracks", body: { playlistId: call.id, limit: 50 } };
@@ -294,5 +299,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
+  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
 });
