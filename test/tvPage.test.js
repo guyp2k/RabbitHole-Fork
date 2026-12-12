@@ -260,3 +260,32 @@ test("the header Search button opens Browse on Search with the search box focuse
   const controller = read("tvBrowse.js");
   assert.match(controller, /function openSearch\(\) \{\s*browse\.section\[system\(\)\] = "search";[\s\S]*?input\.focus\(\);/);
 });
+
+test("ambient mode starts only on Now Playing after three idle minutes, never over a menu or while typing", () => {
+  const base = { lastInput: 0, now: tv.AMBIENT_AFTER_MS, view: "now", menuOpen: false, editing: false };
+  assert.equal(tv.AMBIENT_AFTER_MS, 180000);
+  assert.equal(tv.ambientDue(base), true);
+  assert.equal(tv.ambientDue({ ...base, now: tv.AMBIENT_AFTER_MS - 1 }), false);
+  assert.equal(tv.ambientDue({ ...base, view: "browse" }), false);
+  assert.equal(tv.ambientDue({ ...base, menuOpen: true }), false);
+  assert.equal(tv.ambientDue({ ...base, editing: true }), false);
+});
+
+test("the track-change animation runs only when one track follows another, not on first load or an empty zone", () => {
+  assert.equal(tv.trackSwap("a", "b"), true);
+  assert.equal(tv.trackSwap("a", "a"), false);
+  assert.equal(tv.trackSwap("", "b"), false);
+  assert.equal(tv.trackSwap("a", ""), false);
+});
+
+test("in ambient mode a media key still acts, other keys and Back only wake the screen, and the weather copy carries no ids", () => {
+  const page = read("tv.js");
+  assert.match(page, /const woke = wake\(\);\s*const action = model\.keyAction\(event\);\s*if \(action\) \{[^}]*control\(action\); \}\s*if \(woke\) \{ event\.preventDefault\(\); return; \}/);
+  assert.match(page, /function goBack\(\) \{\s*if \(wake\(\)\) return true;/);
+  assert.match(page, /\[copy, \.\.\.copy\.querySelectorAll\("\[id\]"\)\]\.forEach\(\(part\) => part\.removeAttribute\("id"\)\)/);
+  assert.equal((read("tv.html").match(/class="tvBackdropLayer"/g) || []).length, 2);
+});
+
+test("the track-change animation class is cleared after it plays so ambient mode can fade those lines", () => {
+  assert.match(read("tv.js"), /swapAnimation\.timer = setTimeout\(\(\) => main\.classList\.remove\("tvSwap"\), 1600\);/);
+});

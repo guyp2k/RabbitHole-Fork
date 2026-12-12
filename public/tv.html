@@ -10,7 +10,11 @@
     <link rel="stylesheet" href="/tv.css?v=3">
   </head>
   <body class="tvPage">
-    <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"></div>
+    <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"><div class="tvBackdropLayer"></div><div class="tvBackdropLayer"></div></div>
+    <div id="tvAmbient" class="tvAmbient" aria-hidden="true">
+      <time id="tvAmbientClock" class="tvAmbientClock"></time>
+      <div id="tvAmbientWeather" class="tvAmbientWeather"></div>
+    </div>
     <main class="tv">
       <header class="tvTop">
         <button type="button" class="tvBrand" data-tv-focus data-tv-theme-menu aria-label="Rabbit Hole: choose a theme">
