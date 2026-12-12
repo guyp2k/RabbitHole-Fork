@@ -54,6 +54,13 @@
     $("tvRoomName").textContent = current ? current.name || "Unnamed" : (state.system === "roon" ? "Choose a Zone" : "Choose a Player");
     button.dataset.playing = String(!!current?.playing);
     button.setAttribute("aria-label", `${state.system === "roon" ? "Zone" : "Player"}: ${current?.name || "none"}. Choose another`);
+    fitWeather();
+  }
+
+  function fitWeather() {
+    const box = $("tvWeather"), label = $("tvWeatherLabel");
+    box.classList.remove("tvWeatherTight");
+    if (!box.hidden && label.scrollWidth > label.clientWidth) box.classList.add("tvWeatherTight");
   }
 
   function signalLine(h) {
@@ -197,7 +204,12 @@
     if (nextWave !== waveKey) {
       waveKey = nextWave;
       wave.setPeaks(null);
-      if (nextWave) void window.waveformSeek.load(nextWave, nextWave, () => waveKey, wave);
+      $("tvWaveNote").textContent = "";
+      if (nextWave) {
+        getJson(nextWave)
+          .then((result) => { if (waveKey !== nextWave) return; wave.setPeaks(result?.peaks || null); $("tvWaveNote").textContent = model.waveNote(result); })
+          .catch(() => {});
+      }
     }
     if (card && state.system === "roon" && card.title) {
       getJson(`/api/roon/source-format?zone_id=${encodeURIComponent(card.id)}`)
@@ -471,6 +483,7 @@
     $("tvWeatherTemp").textContent = chip.temperature;
     $("tvWeatherLabel").textContent = chip.label;
     $("tvWeatherRange").textContent = chip.range ? `· ${chip.range}` : "";
+    fitWeather();
     $("tvAmbientWeather").replaceChildren(...[...box.children].map((node) => {
       const copy = node.cloneNode(true);
       [copy, ...copy.querySelectorAll("[id]")].forEach((part) => part.removeAttribute("id"));

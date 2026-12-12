@@ -58,7 +58,7 @@
     } catch { if (current() === key) target.setPeaks(null); }
   }
 
-  window.waveformSeek = { attach, load };
+  window.waveformSeek = { attach };
 
   const roonSlider = document.getElementById("seekSlider");
   if (roonSlider) {

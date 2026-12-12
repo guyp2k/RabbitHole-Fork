@@ -259,5 +259,10 @@
     return Boolean(previousKey && nextKey && previousKey !== nextKey);
   }
 
-  return { ambientDue, trackSwap, AMBIENT_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  function waveNote(result) {
+    if (!result || (Array.isArray(result.peaks) && result.peaks.length)) return "";
+    return typeof result.reason === "string" ? result.reason : "";
+  }
+
+  return { ambientDue, trackSwap, waveNote, AMBIENT_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });
