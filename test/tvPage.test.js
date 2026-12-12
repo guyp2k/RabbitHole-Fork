@@ -393,3 +393,9 @@ test("after a theme change reloads the page, the cursor goes back to the button 
   assert.match(page, /tick\(\);\s*render\(\);\s*if \(!state\.focused \|\| !focusable\(state\.focused\)\) focus\(defaultFocus\(\)\);/);
   assert.equal((page.match(/^\s*focus\(defaultFocus\(\)\);$/gm) || []).length, 0, "no unconditional jump to the default control");
 });
+
+test("the browse grid never scrolls up under the status line, and the rail fits a 540 px tall TV without scrolling", () => {
+  const css = read("tv.css");
+  assert.match(css, /\.tvGrid \{[^}]*padding: 1\.2vw; margin: 0 -1\.2vw -1\.2vw;/);
+  assert.match(css, /\.tvRailItem \{[^}]*padding: 1\.2vh 0\.9em;/);
+});
