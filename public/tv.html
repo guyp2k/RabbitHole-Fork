@@ -7,7 +7,7 @@
     <title>Rabbit Hole TV</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/waveformSeek.css?v=1">
-    <link rel="stylesheet" href="/tv.css?v=6">
+    <link rel="stylesheet" href="/tv.css?v=7">
   </head>
   <body class="tvPage">
     <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"><div class="tvBackdropLayer"></div><div class="tvBackdropLayer"></div></div>
@@ -79,6 +79,11 @@
         <div id="tvVolume" class="tvVolume" role="group" aria-label="Volume" hidden>
           <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-volume="-1" aria-label="Volume down">&minus;</button>
           <output id="tvVolumeText" class="tvVolumeText"></output>
+          <span id="tvVolumeFixed" class="tvVolumeFixed" role="img" aria-label="Fixed Volume" title="Fixed Volume" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/></svg>
+            <span class="tvVolumeFixedBar"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z" fill="currentColor"/></svg>
+          </span>
           <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-volume="1" aria-label="Volume up">+</button>
         </div>
       </footer>
@@ -116,9 +121,9 @@
     </div>
     <script src="/hqplayerSummary.js?v=1"></script>
     <script src="/waveformSeek.js?v=2"></script>
-    <script src="/tvModel.js?v=4"></script>
+    <script src="/tvModel.js?v=6"></script>
     <script src="/tvBrowseModel.js?v=6"></script>
-    <script src="/tv.js?v=8"></script>
+    <script src="/tv.js?v=10"></script>
     <script src="/tvBrowse.js?v=6"></script>
   </body>
 </html>
