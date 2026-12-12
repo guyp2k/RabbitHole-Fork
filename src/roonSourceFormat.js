@@ -66,7 +66,7 @@ function tidalFormat(quality) {
   return null;
 }
 
-function createRoonSourceFormat({ getZone, hqplayerZones, control, lyrionTitles, tidalQuality }) {
+function createRoonSourceFormat({ getZone, hqplayerZones, control, lyrionRows, tidalQuality }) {
   const cache = new Map();
   return async (zoneId) => {
     const zone = getZone(String(zoneId || ""));
@@ -83,7 +83,7 @@ function createRoonSourceFormat({ getZone, hqplayerZones, control, lyrionTitles,
     if (cache.has(key)) return cache.get(key);
 
     let result = { format: null, from: null };
-    const rows = await lyrionTitles(unbracketed(track.title) || track.title).catch(() => null);
+    const rows = await lyrionRows(track).catch(() => null);
     const library = rows ? libraryFormat(libraryMatches(track, rows)) : null;
     if (library) {
       result = { format: library, from: "library" };
@@ -101,8 +101,17 @@ function createRoonSourceFormat({ getZone, hqplayerZones, control, lyrionTitles,
   };
 }
 
-function lyrionTitleSearch(client) {
-  return async (title) => (await client.rpc("", ["titles", 0, 50, `search:${title}`, LIBRARY_TAGS])).titles_loop || [];
+function lyrionLibraryRows(client) {
+  return async (track) => {
+    const rows = (await client.rpc("", ["titles", 0, 50, `search:${unbracketed(track.title) || track.title}`, LIBRARY_TAGS])).titles_loop || [];
+    if (libraryMatches(track, rows).length || !base(track.album)) return rows;
+    const artists = new Set(artistNames(track.artist));
+    const albums = ((await client.rpc("", ["albums", 0, 20, `search:${unbracketed(track.album) || track.album}`, "tags:al"])).albums_loop || [])
+      .filter(album => base(album.album) === base(track.album) && artistNames(album.artist).some(name => artists.has(name)))
+      .slice(0, 5);
+    const lists = await Promise.all(albums.map(async album => (await client.rpc("", ["titles", 0, 200, `album_id:${album.id}`, LIBRARY_TAGS])).titles_loop || []));
+    return rows.concat(...lists);
+  };
 }
 
-module.exports = { createRoonSourceFormat, lyrionTitleSearch, libraryMatches, libraryFormat, libraryTrackId, nowPlayingTrack, unbracketed, tidalFormat, formatText };
+module.exports = { createRoonSourceFormat, lyrionLibraryRows, libraryMatches, libraryFormat, libraryTrackId, nowPlayingTrack, tidalFormat, formatText };
