@@ -218,3 +218,9 @@ test("the Android TV app's Back key calls the page's own Back, which the page ex
     assert.notEqual(tv.keyAction({ key: name }), null, name);
   }
 });
+
+test("the TV header shows the Rabbit Hole logo from the themed asset path and opens the theme menu", () => {
+  const html = read("tv.html");
+  assert.match(html, /<button[^>]*class="tvBrand"[^>]*data-tv-focus[^>]*data-tv-theme-menu[^>]*>\s*<img[^>]*class="tvMark"[^>]*src="\/assets\/rabbit-hole-mark\.png"/);
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "public", "tvBrowse.js"), "utf8"), /dataset\.tvThemeMenu !== undefined/);
+});

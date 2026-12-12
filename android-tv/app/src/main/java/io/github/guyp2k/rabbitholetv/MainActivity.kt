@@ -5,6 +5,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
+import android.webkit.CookieManager
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -92,6 +93,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        CookieManager.getInstance().flush()
         web?.onPause()
         super.onPause()
     }
