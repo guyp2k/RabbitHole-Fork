@@ -48,7 +48,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 .tvTop { display: flex; align-items: center; gap: 1.4vw; min-width: 0; }
 .tvBrand { display: flex; align-items: center; font-size: 1.2em; margin-right: 0.6vw; padding: 0.2em; border-radius: 999px; border: 3px solid transparent; flex: 0 0 auto; }
-.tvMark { width: 2.4em; height: 2.4em; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+.tvMark { width: 2.4em; height: 2.4em; border-radius: 50%; object-fit: cover; flex: 0 0 auto; animation: wxSpin 1.8s linear infinite paused; }
+body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvSwitch { display: flex; background: var(--chip); border-radius: 999px; padding: 0.3em; flex: none; }
 .tvSwitch button { padding: 0.45em 1.2em; border-radius: 999px; font-weight: 600; color: var(--muted); border: 2px solid transparent; }
 .tvSwitch button[aria-pressed="true"] { background: rgba(216, 177, 255, 0.22); color: #fff; }
@@ -180,4 +181,4 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tvTile.tvFocus { border-color: transparent !important; box-shadow: none; }
 .tvMenuAction.tvFocus { background: rgba(216, 177, 255, 0.28); }
 
-@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdropLayer, .tvTileArt { transition: none; } .tvWx i, .tvBackdropLayer, .tvSwap .tvArtFrame, .tvSwap .tvInfo > *, body.tvAmbientOn .tvMain { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdropLayer, .tvTileArt { transition: none; } .tvWx i, .tvMark, .tvBackdropLayer, .tvSwap .tvArtFrame, .tvSwap .tvInfo > *, body.tvAmbientOn .tvMain { animation: none; } }

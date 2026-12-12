@@ -289,3 +289,11 @@ test("in ambient mode a media key still acts, other keys and Back only wake the 
 test("the track-change animation class is cleared after it plays so ambient mode can fade those lines", () => {
   assert.match(read("tv.js"), /swapAnimation\.timer = setTimeout\(\(\) => main\.classList\.remove\("tvSwap"\), 1600\);/);
 });
+
+test("the logo record spins at 33 1/3 rpm only while the track plays, and stays still under reduced motion", () => {
+  const css = read("tv.css");
+  assert.match(css, /\.tvMark \{[^}]*animation: wxSpin 1\.8s linear infinite paused;/);
+  assert.match(css, /body\[data-playing="true"\] \.tvMark \{ animation-play-state: running; \}/);
+  assert.match(css, /prefers-reduced-motion: reduce\)[^\n]*\.tvWx i, \.tvMark,[^\n]*\{ animation: none; \}/);
+  assert.match(read("tv.js"), /document\.body\.dataset\.playing = String\(view\.playing\);/);
+});
