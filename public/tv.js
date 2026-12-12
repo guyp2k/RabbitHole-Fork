@@ -6,6 +6,9 @@
     get(key, fallback = "") { try { return localStorage.getItem(`rabbitHole.tv.${key}`) || fallback; } catch { return fallback; } },
     set(key, value) { try { localStorage.setItem(`rabbitHole.tv.${key}`, value); } catch {} }
   };
+  const RESUME_FOCUS = "rabbitHole.tv.resumeFocus";
+  let resumeFocus = "";
+  try { resumeFocus = sessionStorage.getItem(RESUME_FOCUS) || ""; sessionStorage.removeItem(RESUME_FOCUS); } catch {}
   const state = {
     system: store.get("system", "roon") === "lyrion" ? "lyrion" : "roon",
     zones: [], roonConnected: false, players: [], lyrionSelected: "", lyrionStatus: null,
@@ -194,6 +197,10 @@
     $("tvVolumeText").hidden = !!view.volumeFixed;
     $("tvVolumeFixed").hidden = !view.volumeFixed;
     document.querySelectorAll("[data-tv-volume]").forEach((button) => { button.hidden = !!view.volumeFixed; });
+    if (resumeFocus && $("tvMenu").hidden) {
+      const resumed = document.querySelector(resumeFocus);
+      if (focusable(resumed)) { resumeFocus = ""; state.userMoved = true; return focus(resumed); }
+    }
     if (!state.userMoved || (state.focused && (!state.focused.isConnected || !focusable(state.focused)))) focus(defaultFocus());
   }
 
@@ -359,6 +366,12 @@
     return focusable(play) ? play : candidates()[0] || null;
   }
 
+  function reloadKeepingFocus(element) {
+    const selector = model.focusSelector(element?.id, element ? [...element.attributes].map((attribute) => attribute.name) : []);
+    try { if (selector) sessionStorage.setItem(RESUME_FOCUS, selector); } catch {}
+    location.reload();
+  }
+
   function focus(element) {
     if (!element) return;
     state.focused?.classList.remove("tvFocus");
@@ -518,6 +531,7 @@
   window.tvApp = {
     state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack, rooms, chooseRoom, current: () => state.card?.id || "",
     refreshLyrion: () => refreshLyrion(),
+    reloadKeepingFocus,
     idleAfter,
     setIdleAfter: (ms) => { store.set("idleAfter", String(ms)); lastInput = Date.now(); },
     queue: () => {
@@ -530,7 +544,7 @@
 
   tick();
   render();
-  focus(defaultFocus());
+  if (!state.focused || !focusable(state.focused)) focus(defaultFocus());
   getJson("/api/status/live").then(applyRoon).catch((error) => say(error.message));
   if (state.system === "lyrion") void refreshLyrion();
 })();

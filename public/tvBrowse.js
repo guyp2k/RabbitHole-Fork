@@ -245,7 +245,7 @@
       const cookie = model.themeCookie(call.id);
       if (!cookie) return;
       document.cookie = cookie;
-      return location.reload();
+      return app.reloadKeepingFocus(browse.menuReturn);
     }
     const target = app.target();
     if (call.kind === "lyrion-open") {
