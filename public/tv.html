@@ -18,10 +18,15 @@
           <button type="button" data-tv-focus data-tv-system="roon" aria-pressed="true">Roon</button>
           <button type="button" data-tv-focus data-tv-system="lyrion" aria-pressed="false">Lyrion</button>
         </div>
+        <div class="tvSwitch" role="group" aria-label="View">
+          <button type="button" data-tv-focus data-tv-view="now" aria-pressed="true">Now Playing</button>
+          <button type="button" data-tv-focus data-tv-view="browse" aria-pressed="false">Browse</button>
+        </div>
         <div id="tvRooms" class="tvRooms" role="group" aria-label="Zone"></div>
         <time id="tvClock" class="tvClock"></time>
       </header>
 
+      <div id="tvNowView" class="tvNowView">
       <section class="tvMain" aria-live="polite">
         <figure class="tvArtFrame">
           <img id="tvArt" class="tvArt" alt="" hidden>
@@ -44,7 +49,7 @@
       <footer class="tvBottom">
         <div class="tvTransport" role="group" aria-label="Playback controls">
           <button type="button" class="tvButton" data-tv-focus data-tv-control="previous" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-          <button type="button" class="tvButton tvButtonMain" data-tv-focus data-tv-control="playpause" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="tvPlayIcon" d="M7 5v14l11-7z"/></svg></button>
+          <button type="button" class="tvButton tvButtonMain" data-tv-focus data-tv-control="playpause" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="tvPlayIcon" data-tv-play-icon d="M7 5v14l11-7z"/></svg></button>
           <button type="button" class="tvButton" data-tv-focus data-tv-control="stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
           <button type="button" class="tvButton" data-tv-focus data-tv-control="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
         </div>
@@ -58,10 +63,42 @@
           <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-volume="1" aria-label="Volume up">+</button>
         </div>
       </footer>
+      </div>
+
+      <div id="tvBrowseView" class="tvBrowseView" hidden>
+        <nav id="tvRail" class="tvRail" aria-label="Browse"></nav>
+        <section class="tvBrowseContent" aria-live="polite">
+          <div class="tvBrowseHead">
+            <h2 id="tvBrowseTitle" class="tvBrowseTitle"></h2>
+            <form id="tvSearchForm" class="tvSearchForm" hidden><input id="tvSearch" type="search" data-tv-focus placeholder="Search" aria-label="Search" enterkeyhint="search" autocomplete="off"></form>
+            <div id="tvBrowseTools" class="tvBrowseTools" role="group" aria-label="Filters"></div>
+          </div>
+          <p id="tvBrowseStatus" class="tvBrowseStatus" role="status"></p>
+          <div id="tvGrid" class="tvGrid"></div>
+        </section>
+        <div class="tvMini">
+          <img id="tvMiniArt" class="tvMiniArt" alt="" hidden>
+          <div class="tvMiniText"><p id="tvMiniTitle" class="tvMiniTitle"></p><p id="tvMiniSub" class="tvMiniSub"></p></div>
+          <div class="tvMiniBar"><span id="tvMiniProgress"></span></div>
+          <div class="tvTransport tvMiniTransport" role="group" aria-label="Playback controls">
+            <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-control="previous" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+            <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-control="playpause" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path data-tv-play-icon d="M7 5v14l11-7z"/></svg></button>
+            <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-control="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          </div>
+        </div>
+      </div>
     </main>
+    <div id="tvMenu" class="tvMenu" hidden>
+      <div class="tvMenuPanel" role="dialog" aria-modal="true" aria-labelledby="tvMenuTitle">
+        <p id="tvMenuTitle" class="tvMenuTitle"></p>
+        <div id="tvMenuActions" class="tvMenuActions"></div>
+      </div>
+    </div>
     <script src="/hqplayerSummary.js?v=1"></script>
     <script src="/waveformSeek.js?v=2"></script>
     <script src="/tvModel.js?v=1"></script>
-    <script src="/tv.js?v=1"></script>
+    <script src="/tvBrowseModel.js?v=1"></script>
+    <script src="/tv.js?v=2"></script>
+    <script src="/tvBrowse.js?v=1"></script>
   </body>
 </html>

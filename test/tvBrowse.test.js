@@ -1,0 +1,124 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const browse = require("../public/tvBrowseModel.js");
+
+const read = (name) => fs.readFileSync(path.join(__dirname, "..", "public", name), "utf8");
+
+test("Roon and Lyrion each get their own browse sections, with Search first", () => {
+  assert.deepEqual(browse.RAILS.roon.map((rail) => rail.id), ["search", "albums", "recent", "top", "picks", "playlists", "radio", "queue"]);
+  assert.deepEqual(browse.RAILS.lyrion.map((rail) => rail.id), ["search", "home", "sources", "queue"]);
+});
+
+test("the album query carries search text, a known sort, the chosen filters and the page offset, and drops anything else", () => {
+  const query = new URLSearchParams(browse.albumQuery({ text: "  low  tide ", sort: "artist", filters: ["favorites", "unplayed", "bogus"], offset: 60 }));
+  assert.deepEqual(Object.fromEntries(query), { text: "low tide", sort: "artist", favorites: "true", not_played_within_days: "90", offset: "60" });
+  assert.equal(browse.albumQuery({ sort: "loudest", offset: 0 }), "");
+  assert.equal(new URLSearchParams(browse.albumQuery({ filters: ["added"] })).get("added_within_days"), "30");
+});
+
+test("the sort chip cycles through every sort and back to the first", () => {
+  const seen = [];
+  let sort = "added";
+  for (let i = 0; i < 6; i++) { seen.push(sort); sort = browse.nextSort(sort); }
+  assert.deepEqual(seen, ["added", "artist", "title", "released", "most_played", "random"]);
+  assert.equal(sort, "added");
+  assert.equal(browse.sortLabel("most_played"), "Sort: Most Played");
+});
+
+test("a library album offers Play Now, Play Next, Add to Queue and Start Radio; an album outside the library offers nothing", () => {
+  const [section] = browse.roonAlbumSections({ albums: [{ key: "1293871", title: "Low Tide Signals", artist: "The Paper Lanterns", year: 2024, image: "/api/roon-library/image/abcd" }] });
+  const tile = section.tiles[0];
+  assert.equal(tile.subtitle, "The Paper Lanterns · 2024");
+  assert.equal(tile.art, "/api/roon-library/image/abcd");
+  assert.deepEqual(tile.actions.map((action) => action.label), ["Play Now", "Play Next", "Add to Queue", "Start Radio"]);
+  assert.deepEqual(browse.request(tile.actions[3].call, { zoneId: "z1" }), { path: "/api/roon-library/play", body: { key: "1293871", zoneId: "z1", action: "radio" } });
+  const views = browse.roonAlbumSections({ sections: [{ title: "New Releases", albums: [{ key: "", title: "Elsewhere", artist: "Someone", inLibrary: false }] }, { title: "Empty", albums: [] }] });
+  assert.equal(views.length, 1);
+  assert.equal(views[0].title, "New Releases");
+  assert.deepEqual(views[0].tiles[0].actions, []);
+  assert.equal(views[0].tiles[0].note, "Not In Your Library");
+});
+
+test("a playlist plays by loading its tracks and queueing at most 50 of them in the chosen mode", () => {
+  const [tile] = browse.playlistTiles({ playlists: [{ id: "61:0", title: "Late Night Drive", subtitle: "24 Tracks", imageKey: "k1" }] });
+  assert.equal(tile.art, "/api/roon/image/k1?width=360&height=360");
+  assert.deepEqual(tile.actions.map((action) => [action.label, action.call.mode]), [["Play Now", "replace"], ["Play Next", "next"], ["Add to Queue", "append"]]);
+  const tracks = Array.from({ length: 70 }, (_, i) => ({ title: `T${i}` }));
+  const request = browse.playlistQueue(tracks, "next", "z1");
+  assert.equal(request.path, "/api/roon/queue-tracks");
+  assert.equal(request.body.tracks.length, 50);
+  assert.equal(request.body.targetCount, 50);
+  assert.equal(request.body.mode, "next");
+  assert.equal(request.body.zoneId, "z1");
+});
+
+test("a radio station plays with the browse session and a radio folder opens instead", () => {
+  const tiles = browse.radioTiles({ session: "s1", hierarchy: "internet_radio", items: [
+    { id: "62:0", title: "Harbor FM", subtitle: "Coastal", kind: "station", playable: true },
+    { id: "62:1", title: "Genres", kind: "folder", browseable: true }
+  ] });
+  assert.deepEqual(tiles[0].actions.map((action) => action.id), ["play"]);
+  assert.deepEqual(browse.request(tiles[0].actions[0].call, { zoneId: "z1" }), { path: "/api/roon/radio/play", body: { zoneId: "z1", itemKey: "62:0", hierarchy: "internet_radio", session: "s1", title: "Harbor FM", subtitle: "Coastal" } });
+  assert.deepEqual(tiles[1].actions.map((action) => action.id), ["open"]);
+  assert.equal(tiles[1].actions[0].call.kind, "roon-radio-open");
+});
+
+test("Roon's queue lists each item with Play From Here, splitting the artist off the title", () => {
+  const tiles = browse.roonQueueTiles({ queue: { items: [{ id: 3306, title: "Harbor Lights - The Paper Lanterns", imageKey: "q1" }, { id: 3307, title: "Tin Roof", subtitle: "June Harbor" }] } });
+  assert.deepEqual(tiles.map((tile) => [tile.title, tile.subtitle, tile.note]), [["Harbor Lights", "The Paper Lanterns", "Now Playing"], ["Tin Roof", "June Harbor", ""]]);
+  assert.deepEqual(browse.request(tiles[1].actions[0].call, { zoneId: "z1" }), { path: "/api/roon/queue-control", body: { zoneId: "z1", action: "play-from-here", queueItemId: 3307 } });
+  assert.deepEqual(browse.roonQueueTiles(null), []);
+});
+
+test("Lyrion items keep their action tokens, split title and artist, and drop search-input entries and items with nothing to do", () => {
+  const sections = browse.lyrionSections({ items: [
+    { title: "Paper Moons\nJune Harbor", artwork: "/api/lyrion/artwork?id=1", actions: { play: "p1", add: "a1", next: "n1", browse: "b1" } },
+    { title: "Search TIDAL", input: true, actions: { browse: "b2" } },
+    { title: "Header only", actions: {} }
+  ] });
+  assert.equal(sections.length, 1);
+  const [tile] = sections[0].tiles;
+  assert.equal(sections[0].tiles.length, 1);
+  assert.equal(tile.title, "Paper Moons");
+  assert.equal(tile.subtitle, "June Harbor");
+  assert.deepEqual(tile.actions.map((action) => action.label), ["Play Now", "Play Next", "Add to Queue", "Open"]);
+  assert.deepEqual(browse.request(tile.actions[2].call, { playerId: "p" }), { path: "/api/lyrion/queue", body: { playerId: "p", action: "add", token: "a1" } });
+});
+
+test("Lyrion Home becomes New Music and Favorites shelves, and search results are grouped by source", () => {
+  const home = browse.lyrionSections({ newMusic: { items: [{ title: "A\nB", actions: { play: "p" } }] }, favorites: { items: [{ title: "Harbor FM", actions: { play: "f" } }] }, explore: { sources: [] } });
+  assert.deepEqual(home.map((section) => [section.title, section.tiles.length]), [["New Music", 1], ["Favorites", 1]]);
+  const search = browse.lyrionSections({ results: [{ source: "Local", items: [{ title: "X", actions: { play: "x" } }] }, { source: "TIDAL", items: [] }] });
+  assert.deepEqual(search.map((section) => section.title), ["Local"]);
+});
+
+test("a Lyrion source opens by its browse token when it has one and by its id otherwise", () => {
+  const tiles = browse.lyrionSourceTiles({ sources: [{ id: "local", title: "Local Library" }, { id: "tidal", title: "TIDAL", actions: { browse: "t1" } }] });
+  assert.deepEqual(tiles.map((tile) => tile.actions[0].call), [
+    { kind: "lyrion-open", source: "local", title: "Local Library" },
+    { kind: "lyrion-open", token: "t1", title: "TIDAL" }
+  ]);
+});
+
+test("Lyrion's queue marks the playing entry and jumps to an entry by its index", () => {
+  const tiles = browse.lyrionQueueTiles({ queueIndex: 1, queue: [{ index: 0, title: "One" }, { index: 1, title: "Two", artist: "June Harbor" }] });
+  assert.deepEqual(tiles.map((tile) => tile.note), ["", "Now Playing"]);
+  assert.deepEqual(browse.request(tiles[0].actions[0].call, { playerId: "p" }), { path: "/api/lyrion/control", body: { playerId: "p", action: "jump", index: 0 } });
+});
+
+test("an open action is never sent as a playback request", () => {
+  assert.equal(browse.request({ kind: "lyrion-open", token: "b" }, { playerId: "p" }), null);
+  assert.equal(browse.request({ kind: "roon-radio-open", itemKey: "1" }, { zoneId: "z" }), null);
+});
+
+test("the Browse screen sends the TV's Lyrion player with every Lyrion call and never changes the saved player", () => {
+  const script = read("tvBrowse.js");
+  assert.doesNotMatch(script, /\/api\/lyrion\/player["`]/);
+  assert.match(script, /\/api\/lyrion\/search", \{ playerId: target\.playerId/);
+  assert.match(script, /\/api\/lyrion\/browse", \{ playerId: target\.playerId/);
+  assert.match(script, /\/api\/lyrion\/home\?playerId=/);
+  assert.match(script, /\/api\/lyrion\/sources\?playerId=/);
+});

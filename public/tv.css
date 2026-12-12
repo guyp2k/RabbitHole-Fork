@@ -20,8 +20,9 @@ body.tvPage {
 .tvBackdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 70% at 20% 35%, rgba(197, 112, 255, 0.18), transparent 70%), rgba(8, 7, 15, 0.55); }
 .tv {
   position: relative; z-index: 1; height: 100vh; padding: 4.4vh 3.75vw 3.2vh;
-  display: grid; grid-template-rows: auto 1fr auto; gap: 3.4vh;
+  display: grid; grid-template-rows: auto 1fr; gap: 3.4vh;
 }
+.tvNowView { display: grid; grid-template-rows: 1fr auto; gap: 3.4vh; min-height: 0; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 [data-tv-focus]:focus { outline: none; }
 
@@ -79,7 +80,44 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tvVolume { display: flex; align-items: center; gap: 0.9vw; }
 .tvVolumeText { min-width: 5.5em; text-align: center; font-size: 1.1em; font-variant-numeric: tabular-nums; }
 
-.tvFocus, .tvSwitch button.tvFocus, .tvRooms button.tvFocus {
+.tvBrowseView { display: grid; grid-template-columns: 15vw 1fr; grid-template-rows: 1fr auto; gap: 2.2vh 2.4vw; min-height: 0; }
+.tvRail { display: flex; flex-direction: column; gap: 0.6vh; overflow: auto; padding: 6px; margin: -6px; }
+.tvRailItem { text-align: left; font-size: 1.2em; padding: 0.7em 0.9em; border-radius: 0.6em; color: var(--muted); border: 2px solid transparent; }
+.tvRailItem[aria-current="true"] { background: rgba(216, 177, 255, 0.16); color: #fff; font-weight: 600; }
+.tvBrowseContent { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.tvBrowseHead { display: flex; align-items: center; gap: 1vw; flex-wrap: wrap; padding: 6px; margin: -6px -6px 1.4vh; }
+.tvBrowseTitle { margin: 0 1vw 0 0; font-size: 2em; font-weight: 800; }
+.tvSearchForm { flex: 1; max-width: 40vw; }
+.tvSearchForm input { width: 100%; font: inherit; font-size: 1.15em; color: var(--text); background: var(--chip); border: 2px solid transparent; border-radius: 999px; padding: 0.55em 1.1em; }
+.tvBrowseTools { display: flex; gap: 0.7vw; flex-wrap: wrap; }
+.tvChip { padding: 0.45em 1em; border-radius: 999px; background: var(--chip); color: rgba(245, 238, 252, 0.8); border: 2px solid transparent; }
+.tvChip[aria-pressed="true"] { background: rgba(216, 177, 255, 0.22); color: #fff; }
+.tvBrowseStatus { margin: 0 0 1vh; color: var(--muted); min-height: 1.2em; }
+.tvGrid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3vh 1.6vw; align-content: start; padding: 1.2vw; margin: -1.2vw; scrollbar-width: none; }
+.tvGrid::-webkit-scrollbar { display: none; }
+.tvGridHeading { grid-column: 1 / -1; margin: 1vh 0 0; font-size: 1.3em; color: rgba(245, 238, 252, 0.85); }
+.tvTile { display: flex; flex-direction: column; gap: 0.6vh; text-align: left; min-width: 0; padding: 0; border: 0; }
+.tvTileArt { display: grid; place-items: center; aspect-ratio: 1; border-radius: 0.8vw; overflow: hidden; background: rgba(255, 245, 255, 0.07); box-shadow: 0 1.6vh 3.6vh rgba(0, 0, 0, 0.45); border: 3px solid transparent; transition: transform 0.12s, box-shadow 0.12s; }
+.tvTileArt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tvTileBlank { font-size: 3em; font-weight: 800; color: rgba(245, 238, 252, 0.3); }
+.tvTileTitle { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvTileSub { font-size: 0.88em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvTile.tvFocus .tvTileArt { border-color: #fff; transform: scale(1.05); box-shadow: 0 0 0 0.35vw rgba(216, 177, 255, 0.45), 0 0 2vw rgba(216, 177, 255, 0.6); }
+.tvMini { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.2vw; padding: 1vh 1.2vw; border-radius: 1vw; background: rgba(255, 245, 255, 0.06); }
+.tvMiniArt { width: 6vh; height: 6vh; border-radius: 0.5vw; object-fit: cover; }
+.tvMiniText { min-width: 0; max-width: 32vw; }
+.tvMiniTitle { margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvMiniSub { margin: 0; font-size: 0.9em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvMiniBar { flex: 1; height: 0.5vh; border-radius: 1vh; background: rgba(255, 245, 255, 0.15); overflow: hidden; }
+.tvMiniBar span { display: block; height: 100%; width: 0; background: var(--accent); }
+.tvMiniTransport .tvButtonSmall { width: 3.6vw; height: 3.6vw; }
+.tvMenu { position: fixed; inset: 0; z-index: 5; background: rgba(4, 3, 8, 0.6); display: grid; place-items: center; }
+.tvMenuPanel { min-width: 26vw; max-width: 40vw; padding: 1.4vh 1vw; border-radius: 1.2vw; background: rgba(24, 18, 38, 0.98); border: 1px solid rgba(255, 245, 255, 0.12); box-shadow: 0 3vh 7vh rgba(0, 0, 0, 0.6); }
+.tvMenuTitle { margin: 0.4vh 0.8vw 1.2vh; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.9em; }
+.tvMenuActions { display: flex; flex-direction: column; gap: 0.4vh; }
+.tvMenuAction { text-align: left; font-size: 1.2em; padding: 0.7em 0.9em; border-radius: 0.6em; border: 3px solid transparent; }
+
+.tvFocus, .tvSwitch button.tvFocus, .tvRooms button.tvFocus, .tvRailItem.tvFocus, .tvChip.tvFocus, .tvMenuAction.tvFocus, .tvSearchForm input.tvFocus {
   border-color: #fff !important;
   box-shadow: 0 0 0 0.35vw rgba(216, 177, 255, 0.45), 0 0 2vw rgba(216, 177, 255, 0.6);
 }
@@ -87,4 +125,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tvSeek .waveformSeek:has(> input.tvFocus) { outline: 3px solid #fff; outline-offset: 0.6vh; box-shadow: 0 0 2vw rgba(216, 177, 255, 0.5); }
 .tvSeek .waveformSeek:has(> input:focus-visible) { outline: 3px solid #fff; }
 
-@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdrop { transition: none; } }
+.tvTile.tvFocus { border-color: transparent !important; box-shadow: none; }
+.tvMenuAction.tvFocus { background: rgba(216, 177, 255, 0.28); }
+
+@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdrop, .tvTileArt { transition: none; } }

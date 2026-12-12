@@ -10,7 +10,8 @@
     system: store.get("system", "roon") === "lyrion" ? "lyrion" : "roon",
     zones: [], roonConnected: false, players: [], lyrionSelected: "", lyrionStatus: null,
     card: null, receivedAt: Date.now(), lastEventAt: 0, seekHold: { key: "", until: 0 },
-    trackKey: "", format: "", hqplayer: null, focused: null, userMoved: false
+    trackKey: "", format: "", hqplayer: null, focused: null, userMoved: false,
+    view: store.get("view", "now") === "browse" ? "browse" : "now"
   };
 
   async function getJson(path) {
@@ -147,8 +148,17 @@
       const tail = (label ? rest : [first, ...rest]).join(" · ");
       if (tail) upNext.append(`${label ? " · " : ""}${tail}`);
     }
-    $("tvPlayIcon").setAttribute("d", view.playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 5v14l11-7z");
-    document.querySelector('[data-tv-control="playpause"]').setAttribute("aria-label", view.playing ? "Pause" : "Play");
+    document.querySelectorAll("[data-tv-play-icon]").forEach((icon) => icon.setAttribute("d", view.playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 5v14l11-7z"));
+    document.querySelectorAll('[data-tv-control="playpause"]').forEach((button) => button.setAttribute("aria-label", view.playing ? "Pause" : "Play"));
+    document.querySelectorAll("[data-tv-view]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.tvView === state.view)));
+    $("tvNowView").hidden = state.view !== "now";
+    $("tvBrowseView").hidden = state.view !== "browse";
+    const miniArt = $("tvMiniArt");
+    if (view.art) { if (miniArt.getAttribute("src") !== view.art) miniArt.src = view.art; } else miniArt.removeAttribute("src");
+    miniArt.hidden = !view.art;
+    $("tvMiniTitle").textContent = view.title;
+    $("tvMiniSub").textContent = [view.artist, view.room].filter(Boolean).join(" · ");
+    $("tvMiniProgress").style.width = `${card?.duration ? Math.min(100, (view.seekValue / view.seekMax) * 100) : 0}%`;
     document.querySelectorAll("[data-tv-control]").forEach((button) => { button.disabled = !card; });
     const seek = $("tvSeek");
     seek.disabled = !view.seekable;
@@ -235,6 +245,15 @@
     }
   }
 
+  function setView(next) {
+    if (next === state.view) return;
+    state.view = next;
+    store.set("view", next);
+    if (next === "browse") window.tvBrowse?.show();
+    render();
+    focus(defaultFocus());
+  }
+
   function setSystem(system) {
     if (system === state.system) return;
     state.system = system;
@@ -243,11 +262,13 @@
     $("tvRooms").dataset.key = "";
     if (system === "roon") applyRoon({ zones: state.zones, connected: state.roonConnected });
     else { render(); void refreshLyrion(); }
+    window.tvBrowse?.contextChanged();
   }
 
   function chooseRoom(id) {
     if (state.system === "roon") { store.set("roonZone", id); applyRoon({ zones: state.zones, connected: state.roonConnected }); }
     else { store.set("lyrionPlayer", id); state.card = null; render(); void refreshLyrion(); }
+    window.tvBrowse?.contextChanged();
   }
 
   async function act(work) {
@@ -294,12 +315,19 @@
     return !!element && !element.disabled && !element.closest("[hidden]") && element.getClientRects().length > 0;
   }
 
+  function scope() {
+    const menu = $("tvMenu");
+    return menu.hidden ? document : menu;
+  }
+
   function candidates() {
-    return [...document.querySelectorAll("[data-tv-focus]")].filter(focusable);
+    return [...scope().querySelectorAll("[data-tv-focus]")].filter(focusable);
   }
 
   function defaultFocus() {
-    const play = document.querySelector('[data-tv-control="playpause"]');
+    if (!$("tvMenu").hidden) return candidates()[0] || null;
+    if (state.view === "browse") { const chosen = window.tvBrowse?.defaultFocus(); if (focusable(chosen)) return chosen; }
+    const play = $("tvNowView").querySelector('[data-tv-control="playpause"]');
     return focusable(play) ? play : candidates()[0] || null;
   }
 
@@ -309,6 +337,8 @@
     state.focused = element;
     element.classList.add("tvFocus");
     element.focus({ preventScroll: true });
+    element.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    window.tvBrowse?.focused(element);
   }
 
   function move(direction) {
@@ -317,12 +347,14 @@
     if (!from) return focus(defaultFocus());
     const rect = from.getBoundingClientRect();
     const list = candidates().map((element) => ({ element, rect: element.getBoundingClientRect() }));
-    const best = model.nextFocus({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, self: list.find((item) => item.element === from) }, list, direction);
+    const best = model.nextFocus({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, self: list.find((item) => item.element === from) }, list, direction, { reach: window.innerHeight * 0.4 });
     if (best) focus(best.element);
   }
 
   function activate(element) {
     if (!element) return;
+    if (element.dataset.tvView) return setView(element.dataset.tvView);
+    if (window.tvBrowse?.activate(element)) return;
     if (element.dataset.tvSystem) return setSystem(element.dataset.tvSystem);
     if (element.dataset.tvRoom) return chooseRoom(element.dataset.tvRoom);
     if (element.dataset.tvControl) return control(element.dataset.tvControl);
@@ -338,6 +370,13 @@
       if (state.focused?.id === "tvSeek" && (direction === "left" || direction === "right")) return void seekBy(direction === "right" ? 10 : -10);
       return move(direction);
     }
+    if (model.isBack(event) && !(event.key === "Backspace" && event.target?.tagName === "INPUT")) {
+      event.preventDefault();
+      if (window.tvBrowse?.back()) return;
+      if (state.view === "browse") return setView("now");
+      return;
+    }
+    if (event.target?.id === "tvSearch" && (event.key === "Enter" || event.keyCode === 13 || event.keyCode === 66)) return;
     if (event.key === "Enter" || event.keyCode === 23 || event.keyCode === 13) {
       event.preventDefault();
       if (!state.focused || !focusable(state.focused)) return focus(defaultFocus());
@@ -373,6 +412,12 @@
   setInterval(() => { if (state.system === "lyrion" && !document.hidden) void refreshLyrion(); }, 2000);
   setInterval(() => { if (state.system === "roon" && state.card?.state === "playing" && !document.hidden) void refreshHqplayer(); }, 5000);
   setInterval(() => { if (Date.now() - state.lastEventAt > 15000) getJson("/api/status/live").then(applyRoon).catch(() => {}); }, 5000);
+
+  window.tvApp = {
+    state, getJson, postJson, say, focus, defaultFocus, focusable, render,
+    refreshLyrion: () => refreshLyrion(),
+    target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" })
+  };
 
   tick();
   render();
