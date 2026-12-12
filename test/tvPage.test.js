@@ -205,7 +205,7 @@ test("the TV page sends the Lyrion player with every call and never changes the 
 });
 
 test("the waveform seek bar is shared with the TV page rather than copied", () => {
-  assert.match(read("waveformSeek.js"), /window\.waveformSeek = \{ attach, load \};/);
+  assert.match(read("waveformSeek.js"), /window\.waveformSeek = \{ attach \};/);
   assert.match(read("tv.js"), /window\.waveformSeek\.attach\(\$\("tvSeek"\)\)/);
 });
 
@@ -296,4 +296,29 @@ test("the logo record spins at 33 1/3 rpm only while the track plays, and stays 
   assert.match(css, /body\[data-playing="true"\] \.tvMark \{ animation-play-state: running; \}/);
   assert.match(css, /prefers-reduced-motion: reduce\)[^\n]*\.tvWx i, \.tvMark,[^\n]*\{ animation: none; \}/);
   assert.match(read("tv.js"), /document\.body\.dataset\.playing = String\(view\.playing\);/);
+});
+
+test("a track with no waveform shows a plain bar and the server's reason, and a waveform clears the reason", () => {
+  assert.equal(tv.waveNote({ peaks: null, reason: "This track is not a file in the Lyrion library." }), "This track is not a file in the Lyrion library.");
+  assert.equal(tv.waveNote({ peaks: [0.2, 0.5], reason: "stale" }), "");
+  assert.equal(tv.waveNote({ peaks: [] }), "");
+  assert.equal(tv.waveNote(null), "");
+  const css = read("tv.css");
+  assert.match(css, /\.tvSeek \.waveformSeek:not\(\.hasPeaks\) \.waveformCanvas \{ display: none; \}/);
+  assert.match(css, /\.tvSeek \.waveformSeek:not\(\.hasPeaks\) > input\[type="range"\] \{ opacity: 1;/);
+  const page = read("tv.js");
+  assert.match(page, /if \(waveKey !== nextWave\) return; wave\.setPeaks\(result\?\.peaks \|\| null\); \$\("tvWaveNote"\)\.textContent = model\.waveNote\(result\);/);
+  assert.match(read("tv.html"), /<span id="tvElapsed"><\/span><span id="tvWaveNote" class="tvWaveNote"><\/span><span id="tvTotal"><\/span>/);
+});
+
+test("a visible gear button next to Search opens the theme menu", () => {
+  assert.match(read("tv.html"), /data-tv-search-open aria-label="Search">[\s\S]*?<\/button>\s*<button type="button" class="tvIconButton" data-tv-focus data-tv-theme-menu aria-label="Themes">/);
+});
+
+test("the weather condition is dropped whole rather than cut off when the header runs out of room", () => {
+  const page = read("tv.js");
+  assert.match(page, /function fitWeather\(\) \{\s*const box = \$\("tvWeather"\), label = \$\("tvWeatherLabel"\);\s*box\.classList\.remove\("tvWeatherTight"\);\s*if \(!box\.hidden && label\.scrollWidth > label\.clientWidth\) box\.classList\.add\("tvWeatherTight"\);/);
+  assert.match(page, /Choose another`\);\s*fitWeather\(\);/);
+  assert.match(page, /\$\("tvWeatherRange"\)\.textContent = [^\n]*\n\s*fitWeather\(\);/);
+  assert.match(read("tv.css"), /\.tvWeatherTight \.tvWeatherLabel \{ display: none; \}/);
 });
