@@ -369,6 +369,8 @@
     state.userMoved = true;
     const from = state.focused && focusable(state.focused) ? state.focused : null;
     if (!from) return focus(defaultFocus());
+    const shortcut = direction === "up" ? $(from.closest("[data-tv-up]")?.dataset.tvUp || "") : null;
+    if (shortcut && focusable(shortcut)) return focus(shortcut);
     const rect = from.getBoundingClientRect();
     const list = candidates().map((element) => ({ element, rect: element.getBoundingClientRect() }));
     const best = model.nextFocus({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, self: list.find((item) => item.element === from) }, list, direction, { reach: window.innerHeight * 0.4 });
@@ -389,6 +391,7 @@
     if (window.tvBrowse?.activate(element)) return;
     if (element.dataset.tvSystem) return setSystem(element.dataset.tvSystem);
     if (element.id === "tvRoom") return window.tvBrowse?.openRooms(element);
+    if (element.id === "tvUpNext") return window.tvBrowse?.openQueue(element);
     if (element.dataset.tvControl) return control(element.dataset.tvControl);
     if (element.dataset.tvVolume) return volume(Number(element.dataset.tvVolume));
   }
@@ -507,6 +510,11 @@
   window.tvApp = {
     state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack, rooms, chooseRoom, current: () => state.card?.id || "",
     refreshLyrion: () => refreshLyrion(),
+    queue: () => {
+      if (state.system === "lyrion") return { system: "lyrion", status: state.lyrionStatus, total: Number(state.lyrionStatus?.queueCount) || 0 };
+      const zone = state.zones.find((item) => item.zone_id === state.card?.id);
+      return { system: "roon", zone, total: Number(zone?.queue_items_remaining) || 0 };
+    },
     target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" })
   };
 

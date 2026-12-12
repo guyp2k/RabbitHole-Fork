@@ -154,3 +154,31 @@ test("the room menu lists every zone or player, marks the playing ones and the c
   assert.equal(browse.roomMenu(rooms, "gone", "lyrion").focus, 0);
   assert.equal(browse.request({ kind: "room", id: "z1" }, { zoneId: "z1" }), null);
 });
+
+test("the queue panel lists every track with its length, marks the playing one and starts on the next, with the total time", () => {
+  const tiles = browse.roonQueueTiles({ queue: { items: [
+    { id: 900, title: "Harbor Lights - The Paper Lanterns", subtitle: "The Paper Lanterns", imageKey: "q1", length: 338 },
+    { id: 901, title: "Tin Roof - June Harbor", subtitle: "June Harbor", length: 213 },
+    { id: 902, title: "Long Ferry - June Harbor", subtitle: "June Harbor", length: 3601 }
+  ] } });
+  const menu = browse.queueMenu(tiles, 3);
+  assert.equal(menu.title, "Queue");
+  assert.equal(menu.subtitle, "3 tracks · 1:09:12");
+  assert.equal(menu.side, true);
+  assert.equal(menu.focus, 1);
+  assert.deepEqual(menu.actions.map((action) => [action.label, action.detail, action.length, action.now]), [
+    ["Harbor Lights", "The Paper Lanterns", "5:38", true],
+    ["Tin Roof", "June Harbor", "3:33", false],
+    ["Long Ferry", "June Harbor", "1:00:01", false]
+  ]);
+  assert.deepEqual(browse.request(menu.actions[1].call, { zoneId: "z1" }), { path: "/api/roon/queue-control", body: { zoneId: "z1", action: "play-from-here", queueItemId: 901 } });
+});
+
+test("a queue longer than what was loaded says how much is shown instead of a total that would be wrong", () => {
+  const tiles = browse.lyrionQueueTiles({ queueIndex: 4, queue: [{ index: 4, title: "Two", duration: 200 }, { index: 5, title: "Three", duration: 100 }] });
+  const menu = browse.queueMenu(tiles, 250);
+  assert.equal(menu.subtitle, "Showing 2 of 250 tracks");
+  assert.equal(menu.focus, 1);
+  assert.deepEqual(browse.request(menu.actions[1].call, { playerId: "p" }), { path: "/api/lyrion/control", body: { playerId: "p", action: "jump", index: 5 } });
+  assert.equal(browse.queueMenu([{ title: "Only", note: "Now Playing", length: 0, actions: [{ call: {} }] }], 1).focus, 0);
+});

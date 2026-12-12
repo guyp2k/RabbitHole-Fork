@@ -322,3 +322,17 @@ test("the weather condition is dropped whole rather than cut off when the header
   assert.match(page, /\$\("tvWeatherRange"\)\.textContent = [^\n]*\n\s*fitWeather\(\);/);
   assert.match(read("tv.css"), /\.tvWeatherTight \.tvWeatherLabel \{ display: none; \}/);
 });
+
+test("the Up Next line opens the queue panel, Up from the controls reaches it, and choosing a track plays from there and reports failures on screen", () => {
+  const html = read("tv.html");
+  assert.match(html, /<button type="button" id="tvUpNext" class="tvUpNext" data-tv-focus hidden><\/button>/);
+  assert.match(html, /<footer class="tvBottom" data-tv-up="tvUpNext">/);
+  const page = read("tv.js");
+  assert.match(page, /if \(element\.id === "tvUpNext"\) return window\.tvBrowse\?\.openQueue\(element\);/);
+  assert.match(page, /const shortcut = direction === "up" \? \$\(from\.closest\("\[data-tv-up\]"\)\?\.dataset\.tvUp \|\| ""\) : null;\s*if \(shortcut && focusable\(shortcut\)\) return focus\(shortcut\);/);
+  const controller = read("tvBrowse.js");
+  assert.match(controller, /if \(!tiles\.length\) return app\.say\("The queue is empty\."\);\s*openMenu\(model\.queueMenu\(tiles, source\.total\), returnTo\);/);
+  assert.match(controller, /\$\("tvMenu"\)\.classList\.toggle\("tvMenuSide", !!tile\.side\);/);
+  assert.match(controller, /if \(tile\.side\) \{\s*closeMenu\(\);\s*try \{[\s\S]*?\} catch \(error\) \{\s*app\.say\(error\.message \|\| "That did not work\."\);/);
+  assert.match(read("tv.css"), /\.tvMenu\.tvMenuSide \{ place-items: stretch end;/);
+});
