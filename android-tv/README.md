@@ -3,6 +3,9 @@
 A small Android TV app (NVIDIA Shield, Google TV, Android TV boxes) that opens
 Rabbit Hole's `/tv` page full screen and passes the remote's keys to it. The
 music still comes from your Rabbit Hole server; the app is only the screen.
+While music plays it keeps the screen on, so the TV's screensaver does not
+cover it; paused or stopped, the TV's own timeout applies again. See the
+[TV guide](../docs/tv.md) for what the page does.
 
 ## Install
 
@@ -41,5 +44,9 @@ the app goes back to this screen and says so.
 8.11 and the Android SDK (platform 35). CI does the same in
 `.github/workflows/android-tv.yml`.
 
-The debug APK is signed with the build machine's debug key, so an APK from a
-different run may need `adb uninstall io.github.guyp2k.rabbitholetv` first.
+CI signs the debug APK with one shared key (the `RH_TV_DEBUG_KEYSTORE_B64`
+secret) and checks the signer against `RH_TV_DEBUG_CERT_SHA256`, so a newer APK
+installs over the old one with `adb install -r` and keeps the server address.
+Builds from 0.1.1 or earlier used a throwaway key: uninstall those once with
+`adb uninstall io.github.guyp2k.rabbitholetv` before installing 0.1.2 or later.
+A local build without `RH_TV_DEBUG_KEYSTORE` set uses your own debug key.

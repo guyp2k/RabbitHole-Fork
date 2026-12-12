@@ -352,8 +352,10 @@ Recoloured artwork lives in `public/themes/<id>/`; after adding a theme or chang
 ## TV
 
 `/tv` is a remote-friendly page for a TV: Now Playing, Browse and Search for Roon and Lyrion, driven by the
-D-pad and the remote's media keys. `android-tv/` holds a small Android TV app that opens it full screen; see
-its README. The header has the zone or player, a theme menu behind the logo, and the weather by the clock.
+D-pad and the remote's media keys. `android-tv/` holds a small Android TV app that opens it full screen and keeps
+the screen on while music plays; see its README. The [TV guide](docs/tv.md) has screenshots and every feature.
+
+![Rabbit Hole on a TV](docs/screenshots/tv-now-playing.jpg)
 
 The weather comes from [Open-Meteo](https://open-meteo.com/) (no key needed) and shows only when the server
 knows where it is. Set these in `.env`:
@@ -369,6 +371,7 @@ If a refresh fails, the last reading is shown for up to an hour, then the weathe
 ## Guides
 
 - [Feature tour of this fork](docs/FEATURES.md)
+- [Rabbit Hole on a TV](docs/tv.md)
 - [Deep Roon MCP integration](docs/deep-roon.md)
 - [HQP host monitor](integrations/hqp-host-monitor/README.md)
 - [Lyrion players, plugin playback and HQPlayerBridge](docs/lyrion.md)

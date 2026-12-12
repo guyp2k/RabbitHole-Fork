@@ -198,6 +198,15 @@ Mindshovel Dark Orange, Obsidian & Copper, Graphite & Brass and Miyara.
 Each theme is a JSON file in `src/themes/`;
 [Colour themes](../README.md#colour-themes) in the README explains how to add one.
 
+## On a TV
+
+`/tv` puts Rabbit Hole on a television, driven by the remote: Now Playing with the HQPlayer signal path and a
+waveform seek bar, a queue panel, Browse for your library, playlists and TIDAL mixes, themes, an idle screen with
+the clock and weather, and an Android TV app that keeps the screen on while music plays. See the
+[TV guide](tv.md).
+
+![Rabbit Hole on a TV](screenshots/tv-now-playing.jpg)
+
 ## Changes you cannot see
 
 - **Discovery:** artist-led TIDAL searches are checked against the planned
