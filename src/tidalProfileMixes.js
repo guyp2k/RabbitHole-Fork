@@ -17,6 +17,8 @@ const USER_AGENT = "RoonLocalAI/0.1.0";
 const TIDAL_OPENAPI_ROOT = "https://openapi.tidal.com/v2";
 const { searchRelationForUrl, toLegacySearchShape } = require("./tidalSearchCompat");
 const DEFAULT_CACHE_MS = 5 * 60 * 1000;
+const RATE_LIMIT_DEFAULT_WAIT_MS = 1500;
+const RATE_LIMIT_MAX_WAIT_MS = 5000;
 const DEFAULT_PLAYLIST_TRACK_CACHE_MS = 30 * 60 * 1000;
 const DEFAULT_PLAYLIST_TRACK_CACHE_FILE = path.join(__dirname, "..", "data", "tidal-playlist-track-cache.json");
 const DEFAULT_ARTIST_RADIO_LIMIT = 12;
@@ -786,6 +788,15 @@ function artistNamesFromMixSubtitle(value = "") {
     .filter((name) => name.length >= 2 && !/\bmore\b/i.test(name));
 }
 
+function retryAfterMs(header) {
+  if (header === null || header === undefined || String(header).trim() === "") return RATE_LIMIT_DEFAULT_WAIT_MS;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(RATE_LIMIT_MAX_WAIT_MS, Math.round(seconds * 1000));
+  const date = Date.parse(header || "");
+  if (Number.isFinite(date)) return Math.min(RATE_LIMIT_MAX_WAIT_MS, Math.max(0, date - Date.now()));
+  return RATE_LIMIT_DEFAULT_WAIT_MS;
+}
+
 function includedByTypeAndId(payload = {}) {
   const map = new Map();
   for (const item of payload.included || []) {
@@ -878,6 +889,7 @@ class TidalProfileMixes {
     this.endpoint = config.endpoint || "";
     this.fetchImpl = config.fetchImpl || globalThis.fetch;
     this.clock = config.clock || (() => Date.now());
+    this.sleep = config.sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.timeoutMs = positiveNumber(config.timeoutMs, DEFAULT_TIDAL_FETCH_TIMEOUT_MS, { min: 500, max: 120_000 });
     this.cacheMs = positiveNumber(config.cacheMs, DEFAULT_CACHE_MS, { min: 0, max: 60 * 60_000 });
     this.playlistTrackCacheMs = positiveNumber(config.playlistTrackCacheMs, DEFAULT_PLAYLIST_TRACK_CACHE_MS, { min: 1000, max: 24 * 60 * 60_000 });
@@ -994,7 +1006,8 @@ class TidalProfileMixes {
     body = null,
     contentType = "",
     circuitBreaker = this.circuitBreaker,
-    label = ""
+    label = "",
+    rateLimitRetry = method === "GET"
   } = {}) {
     const breaker = circuitBreaker === undefined ? this.circuitBreaker : circuitBreaker;
     const requestLabel = label || breaker?.label || "TIDAL profile request";
@@ -1037,6 +1050,11 @@ class TidalProfileMixes {
       } catch {
         json = null;
       }
+    }
+
+    if (response.status === 429 && rateLimitRetry) {
+      await this.sleep(retryAfterMs(response.headers?.get?.("retry-after")));
+      return this.fetchJson(url, { accept, method, body, contentType, circuitBreaker, label, rateLimitRetry: false });
     }
 
     if (!response.ok) {
@@ -1824,6 +1842,13 @@ class TidalProfileMixes {
     };
   }
 
+  async playlistImageUrl(playlist = {}) {
+    const id = coverArtIdFromPlaylist(playlist);
+    if (!id) return "";
+    const included = includedByTypeAndId(playlist).get(`artworks:${id}`);
+    return (included && imageFromArtworkObject(included)) || this.fetchArtworkUrl(id);
+  }
+
   async fetchArtworkUrl(artworkId = "") {
     const id = cleanText(artworkId);
     if (!id) return "";
@@ -1890,7 +1915,7 @@ class TidalProfileMixes {
       include: "coverArt,items"
     };
     const playlist = await this.fetchOpenApiJson(playlistPath, playlistParams);
-    const imageUrl = await this.fetchArtworkUrl(coverArtIdFromPlaylist(playlist));
+    const imageUrl = await this.playlistImageUrl(playlist);
     const mix = normalizeOfficialPlaylistMix({
       playlist,
       imageUrl,
@@ -1927,7 +1952,7 @@ class TidalProfileMixes {
       attributes.playlistType || "",
       attributes.description || ""
     );
-    const imageUrl = await this.fetchArtworkUrl(coverArtIdFromPlaylist(playlist));
+    const imageUrl = await this.playlistImageUrl(playlist);
     const mix = normalizeOfficialPlaylistMix({
       playlist,
       imageUrl,
@@ -2054,7 +2079,7 @@ class TidalProfileMixes {
           try {
             const playlist = await this.fetchOpenApiJson(playlistPath, playlistParams);
             attemptedEndpoints.push(playlistEndpoint);
-            const imageUrl = await this.fetchArtworkUrl(coverArtIdFromPlaylist(playlist));
+            const imageUrl = await this.playlistImageUrl(playlist);
             const mix = normalizeOfficialPlaylistMix({
               playlist,
               imageUrl,
@@ -2114,7 +2139,7 @@ class TidalProfileMixes {
         };
         attemptedEndpoints.push(openApiUrl(playlistPath, playlistParams));
         const playlist = await this.fetchOpenApiJson(playlistPath, playlistParams);
-        const imageUrl = await this.fetchArtworkUrl(coverArtIdFromPlaylist(playlist));
+        const imageUrl = await this.playlistImageUrl(playlist);
         const mix = normalizeOfficialPlaylistMix({
           playlist,
           imageUrl,
@@ -2154,7 +2179,7 @@ class TidalProfileMixes {
       include: "coverArt,items"
     });
     const imageUrl = includeArtwork
-      ? await this.fetchArtworkUrl(coverArtIdFromPlaylist(playlist))
+      ? await this.playlistImageUrl(playlist)
       : "";
     const mix = normalizeOfficialPlaylistMix({
       playlist,
