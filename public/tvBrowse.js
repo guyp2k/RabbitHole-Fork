@@ -163,18 +163,31 @@
     }
   }
 
-  function openMenu(tile) {
+  function openMenu(tile, returnTo = null) {
     browse.menuTile = tile;
+    browse.menuReturn = returnTo;
     $("tvMenuTitle").textContent = [tile.title, tile.subtitle].filter(Boolean).join(" · ");
     $("tvMenuActions").replaceChildren(...tile.actions.map((action, index) => el("button", { type: "button", className: "tvMenuAction", textContent: action.label, dataset: { tvFocus: "", tvAction: String(index) } })));
     $("tvMenu").hidden = false;
-    app.focus(app.defaultFocus());
+    const chosen = $("tvMenuActions").children[tile.focus || 0];
+    app.focus(chosen && app.focusable(chosen) ? chosen : app.defaultFocus());
+  }
+
+  async function openThemes(returnTo) {
+    try {
+      openMenu(model.themeMenu(await app.getJson("/api/themes"), document.cookie), returnTo);
+    } catch (error) {
+      app.say(error.message || "Rabbit Hole could not load the themes.");
+    }
   }
 
   function closeMenu() {
     const tile = browse.menuTile;
+    const returnTo = browse.menuReturn;
     $("tvMenu").hidden = true;
     browse.menuTile = null;
+    browse.menuReturn = null;
+    if (returnTo && app.focusable(returnTo)) return app.focus(returnTo);
     const index = browse.tiles.indexOf(tile);
     const back = index >= 0 ? $("tvGrid").querySelector(`[data-tv-tile="${index}"]`) : null;
     app.focus(app.focusable(back) ? back : app.defaultFocus());
@@ -187,6 +200,12 @@
 
   async function perform(action, tile) {
     const call = action.call;
+    if (call.kind === "theme") {
+      const cookie = model.themeCookie(call.id);
+      if (!cookie) return;
+      document.cookie = cookie;
+      return location.reload();
+    }
     const target = app.target();
     if (call.kind === "lyrion-open") {
       closeMenu();
@@ -225,6 +244,7 @@
   }
 
   function activate(element) {
+    if (element.dataset.tvThemeMenu !== undefined) { void openThemes(element); return true; }
     if (element.dataset.tvRail) {
       browse.section[system()] = element.dataset.tvRail;
       store.set(`browse.${system()}`, element.dataset.tvRail);

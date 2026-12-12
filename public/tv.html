@@ -7,13 +7,16 @@
     <title>Rabbit Hole TV</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/waveformSeek.css?v=1">
-    <link rel="stylesheet" href="/tv.css?v=1">
+    <link rel="stylesheet" href="/tv.css?v=2">
   </head>
   <body class="tvPage">
     <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"></div>
     <main class="tv">
       <header class="tvTop">
-        <span class="tvBrand">Rabbit Hole</span>
+        <button type="button" class="tvBrand" data-tv-focus data-tv-theme-menu aria-label="Rabbit Hole: choose a theme">
+          <img class="tvMark" src="/assets/rabbit-hole-mark.png" alt="">
+          <span>Rabbit Hole</span>
+        </button>
         <div class="tvSwitch" role="group" aria-label="Player">
           <button type="button" data-tv-focus data-tv-system="roon" aria-pressed="true">Roon</button>
           <button type="button" data-tv-focus data-tv-system="lyrion" aria-pressed="false">Lyrion</button>
@@ -97,8 +100,8 @@
     <script src="/hqplayerSummary.js?v=1"></script>
     <script src="/waveformSeek.js?v=2"></script>
     <script src="/tvModel.js?v=1"></script>
-    <script src="/tvBrowseModel.js?v=1"></script>
+    <script src="/tvBrowseModel.js?v=2"></script>
     <script src="/tv.js?v=2"></script>
-    <script src="/tvBrowse.js?v=1"></script>
+    <script src="/tvBrowse.js?v=2"></script>
   </body>
 </html>

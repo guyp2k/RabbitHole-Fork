@@ -174,10 +174,24 @@
     return null;
   }
 
+  const THEME_ID = /^[a-z0-9-]+$/;
+
+  function themeMenu(list = {}, cookie = "") {
+    const themes = (Array.isArray(list.themes) ? list.themes : []).filter((theme) => THEME_ID.test(String(theme?.id || "")));
+    const saved = (/(?:^|;\s*)rh_theme=([a-z0-9-]+)/.exec(String(cookie)) || [])[1];
+    const current = themes.some((theme) => theme.id === saved) ? saved : list.default;
+    const actions = themes.map((theme) => ({ id: theme.id, label: theme.id === current ? `${clean(theme.label)} (Current)` : clean(theme.label), call: { kind: "theme", id: theme.id } }));
+    return { title: "Theme", subtitle: "", actions, focus: Math.max(0, themes.findIndex((theme) => theme.id === current)) };
+  }
+
+  function themeCookie(id) {
+    return THEME_ID.test(String(id)) ? `rh_theme=${id}; path=/; max-age=31536000; samesite=lax` : null;
+  }
+
   function playlistQueue(tracks = [], mode = "replace", zoneId = "") {
     const list = (Array.isArray(tracks) ? tracks : []).slice(0, 50);
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue };
+  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, themeMenu, themeCookie };
 });

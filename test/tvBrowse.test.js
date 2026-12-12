@@ -122,3 +122,23 @@ test("the Browse screen sends the TV's Lyrion player with every Lyrion call and 
   assert.match(script, /\/api\/lyrion\/home\?playerId=/);
   assert.match(script, /\/api\/lyrion\/sources\?playerId=/);
 });
+
+test("the theme menu lists every server theme in order, marks and focuses the one in use, and falls back to the server default", () => {
+  const list = { themes: [{ id: "original", label: "Original" }, { id: "roon-light", label: "Roon Light" }, { id: "miyara", label: "Miyara" }], default: "original" };
+  const chosen = browse.themeMenu(list, "other=1; rh_theme=roon-light; x=y");
+  assert.equal(chosen.title, "Theme");
+  assert.deepEqual(chosen.actions.map((action) => action.label), ["Original", "Roon Light (Current)", "Miyara"]);
+  assert.deepEqual(chosen.actions[2].call, { kind: "theme", id: "miyara" });
+  assert.equal(chosen.focus, 1);
+  const unknown = browse.themeMenu(list, "rh_theme=gone");
+  assert.equal(unknown.focus, 0);
+  assert.equal(unknown.actions[0].label, "Original (Current)");
+  assert.equal(browse.themeMenu({ themes: [], default: "original" }, "").actions.length, 0);
+});
+
+test("choosing a theme saves the same rh_theme cookie the main page uses and is never sent as a playback request", () => {
+  assert.equal(browse.themeCookie("miyara"), "rh_theme=miyara; path=/; max-age=31536000; samesite=lax");
+  assert.equal(browse.themeCookie("../x"), null);
+  assert.equal(browse.request({ kind: "theme", id: "miyara" }, { zoneId: "z1" }), null);
+  assert.match(read("themePicker.js"), /rh_theme=\$\{select\.value\}; path=\/; max-age=31536000; samesite=lax/);
+});

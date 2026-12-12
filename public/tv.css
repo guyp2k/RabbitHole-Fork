@@ -27,11 +27,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 [data-tv-focus]:focus { outline: none; }
 
 .tvTop { display: flex; align-items: center; gap: 1.4vw; min-width: 0; }
-.tvBrand { font-size: 1.2em; font-weight: 700; color: var(--accent); margin-right: 0.6vw; white-space: nowrap; }
+.tvBrand { display: flex; align-items: center; gap: 0.6em; font-size: 1.2em; font-weight: 700; color: var(--accent); margin-right: 0.6vw; white-space: nowrap; padding: 0.2em 0.9em 0.2em 0.2em; border-radius: 999px; border: 3px solid transparent; }
+.tvMark { width: 2.4em; height: 2.4em; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
 .tvSwitch { display: flex; background: var(--chip); border-radius: 999px; padding: 0.3em; flex: none; }
 .tvSwitch button { padding: 0.45em 1.2em; border-radius: 999px; font-weight: 600; color: var(--muted); border: 2px solid transparent; }
 .tvSwitch button[aria-pressed="true"] { background: rgba(216, 177, 255, 0.22); color: #fff; }
-.tvRooms { display: flex; gap: 0.7vw; overflow: hidden; min-width: 0; flex: 1; padding: 10px 6px; margin: -10px -6px; }
+.tvRooms { display: flex; gap: 0.7vw; overflow: hidden; min-width: 0; flex: 1; padding: 10px 6px; margin: -10px -6px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 4vw), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 4vw), transparent); }
 .tvRooms button { padding: 0.5em 1.2em; border-radius: 999px; background: var(--chip); color: var(--muted); white-space: nowrap; border: 2px solid transparent; }
 .tvRooms button[aria-pressed="true"] { background: rgba(216, 177, 255, 0.18); color: #fff; border-color: rgba(216, 177, 255, 0.45); }
 .tvRooms button[data-playing="true"]::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--ok); margin-right: 0.5em; vertical-align: middle; }
@@ -117,7 +118,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tvMenuActions { display: flex; flex-direction: column; gap: 0.4vh; }
 .tvMenuAction { text-align: left; font-size: 1.2em; padding: 0.7em 0.9em; border-radius: 0.6em; border: 3px solid transparent; }
 
-.tvFocus, .tvSwitch button.tvFocus, .tvRooms button.tvFocus, .tvRailItem.tvFocus, .tvChip.tvFocus, .tvMenuAction.tvFocus, .tvSearchForm input.tvFocus {
+.tvFocus, .tvBrand.tvFocus, .tvSwitch button.tvFocus, .tvRooms button.tvFocus, .tvRailItem.tvFocus, .tvChip.tvFocus, .tvMenuAction.tvFocus, .tvSearchForm input.tvFocus {
   border-color: #fff !important;
   box-shadow: 0 0 0 0.35vw rgba(216, 177, 255, 0.45), 0 0 2vw rgba(216, 177, 255, 0.6);
 }
