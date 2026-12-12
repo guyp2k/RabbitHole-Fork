@@ -828,3 +828,9 @@ test("a Modern menu item hides and shows with the original menu button it copies
 test("every Modern menu item mirrors its source button's hidden state", () => {
   assert.match(source, /const entry = make\("li", \{\}, button\);\n      mirrorHidden\(entry, item\.source, MutationObserver\);\n      list\.append\(entry\);/);
 });
+
+test("a Links menu group heading reads as a heading, set apart from the links above it by a divider", () => {
+  assert.match(css, /\.modernLinkGroup \+ \.modernLinkGroup \{\n  margin-top: 6px;\n  padding-top: 8px;\n  border-top: 1px solid var\(--line\);\n\}/);
+  assert.match(css, /\.modernLinkGroup \.modernMenuHeading \{[^}]*text-transform: uppercase;/);
+  assert.match(html, /\/modern\.css\?v=2"/);
+});

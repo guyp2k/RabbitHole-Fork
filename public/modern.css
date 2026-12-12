@@ -431,6 +431,19 @@ body.layoutModern .modernLinkGroup {
   gap: 2px;
 }
 
+body.layoutModern .modernLinkGroup + .modernLinkGroup {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+body.layoutModern .modernLinkGroup .modernMenuHeading {
+  margin: 2px 12px 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 body.layoutModern .modernMenuPanel a {
   display: flex;
   align-items: center;
