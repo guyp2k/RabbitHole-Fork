@@ -1616,6 +1616,7 @@ test("TIDAL playlist duplicate check uses stale cache during rate limits", async
     countryCode: "US",
     playlistTrackCacheMs: 1000,
     clock: () => now,
+    sleep: async () => {},
     fetchImpl: async (url, options) => {
       const parsed = new URL(url);
       if (parsed.pathname === "/v2/playlists/target-playlist/relationships/items" && (options.method || "GET") === "GET") {
@@ -1646,7 +1647,7 @@ test("TIDAL playlist duplicate check uses stale cache during rate limits", async
   assert.equal(miss.stale, true);
   assert.equal(miss.rateLimited, true);
   assert.match(miss.warning, /429/);
-  assert.equal(getCalls, 2);
+  assert.equal(getCalls, 3, "the 429 read is retried once before the stale cache is used");
 
   const duplicate = await client.playlistTrackDuplicate("target-playlist", {
     title: "Existing One",
@@ -1658,7 +1659,7 @@ test("TIDAL playlist duplicate check uses stale cache during rate limits", async
   assert.equal(duplicate.source, "stale-cache");
   assert.equal(duplicate.rateLimited, true);
   assert.equal(duplicate.identityType, "provider");
-  assert.equal(getCalls, 2);
+  assert.equal(getCalls, 3, "the rate-limit cooldown makes no new request");
 });
 
 test("TIDAL playlist duplicate check rate limit does not add without confirmation", async () => {
@@ -1921,4 +1922,63 @@ test("TIDAL user playlists carry their cover art from the included artworks, at 
     None: "",
     Missing: ""
   });
+});
+
+function rateLimitClient(handler, extra = {}) {
+  const calls = [], waits = [];
+  const client = new TidalProfileMixes({
+    accessToken: "profile-token", tokenFile: tempTokenFile(), countryCode: "US", clock: () => 1_800_000_000_000,
+    sleep: async (ms) => { waits.push(ms); },
+    fetchImpl: async (url, options) => { calls.push(String(url)); return handler(String(url), calls.length, options); },
+    ...extra
+  });
+  return { client, calls, waits };
+}
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+const mixPlaylist = {
+  data: { id: "mix1", type: "playlists", attributes: { name: "My Mix 1", playlistType: "MIX" }, relationships: { coverArt: { data: [{ id: "art9", type: "artworks" }] }, items: { data: [] } } },
+  included: [{ id: "art9", type: "artworks", attributes: { files: [{ href: "https://resources.tidal.com/images/mix1/320x320.jpg", meta: { width: 320, height: 320 } }] } }]
+};
+
+test("a mix's cover comes from the artwork TIDAL already included with the playlist, with no second request", async () => {
+  const { client, calls } = rateLimitClient((url) => json(mixPlaylist));
+  const mix = await client.getPlaylistMixById("mix1");
+  assert.equal(mix.imageUrl, "https://resources.tidal.com/images/mix1/320x320.jpg");
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(calls[0], /\/artworks\//);
+});
+
+test("a mix whose artwork was not included still fetches the cover on its own", async () => {
+  const bare = { data: mixPlaylist.data };
+  const { client, calls } = rateLimitClient((url) => /\/artworks\//.test(url) ? json({ data: mixPlaylist.included[0] }) : json(bare));
+  const mix = await client.getPlaylistMixById("mix1");
+  assert.equal(mix.imageUrl, "https://resources.tidal.com/images/mix1/320x320.jpg");
+  assert.equal(calls.filter((url) => /\/artworks\/art9/.test(url)).length, 1);
+});
+
+test("a TIDAL 429 on a read waits for Retry-After and retries once, without counting toward the breaker", async () => {
+  const { client, calls, waits } = rateLimitClient((url, n) => n === 1 ? json({ errors: [{ detail: "Too many" }] }, 429, { "retry-after": "2" }) : json(mixPlaylist));
+  const mix = await client.getPlaylistMixById("mix1");
+  assert.equal(mix.title, "My Mix 1");
+  assert.equal(calls.length, 2);
+  assert.deepEqual(waits, [2000]);
+  assert.equal(client.circuitBreaker.status().failureCount, 0);
+});
+
+test("a second 429 in a row fails and counts once, and the wait is capped at 5 seconds", async () => {
+  const { client, calls, waits } = rateLimitClient(() => json({}, 429, { "retry-after": "120" }));
+  await assert.rejects(client.getPlaylistMixById("mix1"), /HTTP 429/);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(waits, [5000]);
+  assert.equal(client.circuitBreaker.status().failureCount, 1);
+});
+
+test("a 429 with no Retry-After waits 1.5 seconds, and a write is never retried", async () => {
+  const read = rateLimitClient((url, n) => n === 1 ? json({}, 429) : json(mixPlaylist));
+  await read.client.getPlaylistMixById("mix1");
+  assert.deepEqual(read.waits, [1500]);
+  const write = rateLimitClient(() => json({}, 429));
+  await assert.rejects(write.client.fetchJson("https://openapi.tidal.com/v2/playlists", { method: "POST", body: {} }), /HTTP 429/);
+  assert.equal(write.calls.length, 1);
+  assert.deepEqual(write.waits, []);
 });
