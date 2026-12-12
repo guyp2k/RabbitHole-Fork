@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { createRoonSourceFormat } = require("../src/roonSourceFormat");
+const { createRoonSourceFormat, lyrionLibraryRows, libraryTrackId } = require("../src/roonSourceFormat");
 
 const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 const zone = (name, line1 = "Eye in the Sky", extra = {}) => ({
@@ -25,7 +25,7 @@ function harness({ zones = [zone("HQPd"), zone("Marantz AV10")], hqp = new Map([
     getZone: id => byId.get(id),
     hqplayerZones: hqp,
     control: { status: async host => { calls.hqp.push(host); return source ? { source } : null; } },
-    lyrionTitles: async title => { calls.lms.push(title); if (rows instanceof Error) throw rows; return rows; },
+    lyrionRows: async track => { calls.lms.push(track.title); if (rows instanceof Error) throw rows; return rows; },
     tidalQuality: async track => { calls.tidal.push(track); if (tidal instanceof Error) throw tidal; return tidal; }
   });
   return { resolve, calls };
@@ -62,7 +62,7 @@ test("Roon's own titles and album names still match the file when brackets diffe
   const { resolve, calls } = harness({ zones: [sorrow, trains], rows });
   assert.deepEqual(await resolve("z-HQP-WIN11"), { format: "FLAC · 96 kHz / 16-bit", from: "library" });
   assert.deepEqual(await resolve("z-Marantz AV10"), { format: "FLAC · 44.1 kHz / 24-bit", from: "library" });
-  assert.deepEqual(calls.lms, ["Sorrow", "Trains"]);
+  assert.deepEqual(calls.lms, ["Sorrow [Live at the Circus Maximus]", "Trains"]);
 });
 
 test("library copies by another artist or of another length are not matches", async () => {
@@ -117,7 +117,7 @@ test("an HQPlayer zone whose HQPlayer has no input falls back to the library", a
 test("the server serves the resolver by zone id with the HQPlayer zone map, LMS titles search and TIDAL lookup", () => {
   const server = read("src/server.js");
   assert.match(server, /pathname === "\/api\/roon\/source-format"\) \{\s*return sendJson\(res, 200, await roonSourceFormat\(url\.searchParams\.get\("zone_id"\)\)\);/);
-  assert.match(server, /createRoonSourceFormat\(\{ getZone: \(id\) => roon\.zones\.get\(id\), hqplayerZones: roonHqplayerZones, control: roonHqplayerControl,\s*lyrionTitles: lyrionTitleSearch\(lyrionApi\.client\), tidalQuality: resolveCurrentTrackQuality \}\)/);
+  assert.match(server, /createRoonSourceFormat\(\{ getZone: \(id\) => roon\.zones\.get\(id\), hqplayerZones: roonHqplayerZones, control: roonHqplayerControl,\s*lyrionRows: lyrionLibraryRows\(lyrionApi\.client\), tidalQuality: resolveCurrentTrackQuality \}\)/);
 });
 
 const app = read("public/app.js");
@@ -148,4 +148,38 @@ test("the Format is fetched once per zone, track and play state, and a late answ
   assert.match(body, /\/api\/roon\/source-format\?zone_id=\$\{encodeURIComponent\(zone\.zone_id\)\}/);
   assert.match(body, /if \(state\.nowFormat\.key !== key \|\| !result\?\.format\) return;/);
   assert.match(app, /updateNowFormat\(zone, state\.nowTrack \|\| nowPlayingTrack\(zone\)\);\n  updateNowSourceQuality\(/);
+});
+
+function fakeLyrion({ titles = [], albums = [], albumTracks = {} } = {}) {
+  const calls = [];
+  return { calls, client: { rpc: async (player, command) => {
+    calls.push(command.slice(0, 4));
+    if (command[0] === "albums") return { albums_loop: albums };
+    if (String(command[3]).startsWith("album_id:")) return { titles_loop: albumTracks[command[3].slice(9)] || [] };
+    return { titles_loop: titles };
+  } } };
+}
+const wholeAlbum = { title: "Paper Moons", artist: "The Lanterns", album: "Night Ferries", lengthSeconds: 4731 };
+const wholeAlbumFile = { id: "501", title: "Paper Moons", artist: "The Lanterns", album: "Night Ferries", duration: 4731.013, samplerate: "44100", samplesize: "16", type: "flc" };
+
+test("a Roon track the Lyrion title search leaves out is still found through its album, so it gets a waveform", async () => {
+  const lms = fakeLyrion({
+    titles: [{ id: "9", title: "Paper Moons", artist: "June Harbor", album: "Other", duration: 200, samplerate: "44100" }],
+    albums: [{ id: 70, album: "Night Ferries", artist: "Someone Else" }, { id: 71, album: "Night Ferries", artist: "The Lanterns" }, { id: 72, album: "Night Ferries Live", artist: "The Lanterns" }],
+    albumTracks: { 70: [], 71: [wholeAlbumFile], 72: [] }
+  });
+  const rows = await lyrionLibraryRows(lms.client)(wholeAlbum);
+  assert.equal(libraryTrackId(wholeAlbum, rows), "501");
+  assert.deepEqual(lms.calls, [
+    ["titles", 0, 50, "search:Paper Moons"],
+    ["albums", 0, 20, "search:Night Ferries"],
+    ["titles", 0, 200, "album_id:71"]
+  ]);
+});
+
+test("the album lookup is skipped when the title search already finds the file, and brackets are dropped from the search", async () => {
+  const lms = fakeLyrion({ titles: [wholeAlbumFile] });
+  const rows = await lyrionLibraryRows(lms.client)({ ...wholeAlbum, title: "Paper Moons [Remastered]" });
+  assert.equal(libraryTrackId(wholeAlbum, rows), "501");
+  assert.deepEqual(lms.calls, [["titles", 0, 50, "search:Paper Moons"]]);
 });

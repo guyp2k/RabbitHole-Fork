@@ -15,7 +15,7 @@ const config = require("./config");
 const { acquireProcessLock } = require("./processLock");
 const { createHqplayerControl } = require("./hqplayerControl");
 const { parseRoonHqplayerZones, createRoonHqplayerRoute } = require("./roonHqplayer");
-const { createRoonSourceFormat, lyrionTitleSearch, libraryTrackId, nowPlayingTrack, unbracketed } = require("./roonSourceFormat");
+const { createRoonSourceFormat, lyrionLibraryRows, libraryTrackId, nowPlayingTrack } = require("./roonSourceFormat");
 const { createWaveformPeaks } = require("./waveformPeaks");
 let appProcessLock;
 try {
@@ -1988,7 +1988,7 @@ async function handleApi(req, res, url) {
   if (req.method === "GET" && pathname === "/api/roon/waveform") {
     const track = nowPlayingTrack(roon.zones.get(String(url.searchParams.get("zone_id") || "")));
     if (!track) return sendJson(res, 200, { peaks: null, reason: "Nothing is playing in this zone." });
-    const rows = await lyrionTitleSearch(lyrionApi.client)(unbracketed(track.title) || track.title).catch(() => []);
+    const rows = await lyrionLibraryRows(lyrionApi.client)(track).catch(() => []);
     const trackId = libraryTrackId(track, rows);
     if (!trackId) return sendJson(res, 200, { peaks: null, reason: "This track is not a file in the Lyrion library." });
     return sendJson(res, 200, await waveformPeaks.forLmsTrack(trackId));
@@ -2955,7 +2955,7 @@ const roonHqplayerStatus = createRoonHqplayerRoute({ zones: roonHqplayerZones, c
 const lyrionApi = require("./lyrionApi").createLyrionApi({ roon, readJson, sendJson, catalogue:lyrionCatalogue, hqplayerLinks: config.hqplayer, playbackLinks: config.playbackLinks });
 const waveformPeaks = createWaveformPeaks({ ffmpegPath: process.env.FFMPEG_PATH || "ffmpeg", lmsBaseUrl: lyrionApi.client.baseUrl, cacheDir: path.join(__dirname, "..", "data", "waveforms") });
 const roonSourceFormat = createRoonSourceFormat({ getZone: (id) => roon.zones.get(id), hqplayerZones: roonHqplayerZones, control: roonHqplayerControl,
-  lyrionTitles: lyrionTitleSearch(lyrionApi.client), tidalQuality: resolveCurrentTrackQuality });
+  lyrionRows: lyrionLibraryRows(lyrionApi.client), tidalQuality: resolveCurrentTrackQuality });
 const soundcloudApi = require("./soundcloudApi").createSoundCloudApi({readJson,sendJson,items:lyrionApi.client.items});
 const siriusxmAccount = new (require("./siriusxmAccount").SiriusXmAccount)();
 const siriusxmOnDemand = require("./siriusxmOnDemandApi").createSiriusXmOnDemandApi({lyrion:lyrionApi,readJson,sendJson});
