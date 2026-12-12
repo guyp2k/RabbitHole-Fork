@@ -15,6 +15,7 @@
       { id: "top", label: "Most Played" },
       { id: "picks", label: "Daily Picks" },
       { id: "playlists", label: "Playlists" },
+      { id: "tidal", label: "TIDAL" },
       { id: "radio", label: "Radio" },
       { id: "queue", label: "Queue" }
     ],
@@ -88,6 +89,41 @@
       note: "",
       actions: PLAYLIST_ACTIONS.map(([id, label]) => ({ id, label, call: { kind: "roon-playlist", itemKey: item.id, title: clean(item.title), mode: id } }))
     }));
+  }
+
+  function tidalTile(kind, item, subtitle) {
+    const art = clean(item.imageUrl);
+    return {
+      id: `${kind}:${item.id}`,
+      title: clean(item.title),
+      subtitle,
+      art: /^https?:\/\//.test(art) ? art : "",
+      note: "",
+      actions: PLAYLIST_ACTIONS.map(([id, label]) => ({ id, label, call: { kind, id: String(item.id), title: clean(item.title), mode: id } }))
+    };
+  }
+
+  function tidalSections(mixes = {}, playlists = {}) {
+    const tracks = (count) => (Number(count) > 0 ? `${Number(count)} ${Number(count) === 1 ? "track" : "tracks"}` : "");
+    const mixTiles = (Array.isArray(mixes?.mixes) ? mixes.mixes : []).filter((item) => item && item.id).map((item) => tidalTile("tidal-mix", item, clean(item.subtitle) || tracks(item.itemCount)));
+    const listTiles = (Array.isArray(playlists?.playlists) ? playlists.playlists : []).filter((item) => item && item.id).map((item) => tidalTile("tidal-playlist", item, tracks(item.itemCount)));
+    const sections = [];
+    if (mixTiles.length) sections.push({ title: "Your Mixes", tiles: mixTiles });
+    if (listTiles.length) sections.push({ title: "Your Playlists", tiles: listTiles });
+    if (mixes?.connected === false && playlists?.connected === false && !mixTiles.length && !listTiles.length) {
+      return { sections, message: "TIDAL is not connected. Connect it on the Rabbit Hole web page." };
+    }
+    const problems = [];
+    if (!mixTiles.length && clean(mixes?.error)) problems.push(`Mixes: ${clean(mixes.error)}`);
+    if (!listTiles.length && clean(playlists?.error)) problems.push(`Playlists: ${clean(playlists.error)}`);
+    return { sections, message: problems.join(" "), total: mixTiles.length + listTiles.length };
+  }
+
+  function playlistTracks(call = {}) {
+    if (call.kind === "roon-playlist") return { path: "/api/roon/playlist-tracks", body: { itemKey: call.itemKey, title: call.title } };
+    if (call.kind === "tidal-playlist") return { path: "/api/tidal/playlist-tracks", body: { playlistId: call.id, limit: 50 } };
+    if (call.kind === "tidal-mix") return { path: "/api/tidal/mix-tracks", body: { mixId: call.id, limit: 50 } };
+    return null;
   }
 
   function radioTiles(payload = {}) {
@@ -228,5 +264,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, themeMenu, themeCookie, roomMenu, queueMenu };
+  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu };
 });
