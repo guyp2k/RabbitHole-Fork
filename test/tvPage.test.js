@@ -163,12 +163,37 @@ test("D-pad focus moves to the nearest control in the pressed direction and stay
   assert.equal(tv.nextFocus(from(play), [play, nearOffset, farInLine], "up"), nearOffset);
 });
 
+test("a smaller button in the same row is never the one above or below", () => {
+  const box = (left, top, width, height) => ({ rect: { left, top, width, height } });
+  const play = box(200, 900, 116, 116), stop = box(340, 911, 92, 92), header = box(300, 40, 120, 60);
+  const from = { ...play.rect, self: play };
+  assert.equal(tv.nextFocus(from, [play, stop, header], "up"), header);
+  assert.equal(tv.nextFocus(from, [play, stop], "down"), null);
+});
+
+test("left and right prefer the same row, reach a nearby row when the row ends, and never jump across the screen", () => {
+  const box = (left, top, width = 100, height = 60) => ({ rect: { left, top, width, height } });
+  const rail = box(70, 640, 280, 60), tileHigh = box(400, 260, 210, 270), tileLow = box(400, 560, 210, 270);
+  const header = box(300, 40, 120, 60), transport = box(70, 940, 100, 100);
+  const from = (item) => ({ ...item.rect, self: item });
+  assert.equal(tv.nextFocus(from(rail), [rail, tileHigh, tileLow], "right", { reach: 432 }), tileLow);
+  assert.equal(tv.nextFocus(from(rail), [rail, tileHigh], "right", { reach: 432 }), tileHigh);
+  assert.equal(tv.nextFocus(from(header), [header, transport], "left", { reach: 432 }), null);
+  const sameRowFar = box(1500, 640);
+  assert.equal(tv.nextFocus(from(rail), [rail, tileHigh, sameRowFar], "right", { reach: 432 }), sameRowFar);
+});
+
+test("Back is Escape, Backspace, the browser back key and Android's back key code", () => {
+  for (const event of [{ key: "Escape" }, { key: "GoBack" }, { key: "BrowserBack" }, { key: "Backspace" }, { keyCode: 4 }, { keyCode: 27 }]) assert.equal(tv.isBack(event), true, JSON.stringify(event));
+  assert.equal(tv.isBack({ key: "Enter", keyCode: 13 }), false);
+});
+
 test("/tv serves the TV page, which loads only its own scripts and never the main app", () => {
   const server = fs.readFileSync(path.join(__dirname, "..", "src", "server.js"), "utf8");
   assert.match(server, /pathname === "\/tv"\s*\?\s*"\/tv\.html"/);
   const html = read("tv.html");
   const scripts = [...html.matchAll(/<script src="\/([^"?]+)/g)].map((match) => match[1]);
-  assert.deepEqual(scripts, ["hqplayerSummary.js", "waveformSeek.js", "tvModel.js", "tv.js"]);
+  assert.deepEqual(scripts, ["hqplayerSummary.js", "waveformSeek.js", "tvModel.js", "tvBrowseModel.js", "tv.js", "tvBrowse.js"]);
   for (const file of [...scripts, "tv.css", "waveformSeek.css"]) assert.ok(fs.existsSync(path.join(publicDir, file)), file);
 });
 
@@ -182,4 +207,14 @@ test("the TV page sends the Lyrion player with every call and never changes the 
 test("the waveform seek bar is shared with the TV page rather than copied", () => {
   assert.match(read("waveformSeek.js"), /window\.waveformSeek = \{ attach, load \};/);
   assert.match(read("tv.js"), /window\.waveformSeek\.attach\(\$\("tvSeek"\)\)/);
+});
+
+test("the Android TV app's Back key calls the page's own Back, which the page exposes", () => {
+  const kotlin = fs.readFileSync(path.join(__dirname, "..", "android-tv", "app", "src", "main", "java", "io", "github", "guyp2k", "rabbitholetv", "RemoteKeys.kt"), "utf8");
+  assert.match(kotlin, /window\.tvApp\.back\(\)/);
+  assert.match(read("tv.js"), /window\.tvApp = \{[^}]*\bback: goBack\b/);
+  for (const name of ["MediaPlayPause", "MediaTrackNext", "MediaTrackPrevious", "MediaStop", "MediaFastForward", "MediaRewind"]) {
+    assert.match(kotlin, new RegExp(`"${name}"`));
+    assert.notEqual(tv.keyAction({ key: name }), null, name);
+  }
 });

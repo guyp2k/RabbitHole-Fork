@@ -201,26 +201,33 @@
     return DIRECTIONS[event.key] || { 37: "left", 38: "up", 39: "right", 40: "down" }[event.keyCode] || null;
   }
 
-  function nextFocus(from, candidates, direction) {
-    if (!from || !Array.isArray(candidates)) return null;
+  function isBack(event = {}) {
+    return ["Escape", "GoBack", "BrowserBack", "Backspace"].includes(event.key) || [4, 27].includes(event.keyCode);
+  }
+
+  function nextFocus(from, candidates, direction, { reach = Infinity } = {}) {
+    if (!from || !Array.isArray(candidates) || !["left", "right", "up", "down"].includes(direction)) return null;
     const cx = from.left + from.width / 2, cy = from.top + from.height / 2;
-    let best = null, bestScore = Infinity;
+    const sideways = direction === "left" || direction === "right";
+    let best = null, bestScore = Infinity, bestInRow = false;
     for (const candidate of candidates) {
       const rect = candidate.rect;
       if (!rect || candidate === from.self) continue;
       const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-      let main, cross;
-      if (direction === "left") { if (rect.left + rect.width > from.left + 1 && x >= cx) continue; main = cx - x; cross = Math.abs(y - cy); }
-      else if (direction === "right") { if (rect.left < from.left + from.width - 1 && x <= cx) continue; main = x - cx; cross = Math.abs(y - cy); }
-      else if (direction === "up") { if (rect.top + rect.height > from.top + 1 && y >= cy) continue; main = cy - y; cross = Math.abs(x - cx); }
-      else if (direction === "down") { if (rect.top < from.top + from.height - 1 && y <= cy) continue; main = y - cy; cross = Math.abs(x - cx); }
-      else return null;
-      if (main <= 0) continue;
+      if (direction === "left" && rect.left + rect.width > cx) continue;
+      if (direction === "right" && rect.left < cx) continue;
+      if (direction === "up" && rect.top + rect.height > cy) continue;
+      if (direction === "down" && rect.top < cy) continue;
+      const main = sideways ? Math.abs(x - cx) : Math.abs(y - cy);
+      const cross = sideways ? Math.abs(y - cy) : Math.abs(x - cx);
+      const inRow = !sideways || (rect.top < from.top + from.height && rect.top + rect.height > from.top);
+      if (main <= 0 || (!inRow && cross > reach)) continue;
       const score = main + cross * 2;
-      if (score < bestScore) { bestScore = score; best = candidate; }
+      if ((inRow && !bestInRow) || (inRow === bestInRow && score < bestScore)) { bestScore = score; best = candidate; bestInRow = inRow; }
     }
     return best;
   }
 
-  return { clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, nextFocus };
+
+  return { clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });

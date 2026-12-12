@@ -1,0 +1,303 @@
+"use strict";
+(() => {
+  const app = window.tvApp;
+  const model = window.tvBrowseModel;
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(key, fallback = "") { try { return localStorage.getItem(`rabbitHole.tv.${key}`) || fallback; } catch { return fallback; } },
+    set(key, value) { try { localStorage.setItem(`rabbitHole.tv.${key}`, value); } catch {} }
+  };
+  const browse = {
+    section: { roon: store.get("browse.roon", "albums"), lyrion: store.get("browse.lyrion", "home") },
+    sort: store.get("browse.sort", "added"),
+    filters: [],
+    query: "",
+    stack: [],
+    tiles: [],
+    more: null,
+    loading: false,
+    request: 0,
+    loadedFor: "",
+    menuTile: null
+  };
+
+  const system = () => app.state.system;
+  const rails = () => model.RAILS[system()];
+  const section = () => (rails().some((rail) => rail.id === browse.section[system()]) ? browse.section[system()] : rails()[1].id);
+  const contextKey = () => JSON.stringify([system(), section(), app.state.card?.id || "", browse.sort, browse.filters, browse.query, browse.stack.map((level) => level.title)]);
+
+  function el(tag, props = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === "dataset") Object.assign(node.dataset, value);
+      else if (key in node) node[key] = value;
+      else node.setAttribute(key, value);
+    }
+    node.append(...children);
+    return node;
+  }
+
+  function status(text) { $("tvBrowseStatus").textContent = text || ""; }
+
+  function keepFocus(box, attribute, draw) {
+    const focusedValue = app.state.focused && box.contains(app.state.focused) ? app.state.focused.getAttribute(attribute) : null;
+    draw();
+    if (focusedValue === null) return;
+    const again = [...box.querySelectorAll(`[${attribute}]`)].find((node) => node.getAttribute(attribute) === focusedValue);
+    app.focus(again || app.defaultFocus());
+  }
+
+  function renderRail() {
+    const current = section();
+    keepFocus($("tvRail"), "data-tv-rail", () => $("tvRail").replaceChildren(...rails().map((rail) => el("button", {
+      type: "button", textContent: rail.label, className: "tvRailItem", dataset: { tvFocus: "", tvRail: rail.id },
+      "aria-current": String(rail.id === current)
+    }))));
+  }
+
+  function renderTools() {
+    keepFocus($("tvBrowseTools"), "data-tv-tool", drawTools);
+  }
+
+  function drawTools() {
+    const tools = $("tvBrowseTools");
+    const level = browse.stack.at(-1);
+    $("tvSearchForm").hidden = section() !== "search" || !!level;
+    if (level) { tools.replaceChildren(); return; }
+    if (system() === "roon" && section() === "albums") {
+      tools.replaceChildren(
+        ...model.ALBUM_FILTERS.map((filter) => el("button", { type: "button", className: "tvChip", textContent: filter.label, dataset: { tvFocus: "", tvFilter: filter.id, tvTool: filter.id }, "aria-pressed": String(browse.filters.includes(filter.id)) })),
+        el("button", { type: "button", className: "tvChip", textContent: model.sortLabel(browse.sort), dataset: { tvFocus: "", tvSort: "", tvTool: "sort" } })
+      );
+      return;
+    }
+    tools.replaceChildren();
+  }
+
+  function title() {
+    const level = browse.stack.at(-1);
+    if (level) return level.title;
+    return rails().find((rail) => rail.id === section())?.label || "";
+  }
+
+  function renderGrid(sections, append = false) {
+    const grid = $("tvGrid");
+    if (!append) { grid.replaceChildren(); browse.tiles = []; grid.scrollTop = 0; }
+    for (const part of sections) {
+      if (part.title && !append) grid.append(el("h3", { className: "tvGridHeading", textContent: part.title }));
+      for (const tile of part.tiles) {
+        const index = browse.tiles.push(tile) - 1;
+        const art = tile.art ? el("img", { src: tile.art, alt: "", loading: "lazy", decoding: "async" }) : el("span", { className: "tvTileBlank", textContent: (tile.title || "?").slice(0, 1) });
+        grid.append(el("button", { type: "button", className: "tvTile", dataset: { tvFocus: "", tvTile: String(index) }, "aria-label": [tile.title, tile.subtitle].filter(Boolean).join(", ") }, [
+          el("span", { className: "tvTileArt" }, [art]),
+          el("span", { className: "tvTileTitle", textContent: tile.title }),
+          el("span", { className: "tvTileSub", textContent: tile.note || tile.subtitle })
+        ]));
+      }
+    }
+  }
+
+  async function fetchSections(offset = 0) {
+    const target = app.target();
+    const level = browse.stack.at(-1);
+    if (level) return level.load(offset);
+    const name = section();
+    if (system() === "roon") {
+      if (name === "search") {
+        if (!browse.query) return { sections: [], message: "Search your Roon albums by title or artist." };
+        const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ text: browse.query, sort: "artist", offset })}`);
+        return { sections: model.roonAlbumSections(result), total: result.total, offset };
+      }
+      if (name === "albums") {
+        const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ sort: browse.sort, filters: browse.filters, offset })}`);
+        return { sections: model.roonAlbumSections(result), total: result.total, offset, message: result.total ? `${result.total.toLocaleString()} albums` : "No albums match." };
+      }
+      if (["recent", "top", "picks"].includes(name)) return { sections: model.roonAlbumSections(await app.getJson(`/api/roon-library/view/${name}`)) };
+      if (name === "playlists") return { sections: [{ title: "", tiles: model.playlistTiles(await app.getJson("/api/roon/playlists")) }] };
+      if (name === "radio") {
+        if (!target.zoneId) return { sections: [], message: "Pick a Roon zone first." };
+        return { sections: [{ title: "", tiles: model.radioTiles(await app.getJson(`/api/roon/radio?zoneId=${encodeURIComponent(target.zoneId)}`)) }] };
+      }
+      if (name === "queue") {
+        const zone = app.state.zones.find((item) => item.zone_id === target.zoneId);
+        return { sections: [{ title: "", tiles: model.roonQueueTiles(zone) }], message: "The queue is empty." };
+      }
+    } else {
+      if (!target.playerId) return { sections: [], message: "Pick a Lyrion player first." };
+      const player = encodeURIComponent(target.playerId);
+      if (name === "search") {
+        if (!browse.query) return { sections: [], message: "Search every Lyrion source." };
+        return { sections: model.lyrionSections(await app.postJson("/api/lyrion/search", { playerId: target.playerId, query: browse.query, sources: [] })) };
+      }
+      if (name === "home") return { sections: model.lyrionSections(await app.getJson(`/api/lyrion/home?playerId=${player}`)) };
+      if (name === "sources") return { sections: [{ title: "", tiles: model.lyrionSourceTiles(await app.getJson(`/api/lyrion/sources?playerId=${player}`)) }] };
+      if (name === "queue") return { sections: [{ title: "", tiles: model.lyrionQueueTiles(app.state.lyrionStatus) }], message: "The queue is empty." };
+    }
+    return { sections: [] };
+  }
+
+  async function load({ append = false } = {}) {
+    const asked = ++browse.request;
+    if (!append) {
+      browse.loadedFor = contextKey();
+      browse.more = null;
+      $("tvBrowseTitle").textContent = title();
+      renderRail();
+      renderTools();
+      renderGrid([]);
+      status("Loading…");
+    }
+    browse.loading = true;
+    try {
+      const offset = append ? browse.tiles.length : 0;
+      const result = await fetchSections(offset);
+      if (asked !== browse.request) return;
+      renderGrid(result.sections || [], append);
+      const total = Number(result.total);
+      browse.more = Number.isFinite(total) && browse.tiles.length < total ? { offset: browse.tiles.length } : null;
+      status(browse.tiles.length ? (result.message && result.total ? result.message : "") : (result.message || "Nothing here."));
+    } catch (error) {
+      if (asked === browse.request) status(error.message || "Rabbit Hole could not load this.");
+    } finally {
+      if (asked === browse.request) browse.loading = false;
+    }
+  }
+
+  function openMenu(tile) {
+    browse.menuTile = tile;
+    $("tvMenuTitle").textContent = [tile.title, tile.subtitle].filter(Boolean).join(" · ");
+    $("tvMenuActions").replaceChildren(...tile.actions.map((action, index) => el("button", { type: "button", className: "tvMenuAction", textContent: action.label, dataset: { tvFocus: "", tvAction: String(index) } })));
+    $("tvMenu").hidden = false;
+    app.focus(app.defaultFocus());
+  }
+
+  function closeMenu() {
+    const tile = browse.menuTile;
+    $("tvMenu").hidden = true;
+    browse.menuTile = null;
+    const index = browse.tiles.indexOf(tile);
+    const back = index >= 0 ? $("tvGrid").querySelector(`[data-tv-tile="${index}"]`) : null;
+    app.focus(app.focusable(back) ? back : app.defaultFocus());
+  }
+
+  function pushLevel(level) {
+    browse.stack.push(level);
+    void load();
+  }
+
+  async function perform(action, tile) {
+    const call = action.call;
+    const target = app.target();
+    if (call.kind === "lyrion-open") {
+      closeMenu();
+      return pushLevel({ title: call.title, load: async (offset) => {
+        const result = await app.postJson("/api/lyrion/browse", { playerId: target.playerId, ...(call.token ? { token: call.token } : { source: call.source }), offset, limit: 60 });
+        return { sections: model.lyrionSections(result), total: result.count, message: result.message };
+      } });
+    }
+    if (call.kind === "roon-radio-open") {
+      closeMenu();
+      return pushLevel({ title: call.title, load: async () => {
+        const params = new URLSearchParams({ zoneId: target.zoneId, itemKey: call.itemKey, hierarchy: call.hierarchy, session: call.session });
+        return { sections: [{ title: "", tiles: model.radioTiles(await app.getJson(`/api/roon/radio?${params}`)) }] };
+      } });
+    }
+    if (!target.zoneId && !target.playerId) { closeMenu(); return app.say("Pick a zone or player first."); }
+    closeMenu();
+    status(`${action.label}: ${tile.title}…`);
+    try {
+      if (call.kind === "roon-playlist") {
+        const loaded = await app.postJson("/api/roon/playlist-tracks", { itemKey: call.itemKey, title: call.title });
+        if (!loaded.tracks?.length) throw new Error(`${call.title} has no playable tracks.`);
+        const request = model.playlistQueue(loaded.tracks, call.mode, target.zoneId);
+        await app.postJson(request.path, request.body);
+      } else {
+        const request = model.request(call, target);
+        if (!request) throw new Error("That action is not available here.");
+        await app.postJson(request.path, request.body);
+      }
+      status(`${action.label}: ${tile.title}`);
+      if (system() === "lyrion") void app.refreshLyrion();
+      if (section() === "queue" && !browse.stack.length) void load();
+    } catch (error) {
+      status(error.message || "That did not work.");
+    }
+  }
+
+  function activate(element) {
+    if (element.dataset.tvRail) {
+      browse.section[system()] = element.dataset.tvRail;
+      store.set(`browse.${system()}`, element.dataset.tvRail);
+      browse.stack = [];
+      void load();
+      if (element.dataset.tvRail === "search") requestAnimationFrame(() => app.focus($("tvSearch")));
+      return true;
+    }
+    if (element.dataset.tvFilter !== undefined) {
+      const id = element.dataset.tvFilter;
+      browse.filters = browse.filters.includes(id) ? browse.filters.filter((item) => item !== id) : [...browse.filters, id];
+      void load();
+      return true;
+    }
+    if (element.dataset.tvSort !== undefined) {
+      browse.sort = model.nextSort(browse.sort);
+      store.set("browse.sort", browse.sort);
+      void load();
+      return true;
+    }
+    if (element.dataset.tvTile !== undefined) {
+      const tile = browse.tiles[Number(element.dataset.tvTile)];
+      if (!tile) return true;
+      if (!tile.actions.length) { status(tile.note || "Nothing to play here."); return true; }
+      if (tile.actions.length === 1 && tile.actions[0].id === "open") void perform(tile.actions[0], tile);
+      else openMenu(tile);
+      return true;
+    }
+    if (element.dataset.tvAction !== undefined) {
+      const tile = browse.menuTile;
+      const action = tile?.actions[Number(element.dataset.tvAction)];
+      if (action) void perform(action, tile);
+      return true;
+    }
+    if (element.id === "tvSearch") { element.focus(); return true; }
+    return false;
+  }
+
+  function back() {
+    if (!$("tvMenu").hidden) { closeMenu(); return true; }
+    if (app.state.view !== "browse") return false;
+    if (browse.stack.length) { browse.stack.pop(); void load(); return true; }
+    return false;
+  }
+
+  function defaultFocus() {
+    return $("tvRail").querySelector('[aria-current="true"]') || $("tvGrid").querySelector("[data-tv-tile]");
+  }
+
+  function focused(element) {
+    if (element?.dataset.tvTile === undefined || !browse.more || browse.loading) return;
+    if (Number(element.dataset.tvTile) >= browse.tiles.length - 12) void load({ append: true });
+  }
+
+  function show() {
+    if (browse.loadedFor !== contextKey()) void load();
+    else { renderRail(); renderTools(); }
+  }
+
+  function contextChanged() {
+    browse.stack = [];
+    if (app.state.view === "browse") void load();
+    else browse.loadedFor = "";
+  }
+
+  $("tvSearchForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    browse.query = $("tvSearch").value.trim();
+    $("tvSearch").blur();
+    void load().then(() => app.focus(defaultFocus() || $("tvSearch")));
+  });
+  $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
+
+  window.tvBrowse = { show, contextChanged, activate, back, defaultFocus, focused };
+  if (app.state.view === "browse") { show(); app.render(); }
+})();

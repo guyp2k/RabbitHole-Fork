@@ -1,0 +1,183 @@
+"use strict";
+(function (root, factory) {
+  const model = factory();
+  if (typeof module === "object" && module.exports) module.exports = model;
+  else root.tvBrowseModel = model;
+})(typeof self !== "undefined" ? self : this, function () {
+  const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+  const roonImage = (key) => (key ? `/api/roon/image/${encodeURIComponent(key)}?width=360&height=360` : "");
+
+  const RAILS = {
+    roon: [
+      { id: "search", label: "Search" },
+      { id: "albums", label: "Albums" },
+      { id: "recent", label: "Recently Played" },
+      { id: "top", label: "Most Played" },
+      { id: "picks", label: "Daily Picks" },
+      { id: "playlists", label: "Playlists" },
+      { id: "radio", label: "Radio" },
+      { id: "queue", label: "Queue" }
+    ],
+    lyrion: [
+      { id: "search", label: "Search" },
+      { id: "home", label: "Home" },
+      { id: "sources", label: "Sources" },
+      { id: "queue", label: "Queue" }
+    ]
+  };
+
+  const ALBUM_SORTS = [
+    { id: "added", label: "Added" },
+    { id: "artist", label: "Artist" },
+    { id: "title", label: "Title" },
+    { id: "released", label: "Released" },
+    { id: "most_played", label: "Most Played" },
+    { id: "random", label: "Random" }
+  ];
+  const ALBUM_FILTERS = [
+    { id: "favorites", label: "Favorites", param: ["favorites", "true"] },
+    { id: "added", label: "Added 30 Days", param: ["added_within_days", "30"] },
+    { id: "unplayed", label: "Unplayed 90 Days", param: ["not_played_within_days", "90"] }
+  ];
+  const ALBUM_ACTIONS = [["play", "Play Now"], ["next", "Play Next"], ["queue", "Add to Queue"], ["radio", "Start Radio"]];
+  const PLAYLIST_ACTIONS = [["replace", "Play Now"], ["next", "Play Next"], ["append", "Add to Queue"]];
+  const LYRION_ACTIONS = [["play", "Play Now"], ["next", "Play Next"], ["add", "Add to Queue"]];
+
+  function albumQuery({ text = "", sort = "added", filters = [], offset = 0 } = {}) {
+    const params = new URLSearchParams();
+    if (clean(text)) params.set("text", clean(text).slice(0, 120));
+    if (ALBUM_SORTS.some((item) => item.id === sort)) params.set("sort", sort);
+    for (const filter of ALBUM_FILTERS) if (filters.includes(filter.id)) params.set(...filter.param);
+    if (Number.isInteger(offset) && offset > 0) params.set("offset", String(offset));
+    return params.toString();
+  }
+
+  function nextSort(sort) {
+    const index = ALBUM_SORTS.findIndex((item) => item.id === sort);
+    return ALBUM_SORTS[(index + 1) % ALBUM_SORTS.length].id;
+  }
+
+  function sortLabel(sort) {
+    return `Sort: ${(ALBUM_SORTS.find((item) => item.id === sort) || ALBUM_SORTS[0]).label}`;
+  }
+
+  function albumTile(album = {}) {
+    const key = clean(album.key);
+    const playable = /^\d+$/.test(key) && album.inLibrary !== false;
+    return {
+      id: `album:${key || clean(album.title)}`,
+      title: clean(album.title),
+      subtitle: [clean(album.artist), album.year ? String(album.year) : ""].filter(Boolean).join(" · "),
+      art: clean(album.image),
+      note: playable ? "" : "Not In Your Library",
+      actions: playable ? ALBUM_ACTIONS.map(([id, label]) => ({ id, label, call: { kind: "roon-album", key, action: id } })) : []
+    };
+  }
+
+  function roonAlbumSections(payload = {}) {
+    if (Array.isArray(payload.albums)) return [{ title: "", tiles: payload.albums.map(albumTile) }];
+    return (payload.sections || []).filter((section) => section.albums?.length).map((section) => ({ title: clean(section.title), tiles: section.albums.map(albumTile) }));
+  }
+
+  function playlistTiles(payload = {}) {
+    return (payload.playlists || []).filter((item) => item.id).map((item) => ({
+      id: `playlist:${item.id}`,
+      title: clean(item.title),
+      subtitle: clean(item.subtitle),
+      art: roonImage(item.imageKey),
+      note: "",
+      actions: PLAYLIST_ACTIONS.map(([id, label]) => ({ id, label, call: { kind: "roon-playlist", itemKey: item.id, title: clean(item.title), mode: id } }))
+    }));
+  }
+
+  function radioTiles(payload = {}) {
+    const items = Array.isArray(payload.items) ? payload.items : (payload.stations || []);
+    const context = { hierarchy: clean(payload.hierarchy), session: clean(payload.session) };
+    return items.filter((item) => item.id).map((item) => {
+      const actions = [];
+      if (item.playable !== false && item.kind !== "folder" && !item.browseable) actions.push({ id: "play", label: "Play Now", call: { kind: "roon-radio", itemKey: item.id, title: clean(item.title), subtitle: clean(item.subtitle), ...context } });
+      if (item.browseable || item.kind === "folder") actions.push({ id: "open", label: "Open", call: { kind: "roon-radio-open", itemKey: item.id, title: clean(item.title), ...context } });
+      return { id: `radio:${item.id}`, title: clean(item.title), subtitle: clean(item.subtitle), art: roonImage(item.imageKey), note: "", actions };
+    });
+  }
+
+  function roonQueueTiles(zone = {}) {
+    const items = Array.isArray(zone?.queue?.items) ? zone.queue.items : [];
+    return items.filter((item) => item.id !== undefined && item.id !== null).map((item, index) => {
+      const [title, ...artist] = String(item.title || "").split(/\s+-\s+/);
+      return {
+        id: `queue:${item.id}`,
+        title: clean(title),
+        subtitle: clean(item.subtitle || artist.join(" - ")),
+        art: roonImage(item.imageKey),
+        note: index === 0 ? "Now Playing" : "",
+        actions: [{ id: "play", label: "Play From Here", call: { kind: "roon-queue", queueItemId: item.id } }]
+      };
+    });
+  }
+
+  function lyrionTile(item = {}) {
+    const [title, ...rest] = String(item.title || "").split("\n");
+    const actions = [];
+    for (const [id, label] of LYRION_ACTIONS) if (item.actions?.[id]) actions.push({ id, label, call: { kind: "lyrion-queue", action: id, token: item.actions[id] } });
+    if (item.actions?.browse && !item.input) actions.push({ id: "open", label: "Open", call: { kind: "lyrion-open", token: item.actions.browse, title: clean(title) } });
+    return { id: `lyrion:${item.actions?.play || item.actions?.browse || item.url || title}`, title: clean(title), subtitle: clean(rest.join(" ")), art: clean(item.artwork), note: "", actions };
+  }
+
+  function lyrionSections(payload = {}) {
+    if (Array.isArray(payload.items)) return [{ title: "", tiles: payload.items.map(lyrionTile).filter((tile) => tile.actions.length) }];
+    if (Array.isArray(payload.results)) {
+      return payload.results.map((result) => ({
+        title: clean(result.source),
+        tiles: (result.items || []).map(lyrionTile).filter((tile) => tile.actions.length)
+      })).filter((section) => section.tiles.length);
+    }
+    const sections = [];
+    for (const [key, title] of [["newMusic", "New Music"], ["favorites", "Favorites"]]) {
+      const items = payload[key]?.items || [];
+      const tiles = items.map(lyrionTile).filter((tile) => tile.actions.length);
+      if (tiles.length) sections.push({ title, tiles });
+    }
+    return sections;
+  }
+
+  function lyrionSourceTiles(payload = {}) {
+    const sources = payload.explore?.sources || payload.sources || [];
+    return sources.filter((source) => source.id).map((source) => ({
+      id: `source:${source.id}`,
+      title: clean(source.title),
+      subtitle: "",
+      art: clean(source.artwork),
+      note: "",
+      actions: [{ id: "open", label: "Open", call: source.actions?.browse ? { kind: "lyrion-open", token: source.actions.browse, title: clean(source.title) } : { kind: "lyrion-open", source: source.id, title: clean(source.title) } }]
+    }));
+  }
+
+  function lyrionQueueTiles(status = {}) {
+    const index = Number(status?.queueIndex);
+    return (Array.isArray(status?.queue) ? status.queue : []).filter((item) => Number.isInteger(item.index)).map((item) => ({
+      id: `lqueue:${item.index}`,
+      title: clean(item.title),
+      subtitle: clean([item.artist, item.album].filter(Boolean).join(" · ")),
+      art: clean(item.artwork),
+      note: item.index === index ? "Now Playing" : "",
+      actions: [{ id: "play", label: "Play From Here", call: { kind: "lyrion-jump", index: item.index } }]
+    }));
+  }
+
+  function request(call = {}, target = {}) {
+    if (call.kind === "roon-album") return { path: "/api/roon-library/play", body: { key: call.key, zoneId: target.zoneId, action: call.action } };
+    if (call.kind === "roon-radio") return { path: "/api/roon/radio/play", body: { zoneId: target.zoneId, itemKey: call.itemKey, hierarchy: call.hierarchy, session: call.session, title: call.title, subtitle: call.subtitle } };
+    if (call.kind === "roon-queue") return { path: "/api/roon/queue-control", body: { zoneId: target.zoneId, action: "play-from-here", queueItemId: call.queueItemId } };
+    if (call.kind === "lyrion-queue") return { path: "/api/lyrion/queue", body: { playerId: target.playerId, action: call.action, token: call.token } };
+    if (call.kind === "lyrion-jump") return { path: "/api/lyrion/control", body: { playerId: target.playerId, action: "jump", index: call.index } };
+    return null;
+  }
+
+  function playlistQueue(tracks = [], mode = "replace", zoneId = "") {
+    const list = (Array.isArray(tracks) ? tracks : []).slice(0, 50);
+    return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
+  }
+
+  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue };
+});
