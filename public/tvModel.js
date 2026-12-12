@@ -267,5 +267,11 @@
     return typeof result.reason === "string" ? result.reason : "";
   }
 
-  return { ambientDue, trackSwap, waveNote, AMBIENT_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  function focusSelector(id = "", attributes = []) {
+    if (/^[A-Za-z][\w-]*$/.test(String(id || ""))) return `#${id}`;
+    const menu = (Array.isArray(attributes) ? attributes : []).find((name) => /^data-tv-[a-z]+(?:-[a-z]+)*-menu$/.test(String(name)));
+    return menu ? `[${menu}]` : "";
+  }
+
+  return { focusSelector, ambientDue, trackSwap, waveNote, AMBIENT_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });

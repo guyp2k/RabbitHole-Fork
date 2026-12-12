@@ -378,3 +378,18 @@ test("the page tells the Android app whether music is playing so the TV screen s
   assert.match(read("tv.js"), /document\.body\.dataset\.playing = String\(view\.playing\);\s*window\.RabbitHoleTv\?\.setPlaying\?\.\(!!view\.playing\);/);
   assert.match(read("../android-tv/app/src/main/java/io/github/guyp2k/rabbitholetv/MainActivity.kt"), /addJavascriptInterface\(KeepAwake \{ playing -> runOnUiThread \{ keepScreenOn\(playing\) \} \}, "RabbitHoleTv"\)/);
 });
+
+test("after a theme change reloads the page, the cursor goes back to the button that opened the theme menu instead of Pause", () => {
+  assert.equal(tv.focusSelector("tvUpNext", []), "#tvUpNext");
+  assert.equal(tv.focusSelector("", ["type", "class", "data-tv-focus", "data-tv-settings-menu", "aria-label"]), "[data-tv-settings-menu]");
+  assert.equal(tv.focusSelector("", ["class", "data-tv-focus", "data-tv-theme-menu"]), "[data-tv-theme-menu]");
+  assert.equal(tv.focusSelector("", ["class", "data-tv-focus"]), "");
+  assert.equal(tv.focusSelector("bad id\"]", ["data-tv-theme-menu"]), "[data-tv-theme-menu]");
+  const page = read("tv.js");
+  assert.match(page, /const RESUME_FOCUS = "rabbitHole\.tv\.resumeFocus";\s*let resumeFocus = "";\s*try \{ resumeFocus = sessionStorage\.getItem\(RESUME_FOCUS\) \|\| ""; sessionStorage\.removeItem\(RESUME_FOCUS\); \} catch \{\}/);
+  assert.ok(page.indexOf("let resumeFocus") < page.indexOf("function render()"), "declared before render can run");
+  assert.match(page, /if \(resumeFocus && \$\("tvMenu"\)\.hidden\) \{\s*const resumed = document\.querySelector\(resumeFocus\);\s*if \(focusable\(resumed\)\) \{ resumeFocus = ""; state\.userMoved = true; return focus\(resumed\); \}/);
+  assert.match(read("tvBrowse.js"), /document\.cookie = cookie;\s*return app\.reloadKeepingFocus\(browse\.menuReturn\);/);
+  assert.match(page, /tick\(\);\s*render\(\);\s*if \(!state\.focused \|\| !focusable\(state\.focused\)\) focus\(defaultFocus\(\)\);/);
+  assert.equal((page.match(/^\s*focus\(defaultFocus\(\)\);$/gm) || []).length, 0, "no unconditional jump to the default control");
+});
