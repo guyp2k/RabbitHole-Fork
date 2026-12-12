@@ -125,6 +125,34 @@ function clearStoppedZoneNowPlaying(zone = {}) {
   };
 }
 
+const ROON_METADATA_ERROR = /\s*(?:[-\u2013\u2014:|]\s*)?\bmetadata service error\b.*$/i;
+
+function withoutMetadataServiceError(lines) {
+  if (!lines || typeof lines !== "object") return lines;
+  let changed = false;
+  const cleaned = {};
+  for (const [key, value] of Object.entries(lines)) {
+    if (typeof value === "string" && ROON_METADATA_ERROR.test(value)) {
+      cleaned[key] = value.replace(ROON_METADATA_ERROR, "").trim();
+      changed = true;
+    } else {
+      cleaned[key] = value;
+    }
+  }
+  return changed ? cleaned : lines;
+}
+
+function normalizeZone(zone = {}) {
+  const cleared = clearStoppedZoneNowPlaying(zone);
+  const now = cleared?.now_playing;
+  if (!now || typeof now !== "object") return cleared;
+  const lines = {};
+  for (const key of ["one_line", "two_line", "three_line"]) {
+    if (now[key] && withoutMetadataServiceError(now[key]) !== now[key]) lines[key] = withoutMetadataServiceError(now[key]);
+  }
+  return Object.keys(lines).length ? { ...cleared, now_playing: { ...now, ...lines } } : cleared;
+}
+
 function isErrorMessage(body) {
   return body?.action === "message" && body.is_error;
 }
@@ -1615,19 +1643,19 @@ class RoonClient extends EventEmitter {
       if (cmd === "Subscribed") {
         this.zones.clear();
         for (const zone of data.zones || []) {
-          this.zones.set(zone.zone_id, clearStoppedZoneNowPlaying(zone));
+          this.zones.set(zone.zone_id, normalizeZone(zone));
           scheduleQueueSubscription(zone.zone_id);
         }
         contentChanged = true;
       }
       if (cmd === "Changed") {
         for (const zone of data.zones_added || []) {
-          this.zones.set(zone.zone_id, clearStoppedZoneNowPlaying(zone));
+          this.zones.set(zone.zone_id, normalizeZone(zone));
           scheduleQueueSubscription(zone.zone_id);
           contentChanged = true;
         }
         for (const zone of data.zones_changed || []) {
-          this.zones.set(zone.zone_id, clearStoppedZoneNowPlaying({
+          this.zones.set(zone.zone_id, normalizeZone({
             ...(this.zones.get(zone.zone_id) || {}),
             ...zone
           }));
@@ -1774,7 +1802,7 @@ class RoonClient extends EventEmitter {
       } : null,
       connectionDiagnostics: this.connectionDiagnostics,
       zones: [...this.zones.values()].map((zone) => ({
-        ...clearStoppedZoneNowPlaying(zone),
+        ...normalizeZone(zone),
         queue: this.queues.get(zone.zone_id) || null
       }))
     };
@@ -3922,5 +3950,6 @@ class RoonClient extends EventEmitter {
 module.exports = {
   RoonClient,
   clearStoppedZoneNowPlaying,
-  isStoppedZone
+  isStoppedZone,
+  normalizeZone
 };
