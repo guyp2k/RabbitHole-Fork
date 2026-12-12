@@ -183,3 +183,23 @@ test("the album lookup is skipped when the title search already finds the file, 
   assert.equal(libraryTrackId(wholeAlbum, rows), "501");
   assert.deepEqual(lms.calls, [["titles", 0, 50, "search:Paper Moons"]]);
 });
+
+test("a Roon track whose file credits a different track artist is still found through its album, when the album artist matches", async () => {
+  const track = { title: "Tha", artist: "Aphex Twin", album: "Selected Ambient Works 85-92", lengthSeconds: 547 };
+  const file = { id: "209084", title: "Tha", artist: "Richard David James", album: "Selected Ambient Works 85-92", duration: 547.106, samplerate: "44100", samplesize: "16", type: "flc" };
+  const lms = fakeLyrion({
+    titles: [{ id: "9", title: "Thank You", artist: "Someone", album: "Other", duration: 200, samplerate: "44100" }],
+    albums: [{ id: 14339, album: "Selected Ambient Works 85-92", artist: "Aphex Twin" }],
+    albumTracks: { 14339: [file] }
+  });
+  const rows = await lyrionLibraryRows(lms.client)(track);
+  assert.equal(libraryTrackId(track, rows), "209084");
+  assert.equal(libraryTrackId(track, [file]), "", "a title-search row with another artist is not trusted on its own");
+});
+
+test("the Roon waveform never names Lyrion when a track has no file", () => {
+  const server = fs.readFileSync(path.join(__dirname, "..", "src", "server.js"), "utf8");
+  const route = server.slice(server.indexOf('pathname === "/api/roon/waveform"'), server.indexOf('pathname === "/api/roon/source-format"'));
+  assert.match(route, /reason: "No waveform: this track's file is not in your music library\." \}/);
+  assert.doesNotMatch(route, /Lyrion|LMS/);
+});

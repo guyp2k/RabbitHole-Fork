@@ -299,7 +299,7 @@ test("the logo record spins at 33 1/3 rpm only while the track plays, and stays 
 });
 
 test("a track with no waveform shows a plain bar and the server's reason, and a waveform clears the reason", () => {
-  assert.equal(tv.waveNote({ peaks: null, reason: "This track is not a file in the Lyrion library." }), "This track is not a file in the Lyrion library.");
+  assert.equal(tv.waveNote({ peaks: null, reason: "No waveform: this track's file is not in your music library." }), "No waveform: this track's file is not in your music library.");
   assert.equal(tv.waveNote({ peaks: [0.2, 0.5], reason: "stale" }), "");
   assert.equal(tv.waveNote({ peaks: [] }), "");
   assert.equal(tv.waveNote(null), "");
