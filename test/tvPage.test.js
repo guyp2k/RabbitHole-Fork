@@ -336,3 +336,7 @@ test("the Up Next line opens the queue panel, Up from the controls reaches it, a
   assert.match(controller, /if \(tile\.side\) \{\s*closeMenu\(\);\s*try \{[\s\S]*?\} catch \(error\) \{\s*app\.say\(error\.message \|\| "That did not work\."\);/);
   assert.match(read("tv.css"), /\.tvMenu\.tvMenuSide \{ place-items: stretch end;/);
 });
+
+test("switching between Now Playing and Browse leaves the cursor where the user put it, and only picks a default when that spot is gone", () => {
+  assert.match(read("tv.js"), /function setView\(next\) \{[\s\S]*?render\(\);\s*if \(!state\.focused \|\| !focusable\(state\.focused\)\) focus\(defaultFocus\(\)\);\s*\}/);
+});

@@ -276,7 +276,7 @@
     store.set("view", next);
     if (next === "browse") window.tvBrowse?.show();
     render();
-    focus(defaultFocus());
+    if (!state.focused || !focusable(state.focused)) focus(defaultFocus());
   }
 
   function setSystem(system) {
