@@ -7,7 +7,7 @@
     <title>Rabbit Hole TV</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/waveformSeek.css?v=1">
-    <link rel="stylesheet" href="/tv.css?v=2">
+    <link rel="stylesheet" href="/tv.css?v=3">
   </head>
   <body class="tvPage">
     <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"></div>
@@ -15,7 +15,6 @@
       <header class="tvTop">
         <button type="button" class="tvBrand" data-tv-focus data-tv-theme-menu aria-label="Rabbit Hole: choose a theme">
           <img class="tvMark" src="/assets/rabbit-hole-mark.png" alt="">
-          <span>Rabbit Hole</span>
         </button>
         <div class="tvSwitch" role="group" aria-label="Player">
           <button type="button" data-tv-focus data-tv-system="roon" aria-pressed="true">Roon</button>
@@ -25,7 +24,17 @@
           <button type="button" data-tv-focus data-tv-view="now" aria-pressed="true">Now Playing</button>
           <button type="button" data-tv-focus data-tv-view="browse" aria-pressed="false">Browse</button>
         </div>
-        <div id="tvRooms" class="tvRooms" role="group" aria-label="Zone"></div>
+        <button type="button" class="tvIconButton" data-tv-focus data-tv-search-open aria-label="Search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" id="tvRoom" class="tvRoom" data-tv-focus hidden><span id="tvRoomName"></span><span class="tvRoomCaret" aria-hidden="true">▾</span></button>
+        <span class="tvTopFill"></span>
+        <div id="tvWeather" class="tvWeather" hidden>
+          <span id="tvWx" class="tvWx" aria-hidden="true"></span>
+          <span id="tvWeatherTemp" class="tvWeatherTemp"></span>
+          <span id="tvWeatherLabel" class="tvWeatherLabel"></span>
+          <span id="tvWeatherRange" class="tvWeatherRange"></span>
+        </div>
         <time id="tvClock" class="tvClock"></time>
       </header>
 
@@ -99,9 +108,9 @@
     </div>
     <script src="/hqplayerSummary.js?v=1"></script>
     <script src="/waveformSeek.js?v=2"></script>
-    <script src="/tvModel.js?v=1"></script>
-    <script src="/tvBrowseModel.js?v=2"></script>
-    <script src="/tv.js?v=2"></script>
-    <script src="/tvBrowse.js?v=2"></script>
+    <script src="/tvModel.js?v=2"></script>
+    <script src="/tvBrowseModel.js?v=3"></script>
+    <script src="/tv.js?v=3"></script>
+    <script src="/tvBrowse.js?v=3"></script>
   </body>
 </html>

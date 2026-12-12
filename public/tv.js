@@ -40,27 +40,20 @@
   const wave = window.waveformSeek.attach($("tvSeek"));
   let waveKey = "";
 
-  function roomButtons() {
-    const rooms = state.system === "roon"
+  function rooms() {
+    return state.system === "roon"
       ? state.zones.map((zone) => ({ id: zone.zone_id, name: zone.display_name, playing: zone.state === "playing" }))
       : state.players.map((player) => ({ id: player.id, name: player.name, playing: !!player.playing }));
-    const current = state.card?.id || "";
-    const box = $("tvRooms");
-    const key = JSON.stringify([rooms, current]);
-    if (box.dataset.key === key) return;
-    const focusedRoom = state.focused?.dataset.tvRoom;
-    box.dataset.key = key;
-    box.replaceChildren(...rooms.map((room) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = room.name || "Unnamed";
-      button.dataset.tvFocus = "";
-      button.dataset.tvRoom = room.id;
-      button.dataset.playing = String(room.playing);
-      button.setAttribute("aria-pressed", String(room.id === current));
-      return button;
-    }));
-    if (focusedRoom) focus(box.querySelector(`[data-tv-room="${CSS.escape(focusedRoom)}"]`) || box.firstElementChild);
+  }
+
+  function roomButtons() {
+    const list = rooms();
+    const current = list.find((room) => room.id === (state.card?.id || ""));
+    const button = $("tvRoom");
+    button.hidden = !list.length;
+    $("tvRoomName").textContent = current ? current.name || "Unnamed" : (state.system === "roon" ? "Choose a Zone" : "Choose a Player");
+    button.dataset.playing = String(!!current?.playing);
+    button.setAttribute("aria-label", `${state.system === "roon" ? "Zone" : "Player"}: ${current?.name || "none"}. Choose another`);
   }
 
   function signalLine(h) {
@@ -259,7 +252,6 @@
     state.system = system;
     store.set("system", system);
     state.card = null; state.trackKey = ""; state.hqplayer = null; state.lyrionStatus = null;
-    $("tvRooms").dataset.key = "";
     if (system === "roon") applyRoon({ zones: state.zones, connected: state.roonConnected });
     else { render(); void refreshLyrion(); }
     window.tvBrowse?.contextChanged();
@@ -360,9 +352,10 @@
   function activate(element) {
     if (!element) return;
     if (element.dataset.tvView) return setView(element.dataset.tvView);
+    if (element.dataset.tvSearchOpen !== undefined) { setView("browse"); return window.tvBrowse?.openSearch(); }
     if (window.tvBrowse?.activate(element)) return;
     if (element.dataset.tvSystem) return setSystem(element.dataset.tvSystem);
-    if (element.dataset.tvRoom) return chooseRoom(element.dataset.tvRoom);
+    if (element.id === "tvRoom") return window.tvBrowse?.openRooms(element);
     if (element.dataset.tvControl) return control(element.dataset.tvControl);
     if (element.dataset.tvVolume) return volume(Number(element.dataset.tvVolume));
   }
@@ -413,13 +406,48 @@
   events.onmessage = (event) => { try { applyRoon(JSON.parse(event.data)); } catch { say("Rabbit Hole sent an unreadable update."); } };
   events.onerror = () => { if (Date.now() - state.lastEventAt > 8000) getJson("/api/status/live").then(applyRoon).catch(() => {}); };
 
+  const WEATHER_PARTS = {
+    sun: ["wxRays", "wxSun"],
+    moon: ["wxMoon"],
+    "sun-cloud": ["wxRays wxBehind", "wxSun wxBehind", "wxCloud"],
+    "moon-cloud": ["wxMoon wxBehind", "wxCloud"],
+    cloudy: ["wxCloud wxBack", "wxCloud"],
+    fog: ["wxFog", "wxFog", "wxFog"],
+    drizzle: ["wxCloud", "wxDrop", "wxDrop"],
+    rain: ["wxCloud", "wxDrop", "wxDrop", "wxDrop"],
+    snow: ["wxCloud", "wxFlake", "wxFlake", "wxFlake"],
+    thunder: ["wxCloud", "wxBolt", "wxDrop", "wxDrop"]
+  };
+
+  function renderWeather(chip) {
+    const box = $("tvWeather");
+    box.hidden = !chip;
+    if (!chip) return;
+    const icon = $("tvWx");
+    if (icon.dataset.icon !== chip.icon) {
+      icon.dataset.icon = chip.icon;
+      icon.replaceChildren(...WEATHER_PARTS[chip.icon].map((name) => { const part = document.createElement("i"); part.className = name; return part; }));
+    }
+    $("tvWeatherTemp").textContent = chip.temperature;
+    $("tvWeatherLabel").textContent = chip.label;
+    $("tvWeatherRange").textContent = chip.range ? `· ${chip.range}` : "";
+    box.title = chip.label;
+  }
+
+  async function refreshWeather() {
+    try { renderWeather(model.weatherChip(await getJson("/api/weather"))); } catch { renderWeather(null); }
+  }
+
   setInterval(tick, 1000);
+  setInterval(() => { if (!document.hidden) void refreshWeather(); }, 600000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) void refreshWeather(); });
+  void refreshWeather();
   setInterval(() => { if (state.system === "lyrion" && !document.hidden) void refreshLyrion(); }, 2000);
   setInterval(() => { if (state.system === "roon" && state.card?.state === "playing" && !document.hidden) void refreshHqplayer(); }, 5000);
   setInterval(() => { if (Date.now() - state.lastEventAt > 15000) getJson("/api/status/live").then(applyRoon).catch(() => {}); }, 5000);
 
   window.tvApp = {
-    state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack,
+    state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack, rooms, chooseRoom, current: () => state.card?.id || "",
     refreshLyrion: () => refreshLyrion(),
     target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" })
   };

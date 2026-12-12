@@ -229,5 +229,25 @@
   }
 
 
-  return { clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  const WEATHER_ICONS = {
+    clear: ["sun", "moon"],
+    "partly-cloudy": ["sun-cloud", "moon-cloud"],
+    cloudy: ["cloudy", "cloudy"],
+    fog: ["fog", "fog"],
+    drizzle: ["drizzle", "drizzle"],
+    rain: ["rain", "rain"],
+    snow: ["snow", "snow"],
+    thunder: ["thunder", "thunder"]
+  };
+
+  function weatherChip(weather) {
+    if (!weather || !weather.enabled || !weather.available) return null;
+    const icons = WEATHER_ICONS[weather.condition];
+    const temperature = Number(weather.temperature);
+    if (!icons || weather.temperature === null || !Number.isFinite(temperature)) return null;
+    const range = Number.isFinite(weather.high) && Number.isFinite(weather.low) ? `${weather.high}° / ${weather.low}°` : "";
+    return { icon: icons[weather.isDay ? 0 : 1], temperature: `${Math.round(temperature)}°`, label: String(weather.label || ""), range };
+  }
+
+  return { weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });

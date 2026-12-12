@@ -845,6 +845,7 @@ const {
   withNormalizedYearFilter,
   withTimeout
 });
+const { snapshot: weatherSnapshot } = require("./weather").createWeather({ config, fetchJsonWithTimeout });
 const { pcMonitorSnapshot } = createPcMonitorStatus({
   config,
   fetchJsonWithTimeout
@@ -3004,6 +3005,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res,404,{error:"Unknown SiriusXM connection action"});
     } else if (url.pathname === "/api/siriusxm/metadata" && req.method === "GET") {
       sendJson(res,200,await lyrionApi.siriusxm.getChannelMetadata(url.searchParams.get("channel")||""));
+    } else if (url.pathname === "/api/weather" && req.method === "GET") {
+      sendJson(res, 200, await weatherSnapshot());
     } else if (url.pathname === "/api/themes" && req.method === "GET") {
       sendJson(res, 200, uiThemes.list());
     } else if (url.pathname.startsWith("/api/roon-library/")) {

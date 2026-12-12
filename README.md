@@ -349,6 +349,23 @@ applies the rules to stylesheets and HTML as it serves them, so the CSS in `publ
 Recoloured artwork lives in `public/themes/<id>/`; after adding a theme or changing its rules, run
 `node scripts/render-theme-art.js` (needs ImageMagick) to regenerate it.
 
+## TV
+
+`/tv` is a remote-friendly page for a TV: Now Playing, Browse and Search for Roon and Lyrion, driven by the
+D-pad and the remote's media keys. `android-tv/` holds a small Android TV app that opens it full screen; see
+its README. The header has the zone or player, a theme menu behind the logo, and the weather by the clock.
+
+The weather comes from [Open-Meteo](https://open-meteo.com/) (no key needed) and shows only when the server
+knows where it is. Set these in `.env`:
+
+| Variable | Meaning |
+|----------|---------|
+| `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | The location, in decimal degrees. Without both, the weather is off and Open-Meteo is never called |
+| `WEATHER_UNITS` | `fahrenheit` or `celsius` (default `celsius`) |
+| `WEATHER_REFRESH_MS` | How often to fetch new conditions, at least 60000 (default 600000, 10 minutes) |
+
+If a refresh fails, the last reading is shown for up to an hour, then the weather is hidden.
+
 ## Guides
 
 - [Feature tour of this fork](docs/FEATURES.md)

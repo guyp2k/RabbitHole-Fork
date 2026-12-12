@@ -27,16 +27,47 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 [data-tv-focus]:focus { outline: none; }
 
 .tvTop { display: flex; align-items: center; gap: 1.4vw; min-width: 0; }
-.tvBrand { display: flex; align-items: center; gap: 0.6em; font-size: 1.2em; font-weight: 700; color: var(--accent); margin-right: 0.6vw; white-space: nowrap; padding: 0.2em 0.9em 0.2em 0.2em; border-radius: 999px; border: 3px solid transparent; }
+.tvBrand { display: flex; align-items: center; font-size: 1.2em; margin-right: 0.6vw; padding: 0.2em; border-radius: 999px; border: 3px solid transparent; flex: 0 0 auto; }
 .tvMark { width: 2.4em; height: 2.4em; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
 .tvSwitch { display: flex; background: var(--chip); border-radius: 999px; padding: 0.3em; flex: none; }
 .tvSwitch button { padding: 0.45em 1.2em; border-radius: 999px; font-weight: 600; color: var(--muted); border: 2px solid transparent; }
 .tvSwitch button[aria-pressed="true"] { background: rgba(216, 177, 255, 0.22); color: #fff; }
-.tvRooms { display: flex; gap: 0.7vw; overflow: hidden; min-width: 0; flex: 1; padding: 10px 6px; margin: -10px -6px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 4vw), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 4vw), transparent); }
-.tvRooms button { padding: 0.5em 1.2em; border-radius: 999px; background: var(--chip); color: var(--muted); white-space: nowrap; border: 2px solid transparent; }
-.tvRooms button[aria-pressed="true"] { background: rgba(216, 177, 255, 0.18); color: #fff; border-color: rgba(216, 177, 255, 0.45); }
-.tvRooms button[data-playing="true"]::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--ok); margin-right: 0.5em; vertical-align: middle; }
-.tvClock { margin-left: auto; font-size: 1.2em; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tvIconButton { flex: 0 0 auto; width: 2.6em; height: 2.6em; display: grid; place-items: center; border-radius: 50%; background: var(--chip); color: var(--text); border: 3px solid transparent; }
+.tvIconButton svg { width: 1.2em; height: 1.2em; }
+.tvRoom { display: flex; align-items: center; gap: 0.6em; flex: 0 0 auto; max-width: 24vw; padding: 0.5em 1.1em; border-radius: 999px; background: rgba(216, 177, 255, 0.18); color: #fff; white-space: nowrap; border: 2px solid rgba(216, 177, 255, 0.45); }
+.tvRoom #tvRoomName { overflow: hidden; text-overflow: ellipsis; }
+.tvRoomCaret { color: var(--muted); font-size: 0.8em; }
+.tvTopFill { flex: 1; }
+.tvWeather + .tvClock, .tvClock { margin-left: 1vw; }
+.tvRoom[data-playing="true"]::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--ok); margin-right: 0.5em; vertical-align: middle; }
+.tvWeather { display: flex; align-items: center; gap: 0.5em; white-space: nowrap; font-size: 1.1em; min-width: 0; flex: 0 1 auto; }
+.tvWeatherRange { color: var(--muted); font-size: 0.8em; flex: 0 0 auto; margin-left: -0.3em; font-variant-numeric: tabular-nums; }
+.tvWeatherTemp { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tvWeatherLabel { min-width: 0; color: var(--muted); font-size: 0.8em; max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
+.tvWx { position: relative; width: 2.2em; height: 2.2em; flex: 0 0 auto; }
+.tvWx i { position: absolute; display: block; }
+.wxSun { inset: 24%; border-radius: 50%; background: #ffd36b; box-shadow: 0 0 0.8em rgba(255, 184, 74, 0.9); }
+.wxRays { inset: 0; border-radius: 50%; background: repeating-conic-gradient(#ffd36b 0 6deg, transparent 6deg 30deg); -webkit-mask: radial-gradient(circle, transparent 52%, #000 54%, #000 70%, transparent 72%); mask: radial-gradient(circle, transparent 52%, #000 54%, #000 70%, transparent 72%); animation: wxSpin 16s linear infinite; }
+.wxMoon { inset: 20%; border-radius: 50%; background: #ece6ff; box-shadow: 0 0 0.7em rgba(185, 168, 255, 0.8); -webkit-mask: radial-gradient(circle at 72% 28%, transparent 38%, #000 40%); mask: radial-gradient(circle at 72% 28%, transparent 38%, #000 40%); animation: wxGlow 5s ease-in-out infinite alternate; }
+.wxBehind { transform: translate(-22%, -22%) scale(0.8); }
+.wxRays.wxBehind { animation: none; }
+.wxCloud { left: 10%; top: 36%; width: 80%; height: 40%; border-radius: 1em; background: #dfe3ee; box-shadow: 0.25em -0.35em 0 -0.05em #dfe3ee, -0.15em -0.2em 0 -0.08em #dfe3ee; animation: wxDrift 7s ease-in-out infinite alternate; }
+.wxCloud.wxBack { left: 2%; top: 22%; opacity: 0.55; transform: scale(0.8); animation-delay: -3s; }
+.wxDrop { top: 74%; width: 0.12em; height: 0.45em; border-radius: 1em; background: #7fb8ff; animation: wxFall 1s linear infinite; }
+.wxDrop:nth-of-type(2) { left: 26%; } .wxDrop:nth-of-type(3) { left: 48%; animation-delay: 0.33s; } .wxDrop:nth-of-type(4) { left: 70%; animation-delay: 0.66s; }
+.wxFlake { top: 74%; width: 0.28em; height: 0.28em; border-radius: 50%; background: #fff; animation: wxSnow 2.6s linear infinite; }
+.wxFlake:nth-of-type(2) { left: 24%; } .wxFlake:nth-of-type(3) { left: 48%; animation-delay: 0.9s; } .wxFlake:nth-of-type(4) { left: 70%; animation-delay: 1.7s; }
+.wxBolt { left: 42%; top: 60%; width: 0.5em; height: 0.8em; background: #ffe066; clip-path: polygon(40% 0, 100% 0, 60% 45%, 100% 45%, 20% 100%, 40% 55%, 0 55%); animation: wxFlash 3.2s infinite; }
+.wxFog { left: 8%; width: 84%; height: 0.16em; border-radius: 1em; background: #cfd5e2; animation: wxDrift 4s ease-in-out infinite alternate; }
+.wxFog:nth-of-type(1) { top: 34%; } .wxFog:nth-of-type(2) { top: 52%; left: 18%; width: 70%; animation-delay: -1.5s; } .wxFog:nth-of-type(3) { top: 70%; animation-delay: -3s; }
+.tvWx[data-icon="drizzle"] .wxDrop { animation-duration: 1.6s; }
+@keyframes wxSpin { to { transform: rotate(360deg); } }
+@keyframes wxGlow { to { box-shadow: 0 0 1.2em rgba(185, 168, 255, 1); } }
+@keyframes wxDrift { from { translate: -0.12em 0; } to { translate: 0.12em 0; } }
+@keyframes wxFall { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(0.7em); opacity: 0; } }
+@keyframes wxSnow { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(0.15em, 0.7em); opacity: 0; } }
+@keyframes wxFlash { 0%, 86%, 100% { opacity: 0; } 88%, 92% { opacity: 1; } 90% { opacity: 0.2; } }
+.tvClock { font-size: 1.2em; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .tvMain { display: grid; grid-template-columns: auto 1fr; gap: 3.75vw; align-items: center; min-height: 0; }
 .tvArtFrame { margin: 0; height: min(59vh, 40vw); aspect-ratio: 1; border-radius: 1.2vw; overflow: hidden; background: rgba(255, 245, 255, 0.06); box-shadow: 0 4vh 9vh rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 245, 255, 0.08); display: grid; place-items: center; }
@@ -118,7 +149,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tvMenuActions { display: flex; flex-direction: column; gap: 0.4vh; }
 .tvMenuAction { text-align: left; font-size: 1.2em; padding: 0.7em 0.9em; border-radius: 0.6em; border: 3px solid transparent; }
 
-.tvFocus, .tvBrand.tvFocus, .tvSwitch button.tvFocus, .tvRooms button.tvFocus, .tvRailItem.tvFocus, .tvChip.tvFocus, .tvMenuAction.tvFocus, .tvSearchForm input.tvFocus {
+.tvFocus, .tvBrand.tvFocus, .tvIconButton.tvFocus, .tvSwitch button.tvFocus, .tvRoom.tvFocus, .tvRailItem.tvFocus, .tvChip.tvFocus, .tvMenuAction.tvFocus, .tvSearchForm input.tvFocus {
   border-color: #fff !important;
   box-shadow: 0 0 0 0.35vw rgba(216, 177, 255, 0.45), 0 0 2vw rgba(216, 177, 255, 0.6);
 }
@@ -129,4 +160,4 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tvTile.tvFocus { border-color: transparent !important; box-shadow: none; }
 .tvMenuAction.tvFocus { background: rgba(216, 177, 255, 0.28); }
 
-@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdrop, .tvTileArt { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdrop, .tvTileArt { transition: none; } .tvWx i { animation: none; } }

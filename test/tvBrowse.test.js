@@ -142,3 +142,15 @@ test("choosing a theme saves the same rh_theme cookie the main page uses and is 
   assert.equal(browse.request({ kind: "theme", id: "miyara" }, { zoneId: "z1" }), null);
   assert.match(read("themePicker.js"), /rh_theme=\$\{select\.value\}; path=\/; max-age=31536000; samesite=lax/);
 });
+
+test("the room menu lists every zone or player, marks the playing ones and the current one, and focuses the current one", () => {
+  const rooms = [{ id: "z1", name: "Living Room", playing: true }, { id: "z2", name: "Studio", playing: false }, { id: "", name: "Ghost" }, { id: "z3", name: "" }];
+  const menu = browse.roomMenu(rooms, "z2", "roon");
+  assert.equal(menu.title, "Zone");
+  assert.deepEqual(menu.actions.map((action) => action.label), ["Living Room · Playing", "Studio (Current)", "Unnamed"]);
+  assert.deepEqual(menu.actions[0].call, { kind: "room", id: "z1" });
+  assert.equal(menu.focus, 1);
+  assert.equal(browse.roomMenu(rooms, "gone", "lyrion").title, "Player");
+  assert.equal(browse.roomMenu(rooms, "gone", "lyrion").focus, 0);
+  assert.equal(browse.request({ kind: "room", id: "z1" }, { zoneId: "z1" }), null);
+});
