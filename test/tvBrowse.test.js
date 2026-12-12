@@ -8,7 +8,7 @@ const browse = require("../public/tvBrowseModel.js");
 const read = (name) => fs.readFileSync(path.join(__dirname, "..", "public", name), "utf8");
 
 test("Roon and Lyrion each get their own browse sections, with Search first", () => {
-  assert.deepEqual(browse.RAILS.roon.map((rail) => rail.id), ["search", "albums", "recent", "top", "picks", "playlists", "radio", "queue"]);
+  assert.deepEqual(browse.RAILS.roon.map((rail) => rail.id), ["search", "albums", "recent", "top", "picks", "playlists", "tidal", "radio", "queue"]);
   assert.deepEqual(browse.RAILS.lyrion.map((rail) => rail.id), ["search", "home", "sources", "queue"]);
 });
 
@@ -181,4 +181,44 @@ test("a queue longer than what was loaded says how much is shown instead of a to
   assert.equal(menu.focus, 1);
   assert.deepEqual(browse.request(menu.actions[1].call, { playerId: "p" }), { path: "/api/lyrion/control", body: { playerId: "p", action: "jump", index: 5 } });
   assert.equal(browse.queueMenu([{ title: "Only", note: "Now Playing", length: 0, actions: [{ call: {} }] }], 1).focus, 0);
+});
+
+test("Roon Browse has a TIDAL section with your mixes and playlists, each playable now, next or at the end of the queue", () => {
+  assert.ok(browse.RAILS.roon.some((rail) => rail.id === "tidal" && rail.label === "TIDAL"));
+  const result = browse.tidalSections(
+    { connected: true, mixes: [{ id: "m1", title: "My Mix 1", subtitle: "June Harbor and more", imageUrl: "https://example.test/m1.jpg" }, { id: "", title: "broken" }] },
+    { connected: true, playlists: [{ id: "p1", title: "Late Night", itemCount: "34" }, { id: "p2", title: "Single", itemCount: 1 }] }
+  );
+  assert.deepEqual(result.sections.map((section) => [section.title, section.tiles.map((tile) => [tile.title, tile.subtitle, tile.art])]), [
+    ["Your Mixes", [["My Mix 1", "June Harbor and more", "https://example.test/m1.jpg"]]],
+    ["Your Playlists", [["Late Night", "34 tracks", ""], ["Single", "1 track", ""]]]
+  ]);
+  assert.equal(result.message, "");
+  const late = result.sections[1].tiles[0];
+  assert.deepEqual(late.actions.map((action) => action.label), ["Play Now", "Play Next", "Add to Queue"]);
+  assert.deepEqual(browse.playlistTracks(late.actions[0].call), { path: "/api/tidal/playlist-tracks", body: { playlistId: "p1", limit: 50 } });
+  assert.deepEqual(browse.playlistTracks(result.sections[0].tiles[0].actions[2].call), { path: "/api/tidal/mix-tracks", body: { mixId: "m1", limit: 50 } });
+  assert.equal(late.actions[1].call.mode, "next");
+});
+
+test("TIDAL says why a part is missing instead of showing an empty section, and says when it is not connected", () => {
+  const partial = browse.tidalSections({ connected: true, mixes: [], error: "TIDAL profile mixes temporarily unavailable; retry in 45s." }, { connected: true, playlists: [{ id: "p1", title: "Late Night" }] });
+  assert.deepEqual(partial.sections.map((section) => section.title), ["Your Playlists"]);
+  assert.equal(partial.message, "Mixes: TIDAL profile mixes temporarily unavailable; retry in 45s.");
+  assert.equal(partial.total, 1);
+  assert.deepEqual(browse.tidalSections({ connected: false }, { connected: false }), { sections: [], message: "TIDAL is not connected. Connect it on the Rabbit Hole web page." });
+  assert.deepEqual(browse.playlistTracks({ kind: "roon-playlist", itemKey: "k", title: "T" }), { path: "/api/roon/playlist-tracks", body: { itemKey: "k", title: "T" } });
+  assert.equal(browse.playlistTracks({ kind: "roon-album" }), null);
+});
+
+test("Settings offers Theme and the idle screen delay, and the delay menu marks the current choice", () => {
+  const settings = browse.settingsMenu(180000);
+  assert.equal(settings.title, "Settings");
+  assert.deepEqual(settings.actions.map((action) => [action.label, action.call.kind]), [["Theme", "settings-theme"], ["Idle Screen: 3 Minutes", "settings-idle"]]);
+  assert.equal(browse.settingsMenu(0).actions[1].label, "Idle Screen: Off");
+  const idle = browse.idleMenu(60000);
+  assert.deepEqual(idle.actions.map((action) => action.label), ["Off", "1 Minute (Current)", "3 Minutes", "5 Minutes", "10 Minutes", "15 Minutes"]);
+  assert.equal(idle.focus, 1);
+  assert.deepEqual(idle.actions[0].call, { kind: "idle", ms: 0 });
+  assert.equal(browse.idleMenu(42).focus, 0);
 });

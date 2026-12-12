@@ -188,8 +188,11 @@
     }
     $("tvTotal").textContent = view.total;
     seek.dispatchEvent(new Event("input"));
-    $("tvVolume").hidden = !card?.volume;
-    $("tvVolumeText").textContent = view.volumeText || (card?.volume?.muted ? "Muted" : "Volume");
+    $("tvVolume").hidden = !card?.volume && !view.volumeFixed;
+    $("tvVolumeText").textContent = view.volumeFixed ? "" : view.volumeText || (card?.volume?.muted ? "Muted" : "Volume");
+    $("tvVolumeText").hidden = !!view.volumeFixed;
+    $("tvVolumeFixed").hidden = !view.volumeFixed;
+    document.querySelectorAll("[data-tv-volume]").forEach((button) => { button.hidden = !!view.volumeFixed; });
     if (!state.userMoved || (state.focused && (!state.focused.isConnected || !focusable(state.focused)))) focus(defaultFocus());
   }
 
@@ -397,6 +400,10 @@
   }
 
   let lastInput = Date.now();
+  function idleAfter() {
+    const saved = Number(store.get("idleAfter", String(model.AMBIENT_AFTER_MS)));
+    return Number.isFinite(saved) && saved >= 0 ? saved : model.AMBIENT_AFTER_MS;
+  }
   function ambient(on) {
     if (document.body.classList.contains("tvAmbientOn") === on) return;
     document.body.classList.toggle("tvAmbientOn", on);
@@ -408,7 +415,7 @@
     return true;
   }
   setInterval(() => {
-    ambient(model.ambientDue({ lastInput, now: Date.now(), view: state.view, menuOpen: !$("tvMenu").hidden, editing: document.activeElement?.tagName === "INPUT" }));
+    ambient(model.ambientDue({ lastInput, now: Date.now(), view: state.view, menuOpen: !$("tvMenu").hidden, editing: document.activeElement?.tagName === "INPUT" }, idleAfter()));
   }, 5000);
 
   document.addEventListener("keydown", (event) => {
@@ -510,6 +517,8 @@
   window.tvApp = {
     state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack, rooms, chooseRoom, current: () => state.card?.id || "",
     refreshLyrion: () => refreshLyrion(),
+    idleAfter,
+    setIdleAfter: (ms) => { store.set("idleAfter", String(ms)); lastInput = Date.now(); },
     queue: () => {
       if (state.system === "lyrion") return { system: "lyrion", status: state.lyrionStatus, total: Number(state.lyrionStatus?.queueCount) || 0 };
       const zone = state.zones.find((item) => item.zone_id === state.card?.id);

@@ -7,7 +7,7 @@
     <title>Rabbit Hole TV</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/waveformSeek.css?v=1">
-    <link rel="stylesheet" href="/tv.css?v=6">
+    <link rel="stylesheet" href="/tv.css?v=7">
   </head>
   <body class="tvPage">
     <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"><div class="tvBackdropLayer"></div><div class="tvBackdropLayer"></div></div>
@@ -31,7 +31,7 @@
         <button type="button" class="tvIconButton" data-tv-focus data-tv-search-open aria-label="Search">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         </button>
-        <button type="button" class="tvIconButton" data-tv-focus data-tv-theme-menu aria-label="Themes">
+        <button type="button" class="tvIconButton" data-tv-focus data-tv-settings-menu aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
         <button type="button" id="tvRoom" class="tvRoom" data-tv-focus hidden><span id="tvRoomName"></span><span class="tvRoomCaret" aria-hidden="true">▾</span></button>
@@ -79,6 +79,11 @@
         <div id="tvVolume" class="tvVolume" role="group" aria-label="Volume" hidden>
           <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-volume="-1" aria-label="Volume down">&minus;</button>
           <output id="tvVolumeText" class="tvVolumeText"></output>
+          <span id="tvVolumeFixed" class="tvVolumeFixed" role="img" aria-label="Fixed Volume" title="Fixed Volume" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/></svg>
+            <span class="tvVolumeFixedBar"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3h1v10H6V11zm2 0h6V8a3 3 0 0 0-6 0z" fill="currentColor"/></svg>
+          </span>
           <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-volume="1" aria-label="Volume up">+</button>
         </div>
       </footer>
@@ -116,9 +121,9 @@
     </div>
     <script src="/hqplayerSummary.js?v=1"></script>
     <script src="/waveformSeek.js?v=2"></script>
-    <script src="/tvModel.js?v=3"></script>
-    <script src="/tvBrowseModel.js?v=4"></script>
-    <script src="/tv.js?v=7"></script>
-    <script src="/tvBrowse.js?v=4"></script>
+    <script src="/tvModel.js?v=6"></script>
+    <script src="/tvBrowseModel.js?v=6"></script>
+    <script src="/tv.js?v=10"></script>
+    <script src="/tvBrowse.js?v=6"></script>
   </body>
 </html>

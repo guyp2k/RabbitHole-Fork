@@ -311,8 +311,11 @@ test("a track with no waveform shows a plain bar and the server's reason, and a 
   assert.match(read("tv.html"), /<span id="tvElapsed"><\/span><span id="tvWaveNote" class="tvWaveNote"><\/span><span id="tvTotal"><\/span>/);
 });
 
-test("a visible gear button next to Search opens the theme menu", () => {
-  assert.match(read("tv.html"), /data-tv-search-open aria-label="Search">[\s\S]*?<\/button>\s*<button type="button" class="tvIconButton" data-tv-focus data-tv-theme-menu aria-label="Themes">/);
+test("a visible gear button next to Search opens Settings, and the logo still opens the theme menu directly", () => {
+  const html = read("tv.html");
+  assert.match(html, /data-tv-search-open aria-label="Search">[\s\S]*?<\/button>\s*<button type="button" class="tvIconButton" data-tv-focus data-tv-settings-menu aria-label="Settings">/);
+  assert.match(html, /class="tvBrand" data-tv-focus data-tv-theme-menu/);
+  assert.match(read("tvBrowse.js"), /if \(element\.dataset\.tvSettingsMenu !== undefined\) \{ openMenu\(model\.settingsMenu\(app\.idleAfter\(\)\), element\); return true; \}/);
 });
 
 test("the weather condition is dropped whole rather than cut off when the header runs out of room", () => {
@@ -339,4 +342,34 @@ test("the Up Next line opens the queue panel, Up from the controls reaches it, a
 
 test("switching between Now Playing and Browse leaves the cursor where the user put it, and only picks a default when that spot is gone", () => {
   assert.match(read("tv.js"), /function setView\(next\) \{[\s\S]*?render\(\);\s*if \(!state\.focused \|\| !focusable\(state\.focused\)\) focus\(defaultFocus\(\)\);\s*\}/);
+});
+
+test("the idle screen waits the time chosen in Settings, never starts when set to Off, and the choice is kept per TV", () => {
+  const base = { lastInput: 0, view: "now", menuOpen: false, editing: false };
+  assert.equal(tv.ambientDue({ ...base, now: 60000 }, 60000), true);
+  assert.equal(tv.ambientDue({ ...base, now: 59999 }, 60000), false);
+  assert.equal(tv.ambientDue({ ...base, now: 10 * 3600000 }, 0), false);
+  const page = read("tv.js");
+  assert.match(page, /function idleAfter\(\) \{\s*const saved = Number\(store\.get\("idleAfter", String\(model\.AMBIENT_AFTER_MS\)\)\);\s*return Number\.isFinite\(saved\) && saved >= 0 \? saved : model\.AMBIENT_AFTER_MS;/);
+  assert.match(page, /editing: document\.activeElement\?\.tagName === "INPUT" \}, idleAfter\(\)\)\);/);
+  assert.match(page, /setIdleAfter: \(ms\) => \{ store\.set\("idleAfter", String\(ms\)\); lastInput = Date\.now\(\); \}/);
+});
+
+test("a zone or player with fixed volume shows a locked level icon instead of the volume buttons, and an unknown volume is never called fixed", () => {
+  const roonZone = (outputs) => ({ zone_id: "z", display_name: "Den", state: "playing", outputs, now_playing: { length: 200, seek_position: 1, three_line: { line1: "A", line2: "B", line3: "C" } } });
+  const fixed = tv.roonCard(roonZone([{ output_id: "o1", display_name: "Marantz" }]));
+  assert.equal(fixed.volumeFixed, true);
+  assert.equal(tv.view(fixed).volumeText, "");
+  assert.match(read("tv.html"), /<span id="tvVolumeFixed" class="tvVolumeFixed" role="img" aria-label="Fixed Volume" title="Fixed Volume" hidden>/);
+  assert.match(read("tv.js"), /\$\("tvVolumeText"\)\.hidden = !!view\.volumeFixed;\s*\$\("tvVolumeFixed"\)\.hidden = !view\.volumeFixed;/);
+  assert.equal(tv.view(fixed).volumeFixed, true);
+  const variable = tv.roonCard(roonZone([{ output_id: "o2", volume: { type: "db", min: -60, max: 0, value: -35, step: 1 } }]));
+  assert.equal(variable.volumeFixed, false);
+  assert.equal(tv.view(variable).volumeText, "-35 dB");
+  assert.equal(tv.roonCard(roonZone([])).volumeFixed, false);
+  const lyrion = (extra) => tv.lyrionCard({ playerId: "p1", playerName: "Den", connected: true, state: "playing", nowPlaying: { id: "1", title: "A" }, ...extra });
+  assert.equal(lyrion({ volume: null, volumeFixed: true }).volumeFixed, true);
+  assert.equal(lyrion({ volume: null }).volumeFixed, false);
+  assert.match(read("tv.js"), /document\.querySelectorAll\("\[data-tv-volume\]"\)\.forEach\(\(button\) => \{ button\.hidden = !!view\.volumeFixed; \}\);/);
+  assert.match(read("tv.js"), /\$\("tvVolume"\)\.hidden = !card\?\.volume && !view\.volumeFixed;/);
 });

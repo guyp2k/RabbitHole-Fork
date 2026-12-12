@@ -175,7 +175,7 @@ class LyrionClient {
       state: s.mode === "play" ? "playing" : s.mode === "pause" ? "paused" : "stopped",
       position: Number(s.time) || 0, duration, canSeek: !!Number(s.can_seek) && duration > 0,
       nowPlaying, queue: (s.playlist_loop || []).map(t => this.track(t)),
-      queueCount: Number(s.playlist_tracks) || 0, queueIndex: index, offset, volume: lmsVolume(s), hqplayer, station: stationFor(current, s), player: playerFor(player, s, known, this.serverVersion) };
+      queueCount: Number(s.playlist_tracks) || 0, queueIndex: index, offset, volume: lmsVolume(s), volumeFixed: String(s.use_volume_control) === "0", hqplayer, station: stationFor(current, s), player: playerFor(player, s, known, this.serverVersion) };
   }
   remember(action, player, source) {
     while (this.actions.size >= 10000) this.actions.delete(this.actions.keys().next().value);

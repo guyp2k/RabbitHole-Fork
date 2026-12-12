@@ -91,6 +91,16 @@ test("LMS status carries the player volume, its mute state and whether LMS contr
   assert.equal(await status({ use_volume_control: 1 }), null);
 });
 
+test("LMS status says the volume is fixed only when the player reports its volume control off", async () => {
+  const client = new LyrionClient({ baseUrl: "http://lms.example:9000" });
+  const fixed = async extra => { client.rpc = async () => ({ mode: "play", player_connected: 1, playlist_tracks: 0, ...extra }); return (await client.status("p1")).volumeFixed; };
+  assert.equal(await fixed({ "mixer volume": 100, use_volume_control: 0 }), true);
+  assert.equal(await fixed({ "mixer volume": 100, use_volume_control: "0" }), true);
+  assert.equal(await fixed({ "mixer volume": 35, use_volume_control: 1 }), false);
+  assert.equal(await fixed({ "mixer volume": 35 }), false);
+  assert.equal(await fixed({ use_volume_control: 1 }), false);
+});
+
 test("the Lyrion volume endpoint sets a clamped level or a signed step on the chosen player", async () => {
   const calls = [];
   const client = new LyrionClient({ baseUrl: "http://lms.example:9000" });
