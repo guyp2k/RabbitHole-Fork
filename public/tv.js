@@ -159,6 +159,7 @@
       const tail = (label ? rest : [first, ...rest]).join(" · ");
       if (tail) upNext.append(`${label ? " · " : ""}${tail}`);
     }
+    document.body.dataset.playing = String(view.playing);
     document.querySelectorAll("[data-tv-play-icon]").forEach((icon) => icon.setAttribute("d", view.playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 5v14l11-7z"));
     document.querySelectorAll('[data-tv-control="playpause"]').forEach((button) => button.setAttribute("aria-label", view.playing ? "Pause" : "Play"));
     document.querySelectorAll("[data-tv-view]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.tvView === state.view)));
