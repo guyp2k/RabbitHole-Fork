@@ -373,3 +373,8 @@ test("a zone or player with fixed volume shows a locked level icon instead of th
   assert.match(read("tv.js"), /document\.querySelectorAll\("\[data-tv-volume\]"\)\.forEach\(\(button\) => \{ button\.hidden = !!view\.volumeFixed; \}\);/);
   assert.match(read("tv.js"), /\$\("tvVolume"\)\.hidden = !card\?\.volume && !view\.volumeFixed;/);
 });
+
+test("the page tells the Android app whether music is playing so the TV screen stays on only while it plays", () => {
+  assert.match(read("tv.js"), /document\.body\.dataset\.playing = String\(view\.playing\);\s*window\.RabbitHoleTv\?\.setPlaying\?\.\(!!view\.playing\);/);
+  assert.match(read("../android-tv/app/src/main/java/io/github/guyp2k/rabbitholetv/MainActivity.kt"), /addJavascriptInterface\(KeepAwake \{ playing -> runOnUiThread \{ keepScreenOn\(playing\) \} \}, "RabbitHoleTv"\)/);
+});
