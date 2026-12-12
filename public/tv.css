@@ -115,7 +115,8 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvSignal [data-level="ok"] { color: var(--ok); }
 .tvSignal [data-level="warn"] { color: var(--warn); }
 .tvSignal [data-level="bad"] { color: var(--bad); }
-.tvUpNext { margin: 0.4vh 0 0; font-size: 1.08em; color: var(--muted); }
+.tvUpNext { display: block; margin: 0.4vh 0 0; padding: 0.2em 0.5em; margin-left: -0.5em; font: inherit; font-size: 1.08em; color: var(--muted); text-align: left; background: none; border: 3px solid transparent; border-radius: 0.6em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvUpNext.tvFocus { border-color: #fff; background: rgba(255, 255, 255, 0.1); }
 .tvUpNext b { color: rgba(245, 238, 252, 0.92); font-weight: 600; }
 .tvMessage { margin: 0; color: var(--warn); }
 [hidden] { display: none !important; }
@@ -184,5 +185,21 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 
 .tvTile.tvFocus { border-color: transparent !important; box-shadow: none; }
 .tvMenuAction.tvFocus { background: rgba(216, 177, 255, 0.28); }
+.tvMenuHint { display: none; }
+.tvMenu.tvMenuSide { place-items: stretch end; background: rgba(4, 3, 8, 0.25); }
+.tvMenuSide .tvMenuPanel { width: 34vw; max-width: none; height: 100vh; box-sizing: border-box; border-radius: 0; padding: 4vh 1.6vw 3vh; display: flex; flex-direction: column; background: rgba(14, 10, 20, 0.98); border: 0; box-shadow: -2vw 0 4vw rgba(0, 0, 0, 0.5); }
+.tvMenuSide .tvMenuTitle { font-size: 1em; margin: 0 0.6vw 1.6vh; }
+.tvMenuSide .tvMenuActions { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 0.4vh 0; }
+.tvMenuSide .tvMenuHint { display: flex; gap: 0.6em; align-items: center; margin: 1.6vh 0.6vw 0; color: var(--muted); font-size: 0.9em; }
+.tvMenuHint kbd { font: inherit; color: var(--text); background: var(--chip); border-radius: 0.4em; padding: 0.05em 0.5em; }
+.tvMenuHint kbd:last-of-type { margin-left: 1em; }
+.tvQueueRow { display: flex; align-items: center; gap: 1vw; padding: 0.7vh 0.8vw; font-size: 1em; }
+.tvQueueArt { width: 3.4vw; height: 3.4vw; border-radius: 0.4vw; object-fit: cover; flex: 0 0 auto; background: var(--chip); }
+.tvQueueText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tvQueueText b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvQueueText span { color: var(--muted); font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvQueueLen { color: var(--muted); font-size: 0.9em; font-variant-numeric: tabular-nums; }
+.tvQueueNow { background: rgba(255, 255, 255, 0.07); }
+.tvQueueNow b { color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdropLayer, .tvTileArt { transition: none; } .tvWx i, .tvMark, .tvBackdropLayer, .tvSwap .tvArtFrame, .tvSwap .tvInfo > *, body.tvAmbientOn .tvMain { animation: none; } }

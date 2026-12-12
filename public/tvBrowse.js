@@ -167,10 +167,24 @@
     browse.menuTile = tile;
     browse.menuReturn = returnTo;
     $("tvMenuTitle").textContent = [tile.title, tile.subtitle].filter(Boolean).join(" · ");
-    $("tvMenuActions").replaceChildren(...tile.actions.map((action, index) => el("button", { type: "button", className: "tvMenuAction", textContent: action.label, dataset: { tvFocus: "", tvAction: String(index) } })));
+    $("tvMenuActions").replaceChildren(...tile.actions.map((action, index) => tile.side ? queueRow(action, index) : el("button", { type: "button", className: "tvMenuAction", textContent: action.label, dataset: { tvFocus: "", tvAction: String(index) } })));
+    $("tvMenu").classList.toggle("tvMenuSide", !!tile.side);
     $("tvMenu").hidden = false;
     const chosen = $("tvMenuActions").children[tile.focus || 0];
     app.focus(chosen && app.focusable(chosen) ? chosen : app.defaultFocus());
+  }
+
+  function queueRow(action, index) {
+    const art = action.art ? el("img", { className: "tvQueueArt", src: action.art, alt: "", loading: "lazy" }) : el("span", { className: "tvQueueArt" });
+    const text = el("span", { className: "tvQueueText" }, [el("b", { textContent: action.label }), el("span", { textContent: action.detail || "" })]);
+    return el("button", { type: "button", className: `tvMenuAction tvQueueRow${action.now ? " tvQueueNow" : ""}`, dataset: { tvFocus: "", tvAction: String(index) }, "aria-label": `${action.now ? "Now playing: " : "Play from here: "}${action.label}${action.detail ? `, ${action.detail}` : ""}` }, [art, text, el("span", { className: "tvQueueLen", textContent: action.length || "" })]);
+  }
+
+  function openQueue(returnTo) {
+    const source = app.queue();
+    const tiles = source.system === "roon" ? model.roonQueueTiles(source.zone) : model.lyrionQueueTiles(source.status);
+    if (!tiles.length) return app.say("The queue is empty.");
+    openMenu(model.queueMenu(tiles, source.total), returnTo);
   }
 
   function openSearch() {
@@ -238,6 +252,17 @@
       } });
     }
     if (!target.zoneId && !target.playerId) { closeMenu(); return app.say("Pick a zone or player first."); }
+    if (tile.side) {
+      closeMenu();
+      try {
+        const request = model.request(call, target);
+        await app.postJson(request.path, request.body);
+        if (system() === "lyrion") void app.refreshLyrion();
+      } catch (error) {
+        app.say(error.message || "That did not work.");
+      }
+      return;
+    }
     closeMenu();
     status(`${action.label}: ${tile.title}…`);
     try {
@@ -334,6 +359,6 @@
   });
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
-  window.tvBrowse = { openSearch, openRooms, show, contextChanged, activate, back, defaultFocus, focused };
+  window.tvBrowse = { openSearch, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
   if (app.state.view === "browse") { show(); app.render(); }
 })();

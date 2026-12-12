@@ -111,6 +111,7 @@
         subtitle: clean(item.subtitle || artist.join(" - ")),
         art: roonImage(item.imageKey),
         note: index === 0 ? "Now Playing" : "",
+        length: Number(item.length) || 0,
         actions: [{ id: "play", label: "Play From Here", call: { kind: "roon-queue", queueItemId: item.id } }]
       };
     });
@@ -161,6 +162,7 @@
       subtitle: clean([item.artist, item.album].filter(Boolean).join(" · ")),
       art: clean(item.artwork),
       note: item.index === index ? "Now Playing" : "",
+      length: Number(item.duration) || 0,
       actions: [{ id: "play", label: "Play From Here", call: { kind: "lyrion-jump", index: item.index } }]
     }));
   }
@@ -194,6 +196,29 @@
     return { title: system === "roon" ? "Zone" : "Player", subtitle: "", actions, focus: Math.max(0, list.findIndex((room) => room.id === current)) };
   }
 
+  function span(seconds) {
+    const whole = Math.max(0, Math.round(Number(seconds) || 0));
+    const h = Math.floor(whole / 3600), m = Math.floor((whole % 3600) / 60), s = String(whole % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+  }
+
+  function queueMenu(tiles = [], total = 0) {
+    const list = Array.isArray(tiles) ? tiles : [];
+    const count = Number.isInteger(total) && total > list.length ? total : list.length;
+    const time = list.reduce((sum, tile) => sum + (Number(tile.length) || 0), 0);
+    const now = list.findIndex((tile) => tile.note === "Now Playing");
+    const subtitle = count > list.length
+      ? `Showing ${list.length} of ${count} tracks`
+      : [`${count} ${count === 1 ? "track" : "tracks"}`, time ? span(time) : ""].filter(Boolean).join(" · ");
+    return {
+      title: "Queue",
+      subtitle,
+      side: true,
+      focus: now >= 0 && now + 1 < list.length ? now + 1 : Math.max(0, now),
+      actions: list.map((tile) => ({ label: tile.title, detail: tile.subtitle, art: tile.art, length: tile.length ? span(tile.length) : "", now: tile.note === "Now Playing", call: tile.actions[0].call }))
+    };
+  }
+
   function themeCookie(id) {
     return THEME_ID.test(String(id)) ? `rh_theme=${id}; path=/; max-age=31536000; samesite=lax` : null;
   }
@@ -203,5 +228,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, themeMenu, themeCookie, roomMenu };
+  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, themeMenu, themeCookie, roomMenu, queueMenu };
 });

@@ -7,7 +7,7 @@
     <title>Rabbit Hole TV</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/waveformSeek.css?v=1">
-    <link rel="stylesheet" href="/tv.css?v=5">
+    <link rel="stylesheet" href="/tv.css?v=6">
   </head>
   <body class="tvPage">
     <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"><div class="tvBackdropLayer"></div><div class="tvBackdropLayer"></div></div>
@@ -60,12 +60,12 @@
           <div id="tvChips" class="tvChips"></div>
           <p id="tvChain" class="tvChain" hidden></p>
           <p id="tvSignal" class="tvSignal" hidden></p>
-          <p id="tvUpNext" class="tvUpNext" hidden></p>
+          <button type="button" id="tvUpNext" class="tvUpNext" data-tv-focus hidden></button>
           <p id="tvMessage" class="tvMessage" role="status" hidden></p>
         </div>
       </section>
 
-      <footer class="tvBottom">
+      <footer class="tvBottom" data-tv-up="tvUpNext">
         <div class="tvTransport" role="group" aria-label="Playback controls">
           <button type="button" class="tvButton" data-tv-focus data-tv-control="previous" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
           <button type="button" class="tvButton tvButtonMain" data-tv-focus data-tv-control="playpause" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="tvPlayIcon" data-tv-play-icon d="M7 5v14l11-7z"/></svg></button>
@@ -111,13 +111,14 @@
       <div class="tvMenuPanel" role="dialog" aria-modal="true" aria-labelledby="tvMenuTitle">
         <p id="tvMenuTitle" class="tvMenuTitle"></p>
         <div id="tvMenuActions" class="tvMenuActions"></div>
+        <p class="tvMenuHint"><kbd>OK</kbd> Play from here <kbd>Back</kbd> Close</p>
       </div>
     </div>
     <script src="/hqplayerSummary.js?v=1"></script>
     <script src="/waveformSeek.js?v=2"></script>
     <script src="/tvModel.js?v=3"></script>
-    <script src="/tvBrowseModel.js?v=3"></script>
-    <script src="/tv.js?v=5"></script>
-    <script src="/tvBrowse.js?v=3"></script>
+    <script src="/tvBrowseModel.js?v=4"></script>
+    <script src="/tv.js?v=6"></script>
+    <script src="/tvBrowse.js?v=4"></script>
   </body>
 </html>
