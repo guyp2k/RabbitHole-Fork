@@ -1314,7 +1314,9 @@ function serveStatic(req, res, pathname) {
     ? "/index.html"
     : pathname === "/remote"
       ? "/remote.html"
-      : pathname;
+      : pathname === "/tv"
+        ? "/tv.html"
+        : pathname;
   const filePath = path.normalize(path.join(publicDir, safePath));
   const relativePath = path.relative(publicDir, filePath);
   if (relativePath.startsWith("..") || path.isAbsolute(relativePath)) {

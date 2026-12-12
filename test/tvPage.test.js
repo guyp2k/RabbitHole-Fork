@@ -1,0 +1,185 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const tv = require("../public/tvModel.js");
+
+const publicDir = path.join(__dirname, "..", "public");
+const read = (name) => fs.readFileSync(path.join(publicDir, name), "utf8");
+
+function zone(overrides = {}) {
+  return {
+    zone_id: "z1", display_name: "Living Room", state: "playing", is_seek_allowed: true,
+    queue_items_remaining: 6, queue_time_remaining: 1880,
+    outputs: [{ output_id: "o1", volume: { type: "db", min: -80, max: 0, step: 1, value: -18, is_muted: false } }],
+    now_playing: {
+      seek_position: 134, length: 338, image_key: "art1",
+      three_line: { line1: "Harbor Lights at Dusk", line2: "The Paper Lanterns", line3: "Low Tide Signals" },
+      two_line: { line1: "Harbor Lights at Dusk", line2: "The Paper Lanterns" }
+    },
+    queue: { items: [
+      { title: "Harbor Lights at Dusk - The Paper Lanterns" },
+      { title: "Salt in the Wiring - The Paper Lanterns" }
+    ] },
+    memoryTrack: { feedback: "like" },
+    ...overrides
+  };
+}
+
+test("a playing Roon zone becomes a card with its title, room, Roon art, stars, volume and waveform", () => {
+  const card = tv.roonCard(zone());
+  assert.equal(card.title, "Harbor Lights at Dusk");
+  assert.equal(card.artist, "The Paper Lanterns");
+  assert.equal(card.album, "Low Tide Signals");
+  assert.equal(card.room, "Living Room");
+  assert.equal(card.art, "/api/roon/image/art1?width=720&height=720");
+  assert.equal(card.stars, 4);
+  assert.deepEqual(card.volume, { outputId: "o1", value: -18, min: -80, max: 0, step: 1, type: "db", muted: false });
+  assert.equal(card.waveform, "/api/roon/waveform?zone_id=z1");
+  assert.equal(card.canSeek, true);
+});
+
+test("Up Next skips the playing track at the head of Roon's queue and adds the queued count and time left", () => {
+  assert.equal(tv.roonCard(zone()).upNext, "Salt in the Wiring - The Paper Lanterns · 6 queued · 31:20 left");
+});
+
+test("a Roon radio track is live: no length, no seeking, no waveform, no Up Next, and the radio lookup names it", () => {
+  const card = tv.roonCard(zone({ now_playing: {
+    length: 0, seek_position: 40, image_key: "station",
+    two_line: { line1: "SomaFM: Groove Salad", line2: "Bistro Boy - Falling free" },
+    radio_lookup: { title: "Falling free", artist: "Bistro Boy" },
+    radio_enrichment: { imageUrl: "https://img.example/falling.jpg" }
+  } }));
+  assert.equal(card.title, "Falling free");
+  assert.equal(card.artist, "Bistro Boy");
+  assert.equal(card.live, true);
+  assert.equal(card.canSeek, false);
+  assert.equal(card.waveform, "");
+  assert.equal(card.upNext, "");
+  assert.equal(card.art, "https://img.example/falling.jpg");
+  assert.equal(tv.view(card).total, "Live");
+});
+
+test("catalogue artwork whose length is far from Roon's track is not used ahead of Roon's own art", () => {
+  const far = tv.roonCard(zone({ now_playing: { ...zone().now_playing, image_key: "", metadata_enrichment: { imageUrl: "https://img.example/other.jpg", durationMs: 900000 } } }));
+  assert.equal(far.art, "");
+  const near = tv.roonCard(zone({ now_playing: { ...zone().now_playing, image_key: "", metadata_enrichment: { imageUrl: "https://img.example/same.jpg", durationMs: 340000 } } }));
+  assert.equal(near.art, "https://img.example/same.jpg");
+});
+
+test("an album equal to the title or artist is not repeated, and an unrated track shows no stars", () => {
+  const card = tv.roonCard(zone({ memoryTrack: null, now_playing: { ...zone().now_playing, three_line: { line1: "Same", line2: "Artist", line3: "Same" }, two_line: { line1: "Same", line2: "Artist" } } }));
+  assert.equal(card.album, "");
+  assert.equal(card.stars, 0);
+});
+
+test("a Lyrion player status becomes a card; only a numbered local library track gets a waveform", () => {
+  const status = {
+    playerId: "aa:bb", playerName: "Den", connected: true, state: "playing", position: 30, duration: 200, canSeek: true,
+    nowPlaying: { id: "4512", source: "Local", title: "Paper Moons", artist: "June Harbor", album: "Paper Moons", artwork: "/api/lyrion/artwork?id=1", details: { format: "FLAC", sampleRate: 96000, bitDepth: 24, trackNumber: 3, year: 2021 } },
+    queue: [{ index: 0, title: "Paper Moons" }, { index: 1, title: "Tin Roof", artist: "June Harbor" }], queueIndex: 0, queueCount: 5,
+    volume: { type: "number", min: 0, max: 100, step: 1, value: 40, is_muted: false }
+  };
+  const card = tv.lyrionCard(status);
+  assert.equal(card.id, "aa:bb");
+  assert.equal(card.room, "Den");
+  assert.equal(card.waveform, "/api/lyrion/waveform?trackId=4512");
+  assert.equal(card.upNext, "Tin Roof - June Harbor · 4 queued");
+  assert.equal(tv.view(card).volumeText, "40");
+  assert.deepEqual(tv.formatChips(status.nowPlaying.details), ["FLAC · 96 kHz / 24-bit", "Track 3", "2021"]);
+  const stream = tv.lyrionCard({ ...status, duration: 0, canSeek: false, nowPlaying: { ...status.nowPlaying, id: "-9422", source: "Radio / stream" } });
+  assert.equal(stream.waveform, "");
+  assert.equal(stream.live, true);
+  assert.equal(tv.view(stream).total, "Live");
+});
+
+test("a player with no id is no card, and no card reads as Nothing Playing", () => {
+  assert.equal(tv.lyrionCard({}), null);
+  assert.equal(tv.roonCard(null), null);
+  const view = tv.view(null);
+  assert.equal(view.title, "Nothing Playing");
+  assert.equal(view.seekable, false);
+});
+
+test("while playing the position advances with the clock between updates and stops at the track's end", () => {
+  const card = tv.roonCard(zone());
+  assert.equal(tv.view(card, 10_000, 5_000).seekValue, 139);
+  assert.equal(tv.view(card, 10_000, 5_000).elapsed, "2:19");
+  assert.equal(tv.view(card, 1_000_000, 0).seekValue, 338);
+  assert.equal(tv.view({ ...card, state: "paused" }, 10_000, 5_000).seekValue, 134);
+});
+
+test("a held seek position applies only to the track it was made on and only until it expires", () => {
+  const card = tv.roonCard(zone());
+  const hold = { key: card.trackKey, until: 5_000 };
+  assert.equal(tv.seekHeld(hold, card, 4_000), true);
+  assert.equal(tv.seekHeld(hold, card, 5_000), false);
+  const other = tv.lyrionCard({ playerId: "p1", nowPlaying: { id: "1", title: "Other" } });
+  assert.equal(tv.seekHeld(hold, other, 4_000), false);
+  assert.equal(tv.seekHeld(hold, null, 4_000), false);
+});
+
+test("the remembered zone wins, then a playing zone, then any zone with a track", () => {
+  const zones = [{ zone_id: "a", state: "stopped" }, { zone_id: "b", state: "paused", now_playing: {} }, { zone_id: "c", state: "playing", now_playing: {} }];
+  assert.equal(tv.pickZone(zones, "a").zone_id, "a");
+  assert.equal(tv.pickZone(zones, "gone").zone_id, "c");
+  assert.equal(tv.pickZone(zones.slice(0, 2), "").zone_id, "b");
+  assert.equal(tv.pickZone([], "a"), null);
+});
+
+test("the TV's remembered Lyrion player wins over the server's saved player, then a playing one", () => {
+  const players = [{ id: "p1" }, { id: "p2", playing: true }, { id: "p3" }];
+  assert.equal(tv.pickPlayer(players, "p3", "p1").id, "p3");
+  assert.equal(tv.pickPlayer(players, "", "p1").id, "p1");
+  assert.equal(tv.pickPlayer(players, "", "").id, "p2");
+});
+
+test("remote media keys map to transport actions by key name and by Android key code", () => {
+  assert.equal(tv.keyAction({ key: "MediaPlayPause" }), "playpause");
+  assert.equal(tv.keyAction({ key: "MediaTrackNext" }), "next");
+  assert.equal(tv.keyAction({ key: "Unidentified", keyCode: 85 }), "playpause");
+  assert.equal(tv.keyAction({ keyCode: 88 }), "previous");
+  assert.equal(tv.keyAction({ keyCode: 90 }), "forward");
+  assert.equal(tv.keyAction({ key: "ArrowLeft", keyCode: 37 }), null);
+  assert.equal(tv.keyDirection({ key: "ArrowDown" }), "down");
+  assert.equal(tv.keyDirection({ keyCode: 37 }), "left");
+  assert.equal(tv.keyDirection({ key: "Enter" }), null);
+});
+
+test("D-pad focus moves to the nearest control in the pressed direction and stays put at an edge", () => {
+  const box = (left, top, width = 100, height = 100) => ({ rect: { left, top, width, height } });
+  const play = box(200, 900), prev = box(50, 900), next = box(350, 900), seek = box(600, 920, 800, 60), roon = box(300, 40, 120, 60), room = box(600, 40, 160, 60);
+  const all = [play, prev, next, seek, roon, room];
+  const from = (item) => ({ ...item.rect, self: item });
+  assert.equal(tv.nextFocus(from(play), all, "left"), prev);
+  assert.equal(tv.nextFocus(from(play), all, "right"), next);
+  assert.equal(tv.nextFocus(from(next), all, "right"), seek);
+  assert.equal(tv.nextFocus(from(play), all, "up"), roon);
+  assert.equal(tv.nextFocus(from(seek), all, "up"), room);
+  assert.equal(tv.nextFocus(from(prev), all, "left"), null);
+  assert.equal(tv.nextFocus(from(roon), all, "up"), null);
+  const nearOffset = box(300, 700), farInLine = box(200, 0);
+  assert.equal(tv.nextFocus(from(play), [play, nearOffset, farInLine], "up"), nearOffset);
+});
+
+test("/tv serves the TV page, which loads only its own scripts and never the main app", () => {
+  const server = fs.readFileSync(path.join(__dirname, "..", "src", "server.js"), "utf8");
+  assert.match(server, /pathname === "\/tv"\s*\?\s*"\/tv\.html"/);
+  const html = read("tv.html");
+  const scripts = [...html.matchAll(/<script src="\/([^"?]+)/g)].map((match) => match[1]);
+  assert.deepEqual(scripts, ["hqplayerSummary.js", "waveformSeek.js", "tvModel.js", "tv.js"]);
+  for (const file of [...scripts, "tv.css", "waveformSeek.css"]) assert.ok(fs.existsSync(path.join(publicDir, file)), file);
+});
+
+test("the TV page sends the Lyrion player with every call and never changes the server's saved Lyrion player", () => {
+  const script = read("tv.js");
+  assert.doesNotMatch(script, /\/api\/lyrion\/player["`]/);
+  for (const route of ["control", "seek", "volume"]) assert.match(script, new RegExp(`/api/lyrion/${route}", \\{ playerId: card\\.id`));
+  assert.match(script, /\/api\/lyrion\/status\?playerId=/);
+});
+
+test("the waveform seek bar is shared with the TV page rather than copied", () => {
+  assert.match(read("waveformSeek.js"), /window\.waveformSeek = \{ attach, load \};/);
+  assert.match(read("tv.js"), /window\.waveformSeek\.attach\(\$\("tvSeek"\)\)/);
+});

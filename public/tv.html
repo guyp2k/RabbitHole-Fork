@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#08070f">
+    <title>Rabbit Hole TV</title>
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="stylesheet" href="/waveformSeek.css?v=1">
+    <link rel="stylesheet" href="/tv.css?v=1">
+  </head>
+  <body class="tvPage">
+    <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"></div>
+    <main class="tv">
+      <header class="tvTop">
+        <span class="tvBrand">Rabbit Hole</span>
+        <div class="tvSwitch" role="group" aria-label="Player">
+          <button type="button" data-tv-focus data-tv-system="roon" aria-pressed="true">Roon</button>
+          <button type="button" data-tv-focus data-tv-system="lyrion" aria-pressed="false">Lyrion</button>
+        </div>
+        <div id="tvRooms" class="tvRooms" role="group" aria-label="Zone"></div>
+        <time id="tvClock" class="tvClock"></time>
+      </header>
+
+      <section class="tvMain" aria-live="polite">
+        <figure class="tvArtFrame">
+          <img id="tvArt" class="tvArt" alt="" hidden>
+          <div id="tvArtEmpty" class="tvArtEmpty">No Artwork</div>
+        </figure>
+        <div class="tvInfo">
+          <p id="tvState" class="tvState"></p>
+          <h1 id="tvTitle" class="tvTitle">Nothing Playing</h1>
+          <p id="tvArtist" class="tvArtist"></p>
+          <p id="tvAlbum" class="tvAlbum"></p>
+          <p id="tvStars" class="tvStars" hidden></p>
+          <div id="tvChips" class="tvChips"></div>
+          <p id="tvChain" class="tvChain" hidden></p>
+          <p id="tvSignal" class="tvSignal" hidden></p>
+          <p id="tvUpNext" class="tvUpNext" hidden></p>
+          <p id="tvMessage" class="tvMessage" role="status" hidden></p>
+        </div>
+      </section>
+
+      <footer class="tvBottom">
+        <div class="tvTransport" role="group" aria-label="Playback controls">
+          <button type="button" class="tvButton" data-tv-focus data-tv-control="previous" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button type="button" class="tvButton tvButtonMain" data-tv-focus data-tv-control="playpause" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="tvPlayIcon" d="M7 5v14l11-7z"/></svg></button>
+          <button type="button" class="tvButton" data-tv-focus data-tv-control="stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
+          <button type="button" class="tvButton" data-tv-focus data-tv-control="next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        </div>
+        <div class="tvSeek">
+          <input id="tvSeek" type="range" min="0" max="1" step="1" value="0" data-tv-focus aria-label="Playback position">
+          <div class="tvTimes"><span id="tvElapsed"></span><span id="tvTotal"></span></div>
+        </div>
+        <div id="tvVolume" class="tvVolume" role="group" aria-label="Volume" hidden>
+          <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-volume="-1" aria-label="Volume down">&minus;</button>
+          <output id="tvVolumeText" class="tvVolumeText"></output>
+          <button type="button" class="tvButton tvButtonSmall" data-tv-focus data-tv-volume="1" aria-label="Volume up">+</button>
+        </div>
+      </footer>
+    </main>
+    <script src="/hqplayerSummary.js?v=1"></script>
+    <script src="/waveformSeek.js?v=2"></script>
+    <script src="/tvModel.js?v=1"></script>
+    <script src="/tv.js?v=1"></script>
+  </body>
+</html>

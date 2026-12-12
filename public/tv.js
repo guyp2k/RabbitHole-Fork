@@ -1,0 +1,382 @@
+"use strict";
+(() => {
+  const model = window.tvModel;
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(key, fallback = "") { try { return localStorage.getItem(`rabbitHole.tv.${key}`) || fallback; } catch { return fallback; } },
+    set(key, value) { try { localStorage.setItem(`rabbitHole.tv.${key}`, value); } catch {} }
+  };
+  const state = {
+    system: store.get("system", "roon") === "lyrion" ? "lyrion" : "roon",
+    zones: [], roonConnected: false, players: [], lyrionSelected: "", lyrionStatus: null,
+    card: null, receivedAt: Date.now(), lastEventAt: 0, seekHold: { key: "", until: 0 },
+    trackKey: "", format: "", hqplayer: null, focused: null, userMoved: false
+  };
+
+  async function getJson(path) {
+    const response = await fetch(path, { cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.error) throw new Error(data.error || `Request failed: ${response.status}`);
+    return data;
+  }
+
+  async function postJson(path, body) {
+    const response = await fetch(path, { method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.error) throw new Error(data.error || `Request failed: ${response.status}`);
+    return data;
+  }
+
+  let messageTimer = null;
+  function say(text) {
+    const box = $("tvMessage");
+    box.textContent = text || "";
+    box.hidden = !text;
+    clearTimeout(messageTimer);
+    if (text) messageTimer = setTimeout(() => { box.hidden = true; }, 5000);
+  }
+
+  const wave = window.waveformSeek.attach($("tvSeek"));
+  let waveKey = "";
+
+  function roomButtons() {
+    const rooms = state.system === "roon"
+      ? state.zones.map((zone) => ({ id: zone.zone_id, name: zone.display_name, playing: zone.state === "playing" }))
+      : state.players.map((player) => ({ id: player.id, name: player.name, playing: !!player.playing }));
+    const current = state.card?.id || "";
+    const box = $("tvRooms");
+    const key = JSON.stringify([rooms, current]);
+    if (box.dataset.key === key) return;
+    const focusedRoom = state.focused?.dataset.tvRoom;
+    box.dataset.key = key;
+    box.replaceChildren(...rooms.map((room) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = room.name || "Unnamed";
+      button.dataset.tvFocus = "";
+      button.dataset.tvRoom = room.id;
+      button.dataset.playing = String(room.playing);
+      button.setAttribute("aria-pressed", String(room.id === current));
+      return button;
+    }));
+    if (focusedRoom) focus(box.querySelector(`[data-tv-room="${CSS.escape(focusedRoom)}"]`) || box.firstElementChild);
+  }
+
+  function signalLine(h) {
+    const box = $("tvSignal");
+    const nodes = [];
+    const add = (text, level) => {
+      if (!text) return;
+      if (nodes.length) nodes.push(" · ");
+      const span = document.createElement("span");
+      span.textContent = text;
+      if (level) span.dataset.level = level;
+      nodes.push(span);
+    };
+    if (h && h.rate) {
+      add(h.filter);
+      add(h.shaper);
+      const host = hqpHostParts(h);
+      if (host) host.forEach((part) => add(part.text, part.level));
+      else if (h.speed > 0) add(`${(+h.speed).toFixed(2)}x realtime`);
+    }
+    box.replaceChildren(...nodes);
+    box.hidden = !nodes.length;
+  }
+
+  function chainLine(card, h) {
+    const box = $("tvChain");
+    if (!card || !card.title) { box.hidden = true; return; }
+    const parts = [state.system === "roon" ? "Roon" : "Lyrion", card.room];
+    const output = h && h.rate ? hqplayerRows(h)[0]?.[1].split(" · ")[0] : "";
+    if (output) parts.push("HQPlayer", output);
+    const nodes = [];
+    parts.filter(Boolean).forEach((part, index) => {
+      if (index) { const arrow = document.createElement("i"); arrow.textContent = "→"; nodes.push(arrow); }
+      const bold = document.createElement("b"); bold.textContent = part; nodes.push(bold);
+    });
+    box.replaceChildren(...nodes);
+    box.hidden = false;
+  }
+
+  function chips(card) {
+    const list = [];
+    if (state.system === "roon" && state.format) list.push(state.format);
+    if (state.system === "lyrion") list.push(...model.formatChips(state.lyrionStatus?.nowPlaying?.details));
+    $("tvChips").replaceChildren(...list.map((text) => { const span = document.createElement("span"); span.textContent = text; return span; }));
+  }
+
+  function seekHeld() {
+    return model.seekHeld(state.seekHold, state.card, Date.now());
+  }
+
+  function holdSeek(ms) {
+    state.seekHold = { key: state.card?.trackKey || "", until: ms ? Date.now() + ms : 0 };
+  }
+
+  function render() {
+    const card = state.card;
+    const view = model.view(card, Date.now(), state.receivedAt);
+    document.querySelectorAll("[data-tv-system]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.tvSystem === state.system)));
+    roomButtons();
+    $("tvState").textContent = view.stateLabel;
+    $("tvState").dataset.state = card?.state || "";
+    $("tvTitle").textContent = view.title;
+    $("tvArtist").textContent = view.artist || "";
+    $("tvAlbum").textContent = view.album || "";
+    const art = $("tvArt");
+    if (view.art) { if (art.getAttribute("src") !== view.art) { art.src = view.art; $("tvBackdrop").style.backgroundImage = `url("${view.art.replace(/"/g, "%22")}")`; } }
+    else { art.removeAttribute("src"); $("tvBackdrop").style.backgroundImage = ""; }
+    art.hidden = !view.art;
+    $("tvArtEmpty").hidden = !!view.art;
+    $("tvArtEmpty").textContent = card ? "No Artwork" : (state.system === "roon" ? "Waiting for Roon" : "Waiting for Lyrion");
+    const stars = $("tvStars");
+    stars.hidden = !view.stars;
+    if (view.stars) stars.innerHTML = `${"★".repeat(view.stars)}<span class="off">${"★".repeat(5 - view.stars)}</span>`;
+    const h = state.system === "roon" ? state.hqplayer : card?.hqplayer;
+    chips(card);
+    chainLine(card, h);
+    signalLine(view.empty ? null : h);
+    const upNext = $("tvUpNext");
+    upNext.hidden = !view.upNext;
+    if (view.upNext) {
+      const [first, ...rest] = view.upNext.split(" · ");
+      const label = /queued|left$/.test(first) ? "" : first;
+      upNext.replaceChildren("Up Next: ");
+      if (label) { const bold = document.createElement("b"); bold.textContent = label; upNext.append(bold); }
+      const tail = (label ? rest : [first, ...rest]).join(" · ");
+      if (tail) upNext.append(`${label ? " · " : ""}${tail}`);
+    }
+    $("tvPlayIcon").setAttribute("d", view.playing ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M7 5v14l11-7z");
+    document.querySelector('[data-tv-control="playpause"]').setAttribute("aria-label", view.playing ? "Pause" : "Play");
+    document.querySelectorAll("[data-tv-control]").forEach((button) => { button.disabled = !card; });
+    const seek = $("tvSeek");
+    seek.disabled = !view.seekable;
+    seek.max = String(view.seekMax);
+    if (!seekHeld()) {
+      seek.value = String(view.seekValue);
+      $("tvElapsed").textContent = view.elapsed;
+    }
+    $("tvTotal").textContent = view.total;
+    seek.dispatchEvent(new Event("input"));
+    $("tvVolume").hidden = !card?.volume;
+    $("tvVolumeText").textContent = view.volumeText || (card?.volume?.muted ? "Muted" : "Volume");
+    if (!state.userMoved || (state.focused && (!state.focused.isConnected || !focusable(state.focused)))) focus(defaultFocus());
+  }
+
+  function trackChanged() {
+    const card = state.card;
+    const key = card?.trackKey || "";
+    if (key === state.trackKey) return;
+    state.trackKey = key;
+    state.format = "";
+    const nextWave = card?.waveform || "";
+    if (nextWave !== waveKey) {
+      waveKey = nextWave;
+      wave.setPeaks(null);
+      if (nextWave) void window.waveformSeek.load(nextWave, nextWave, () => waveKey, wave);
+    }
+    if (card && state.system === "roon" && card.title) {
+      getJson(`/api/roon/source-format?zone_id=${encodeURIComponent(card.id)}`)
+        .then((result) => { if (state.trackKey === key && result?.format) { state.format = result.format; render(); } })
+        .catch(() => {});
+    }
+    refreshHqplayer();
+  }
+
+  let hqRequest = 0;
+  async function refreshHqplayer() {
+    const card = state.card;
+    if (state.system !== "roon" || !card) { state.hqplayer = null; return; }
+    const asked = ++hqRequest;
+    try {
+      const result = await getJson(`/api/roon/hqplayer?zone=${encodeURIComponent(card.room)}`);
+      if (asked === hqRequest) { state.hqplayer = result.hqplayer || null; render(); }
+    } catch {
+      if (asked === hqRequest) { state.hqplayer = null; render(); }
+    }
+  }
+
+  function applyRoon(payload) {
+    if (!payload || !Array.isArray(payload.zones)) return;
+    state.zones = payload.zones;
+    state.roonConnected = payload.connected !== false;
+    state.lastEventAt = Date.now();
+    if (state.system !== "roon") return;
+    const zone = model.pickZone(state.zones, store.get("roonZone"));
+    state.card = model.roonCard(zone);
+    state.receivedAt = Date.now();
+    trackChanged();
+    render();
+  }
+
+  let lyrionRequest = 0;
+  async function refreshLyrion() {
+    if (state.system !== "lyrion") return;
+    const asked = ++lyrionRequest;
+    try {
+      if (!state.players.length || Date.now() - (state.playersAt || 0) > 30000) {
+        const result = await getJson("/api/lyrion/players");
+        state.players = result.players || [];
+        state.lyrionSelected = result.selectedPlayer || "";
+        state.playersAt = Date.now();
+      }
+      const player = model.pickPlayer(state.players, store.get("lyrionPlayer"), state.lyrionSelected);
+      if (!player) { state.card = null; render(); return; }
+      const status = await getJson(`/api/lyrion/status?playerId=${encodeURIComponent(player.id)}`);
+      if (asked !== lyrionRequest || state.system !== "lyrion") return;
+      state.lyrionStatus = status;
+      state.card = model.lyrionCard(status);
+      state.receivedAt = Date.now();
+      trackChanged();
+      render();
+    } catch (error) {
+      if (asked === lyrionRequest) say(error.message);
+    }
+  }
+
+  function setSystem(system) {
+    if (system === state.system) return;
+    state.system = system;
+    store.set("system", system);
+    state.card = null; state.trackKey = ""; state.hqplayer = null; state.lyrionStatus = null;
+    $("tvRooms").dataset.key = "";
+    if (system === "roon") applyRoon({ zones: state.zones, connected: state.roonConnected });
+    else { render(); void refreshLyrion(); }
+  }
+
+  function chooseRoom(id) {
+    if (state.system === "roon") { store.set("roonZone", id); applyRoon({ zones: state.zones, connected: state.roonConnected }); }
+    else { store.set("lyrionPlayer", id); state.card = null; render(); void refreshLyrion(); }
+  }
+
+  async function act(work) {
+    try { await work(); } catch (error) { say(error.message || "That did not work."); }
+    if (state.system === "lyrion") void refreshLyrion();
+  }
+
+  function control(action) {
+    const card = state.card;
+    if (!card) return;
+    if (action === "forward" || action === "rewind") return seekBy(action === "forward" ? 10 : -10);
+    return act(() => state.system === "roon"
+      ? postJson("/api/control", { zoneId: card.id, control: action })
+      : postJson("/api/lyrion/control", { playerId: card.id, action }));
+  }
+
+  function seekTo(seconds) {
+    const card = state.card;
+    if (!card || !card.canSeek) return;
+    const target = Math.max(0, Math.min(card.duration, Math.round(seconds)));
+    holdSeek(2500);
+    $("tvSeek").value = String(target);
+    $("tvElapsed").textContent = model.clock(target);
+    $("tvSeek").dispatchEvent(new Event("input"));
+    return act(() => state.system === "roon"
+      ? postJson("/api/seek", { zoneId: card.id, seconds: target })
+      : postJson("/api/lyrion/seek", { playerId: card.id, seconds: target }));
+  }
+
+  function seekBy(delta) {
+    const base = seekHeld() ? Number($("tvSeek").value) : model.view(state.card, Date.now(), state.receivedAt).seekValue;
+    return seekTo(base + delta);
+  }
+
+  function volume(direction) {
+    const card = state.card;
+    if (!card?.volume) return;
+    return act(() => state.system === "roon"
+      ? postJson("/api/volume", { outputId: card.volume.outputId, how: "relative_step", value: direction })
+      : postJson("/api/lyrion/volume", { playerId: card.id, step: direction * 2 }));
+  }
+
+  function focusable(element) {
+    return !!element && !element.disabled && !element.closest("[hidden]") && element.getClientRects().length > 0;
+  }
+
+  function candidates() {
+    return [...document.querySelectorAll("[data-tv-focus]")].filter(focusable);
+  }
+
+  function defaultFocus() {
+    const play = document.querySelector('[data-tv-control="playpause"]');
+    return focusable(play) ? play : candidates()[0] || null;
+  }
+
+  function focus(element) {
+    if (!element) return;
+    state.focused?.classList.remove("tvFocus");
+    state.focused = element;
+    element.classList.add("tvFocus");
+    element.focus({ preventScroll: true });
+  }
+
+  function move(direction) {
+    state.userMoved = true;
+    const from = state.focused && focusable(state.focused) ? state.focused : null;
+    if (!from) return focus(defaultFocus());
+    const rect = from.getBoundingClientRect();
+    const list = candidates().map((element) => ({ element, rect: element.getBoundingClientRect() }));
+    const best = model.nextFocus({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, self: list.find((item) => item.element === from) }, list, direction);
+    if (best) focus(best.element);
+  }
+
+  function activate(element) {
+    if (!element) return;
+    if (element.dataset.tvSystem) return setSystem(element.dataset.tvSystem);
+    if (element.dataset.tvRoom) return chooseRoom(element.dataset.tvRoom);
+    if (element.dataset.tvControl) return control(element.dataset.tvControl);
+    if (element.dataset.tvVolume) return volume(Number(element.dataset.tvVolume));
+  }
+
+  document.addEventListener("keydown", (event) => {
+    const action = model.keyAction(event);
+    if (action) { event.preventDefault(); return void control(action); }
+    const direction = model.keyDirection(event);
+    if (direction) {
+      event.preventDefault();
+      if (state.focused?.id === "tvSeek" && (direction === "left" || direction === "right")) return void seekBy(direction === "right" ? 10 : -10);
+      return move(direction);
+    }
+    if (event.key === "Enter" || event.keyCode === 23 || event.keyCode === 13) {
+      event.preventDefault();
+      if (!state.focused || !focusable(state.focused)) return focus(defaultFocus());
+      activate(state.focused);
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    const element = event.target.closest("[data-tv-focus]");
+    if (!element || element.id === "tvSeek") return;
+    state.userMoved = true;
+    focus(element);
+    activate(element);
+  });
+
+  $("tvSeek").addEventListener("input", (event) => {
+    if (!event.isTrusted) return;
+    holdSeek(60000);
+    $("tvElapsed").textContent = model.clock(event.target.value);
+  });
+  $("tvSeek").addEventListener("change", (event) => { holdSeek(0); seekTo(Number(event.target.value)); });
+
+  function tick() {
+    $("tvClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (state.card?.state === "playing") render();
+  }
+
+  const events = new EventSource("/api/events?compact=1");
+  events.onmessage = (event) => { try { applyRoon(JSON.parse(event.data)); } catch { say("Rabbit Hole sent an unreadable update."); } };
+  events.onerror = () => { if (Date.now() - state.lastEventAt > 8000) getJson("/api/status/live").then(applyRoon).catch(() => {}); };
+
+  setInterval(tick, 1000);
+  setInterval(() => { if (state.system === "lyrion" && !document.hidden) void refreshLyrion(); }, 2000);
+  setInterval(() => { if (state.system === "roon" && state.card?.state === "playing" && !document.hidden) void refreshHqplayer(); }, 5000);
+  setInterval(() => { if (Date.now() - state.lastEventAt > 15000) getJson("/api/status/live").then(applyRoon).catch(() => {}); }, 5000);
+
+  tick();
+  render();
+  focus(defaultFocus());
+  getJson("/api/status/live").then(applyRoon).catch((error) => say(error.message));
+  if (state.system === "lyrion") void refreshLyrion();
+})();
