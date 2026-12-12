@@ -15,7 +15,7 @@ const config = require("./config");
 const { acquireProcessLock } = require("./processLock");
 const { createHqplayerControl } = require("./hqplayerControl");
 const { parseRoonHqplayerZones, createRoonHqplayerRoute } = require("./roonHqplayer");
-const { createRoonSourceFormat, lyrionLibraryRows, libraryTrackId, nowPlayingTrack } = require("./roonSourceFormat");
+const { createRoonSourceFormat, lyrionLibraryRows } = require("./roonSourceFormat");
 const { createWaveformPeaks } = require("./waveformPeaks");
 let appProcessLock;
 try {
@@ -1986,12 +1986,7 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, await roonHqplayerStatus(url.searchParams.get("zone")));
   }
   if (req.method === "GET" && pathname === "/api/roon/waveform") {
-    const track = nowPlayingTrack(roon.zones.get(String(url.searchParams.get("zone_id") || "")));
-    if (!track) return sendJson(res, 200, { peaks: null, reason: "Nothing is playing in this zone." });
-    const rows = await lyrionLibraryRows(lyrionApi.client)(track).catch(() => []);
-    const trackId = libraryTrackId(track, rows);
-    if (!trackId) return sendJson(res, 200, { peaks: null, reason: "No waveform: this track's file is not in your music library." });
-    return sendJson(res, 200, await waveformPeaks.forLmsTrack(trackId));
+    return sendJson(res, 200, await roonWaveform(roon.zones.get(String(url.searchParams.get("zone_id") || ""))));
   }
   if (req.method === "GET" && pathname === "/api/roon/source-format") {
     return sendJson(res, 200, await roonSourceFormat(url.searchParams.get("zone_id")));
@@ -2966,7 +2961,9 @@ const siriusxmBrowser = new (require("./siriusxmBrowserRelay").SiriusXmBrowserRe
 // Browser heartbeats do not prove that SiriusXM refreshed its visible metadata.
 // Keep the experimental relay disabled until source freshness can be verified.
 lyrionApi.installPlaybackHandoffs();
-const roonLibraryApi = require("./roonLibraryApi").createRoonLibraryApi({ deepRoon: new (require("./deepRoonClient").DeepRoonClient)(), roon, readJson, sendJson });
+const deepRoon = new (require("./deepRoonClient").DeepRoonClient)();
+const roonLibraryApi = require("./roonLibraryApi").createRoonLibraryApi({ deepRoon, roon, readJson, sendJson });
+const roonWaveform = require("./roonWaveform").createRoonWaveform({ deepRoon, libraryRows: lyrionLibraryRows(lyrionApi.client), filePeaks: (id) => waveformPeaks.forLmsTrack(id) });
 const lyrionTrackMetadata=require('./lyrionTrackMetadata').createLyrionTrackMetadata(metadataEnrichment,Date.now,lyrionCatalogue,track=>trackMemory.find(track)?.feedback);
 const server = http.createServer(async (req, res) => {
   try {

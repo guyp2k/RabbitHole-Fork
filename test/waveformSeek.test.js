@@ -70,13 +70,14 @@ test("a file ffmpeg cannot decode has no waveform and is not cached as one", asy
   assert.equal(calls.length, 2);
 });
 
-test("a Roon track gets the waveform of its Lyrion library file, matched like the Format row", () => {
+test("without Roon's own waveform, a Roon track falls back to its library file, matched like the Format row", () => {
   const track = { title: "Sorrow", artist: "David Gilmour", album: "Live at the Circus Maximus", lengthSeconds: 655 };
   const row = { id: "150001", title: "Sorrow", artist: "David Gilmour", album: "Live at the Circus Maximus", duration: 655.4, samplerate: 96000 };
   assert.equal(libraryTrackId(track, [row, { ...row, id: "150002", album: "Other" }]), "150001");
   assert.equal(libraryTrackId(track, [{ ...row, duration: 600 }]), "");
   const server = fs.readFileSync(require.resolve("../src/server.js"), "utf8");
-  assert.match(server, /pathname === "\/api\/roon\/waveform"[\s\S]*?libraryTrackId\(track, rows\)[\s\S]*?waveformPeaks\.forLmsTrack\(trackId\)/);
+  assert.match(server, /pathname === "\/api\/roon\/waveform"\) \{\n    return sendJson\(res, 200, await roonWaveform\(roon\.zones\.get\(String\(url\.searchParams\.get\("zone_id"\) \|\| ""\)\)\)\);/);
+  assert.match(server, /createRoonWaveform\(\{ deepRoon, libraryRows: lyrionLibraryRows\(lyrionApi\.client\), filePeaks: \(id\) => waveformPeaks\.forLmsTrack\(id\) \}\)/);
   assert.match(server, /url\.pathname==='\/api\/lyrion\/waveform'&&req\.method==='GET'\)\{\n      return sendJson\(res,200,await waveformPeaks\.forLmsTrack\(url\.searchParams\.get\('trackId'\)\)\);/);
 });
 
@@ -107,5 +108,5 @@ test("without real peaks the bar is a flat dotted line, never an invented wavefo
 test("Lyrion asks for a waveform only for a library file, and Roon for the zone that is playing", () => {
   assert.match(client, /if \(track\?\.source === "Local" && \/\^\\d\+\$\/\.test\(String\(track\.id \|\| ""\)\)\) void load\(`\/api\/lyrion\/waveform\?trackId=/);
   assert.match(client, /void load\(`\/api\/roon\/waveform\?zone_id=\$\{encodeURIComponent\(zone\.zone_id\)\}`/);
-  assert.match(client, /if \(current\(\) === key\) target\.setPeaks\(data\?\.peaks \|\| null\);/);
+  assert.match(client, /if \(current\(\) !== key\) return;\n[^\n]*\n      target\.setPeaks\(data\?\.peaks \|\| null\);/);
 });

@@ -55,9 +55,12 @@ Under the art, on both players:
 
 - **Up next** names the next track, how many are queued and the time left.
 - **Round icon buttons** for back, play/pause, stop and next.
-- **A short seek bar.** When the track is a file in the Lyrion library (on
-  either player), it is drawn as the track's waveform, read from the file with
-  FFmpeg. Click or drag to seek; the red mark is the position.
+- **A short seek bar**, drawn as the track's waveform. For Roon it is Roon's
+  own waveform (through Deep Roon, `DEEP_ROON_URL`), so TIDAL and Qobuz
+  tracks get one too once Roon has made it; without Deep Roon, a track whose
+  file the server can find is read with FFmpeg. For Lyrion it is read from the
+  library file with FFmpeg. Click or drag to seek; the red mark is the
+  position.
 
 ## HQPlayer and the HQP host line
 

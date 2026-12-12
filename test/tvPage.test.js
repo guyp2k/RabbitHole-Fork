@@ -299,7 +299,7 @@ test("the logo record spins at 33 1/3 rpm only while the track plays, and stays 
 });
 
 test("a track with no waveform shows a plain bar and the server's reason, and a waveform clears the reason", () => {
-  assert.equal(tv.waveNote({ peaks: null, reason: "No waveform: this track's file is not in your music library." }), "No waveform: this track's file is not in your music library.");
+  assert.equal(tv.waveNote({ peaks: null, reason: "Roon has not made a waveform for this track yet." }), "Roon has not made a waveform for this track yet.");
   assert.equal(tv.waveNote({ peaks: [0.2, 0.5], reason: "stale" }), "");
   assert.equal(tv.waveNote({ peaks: [] }), "");
   assert.equal(tv.waveNote(null), "");
@@ -307,7 +307,7 @@ test("a track with no waveform shows a plain bar and the server's reason, and a 
   assert.match(css, /\.tvSeek \.waveformSeek:not\(\.hasPeaks\) \.waveformCanvas \{ display: none; \}/);
   assert.match(css, /\.tvSeek \.waveformSeek:not\(\.hasPeaks\) > input\[type="range"\] \{ opacity: 1;/);
   const page = read("tv.js");
-  assert.match(page, /if \(waveKey !== nextWave\) return; wave\.setPeaks\(result\?\.peaks \|\| null\); \$\("tvWaveNote"\)\.textContent = model\.waveNote\(result\);/);
+  assert.match(page, /if \(waveKey !== waveFor\) return;[\s\S]*?wave\.setPeaks\(result\?\.peaks \|\| null\);\n        \$\("tvWaveNote"\)\.textContent = model\.waveNote\(result\);/);
   assert.match(read("tv.html"), /<span id="tvElapsed"><\/span><span id="tvWaveNote" class="tvWaveNote"><\/span><span id="tvTotal"><\/span>/);
 });
 
@@ -407,4 +407,13 @@ test("the remote cannot land on the seek bar, so the D-pad never seeks; fast for
   assert.match(seek, /tabindex="-1"/);
   assert.doesNotMatch(script, /state\.focused\?\.id === "tvSeek"/);
   assert.match(script, /if \(action === "forward" \|\| action === "rewind"\) return seekBy\(action === "forward" \? 10 : -10\);/);
+});
+
+test("the TV fetches the waveform again for every new track in the same zone, and retries while Roon has none yet", () => {
+  const page = read("tv.js");
+  assert.match(page, /const nextKey = nextWave \? `\$\{key\}\|\$\{nextWave\}` : "";\n    if \(nextKey !== waveKey\) \{\n      waveKey = nextKey;/);
+  assert.match(page, /if \(nextWave\) loadWave\(nextWave, nextKey, WAVE_TRIES\);/);
+  assert.match(page, /if \(!result\?\.peaks && triesLeft > 1\) return void setTimeout\(\(\) => \{ if \(waveKey === waveFor\) loadWave\(url, waveFor, triesLeft - 1\); \}, WAVE_RETRY_MS\);/);
+  assert.match(read("waveformSeek.js"), /key, \(\) => roonKey, roon, ROON_TRIES\);/);
+  assert.match(read("waveformSeek.js"), /if \(!data\?\.peaks && triesLeft > 1\) return void setTimeout\(\(\) => \{ if \(current\(\) === key\) void load\(url, key, current, target, triesLeft - 1\); \}, RETRY_MS\);/);
 });
