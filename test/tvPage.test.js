@@ -208,3 +208,13 @@ test("the waveform seek bar is shared with the TV page rather than copied", () =
   assert.match(read("waveformSeek.js"), /window\.waveformSeek = \{ attach, load \};/);
   assert.match(read("tv.js"), /window\.waveformSeek\.attach\(\$\("tvSeek"\)\)/);
 });
+
+test("the Android TV app's Back key calls the page's own Back, which the page exposes", () => {
+  const kotlin = fs.readFileSync(path.join(__dirname, "..", "android-tv", "app", "src", "main", "java", "io", "github", "guyp2k", "rabbitholetv", "RemoteKeys.kt"), "utf8");
+  assert.match(kotlin, /window\.tvApp\.back\(\)/);
+  assert.match(read("tv.js"), /window\.tvApp = \{[^}]*\bback: goBack\b/);
+  for (const name of ["MediaPlayPause", "MediaTrackNext", "MediaTrackPrevious", "MediaStop", "MediaFastForward", "MediaRewind"]) {
+    assert.match(kotlin, new RegExp(`"${name}"`));
+    assert.notEqual(tv.keyAction({ key: name }), null, name);
+  }
+});

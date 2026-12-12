@@ -1,0 +1,45 @@
+# Rabbit Hole for Android TV
+
+A small Android TV app (NVIDIA Shield, Google TV, Android TV boxes) that opens
+Rabbit Hole's `/tv` page full screen and passes the remote's keys to it. The
+music still comes from your Rabbit Hole server; the app is only the screen.
+
+## Install
+
+1. Download the `rabbithole-tv-debug-apk` artifact from the latest
+   **Android TV app** run in GitHub Actions and unzip it.
+2. On the TV, turn on **Developer options** and **USB debugging** (network
+   debugging on a Shield), then from a computer on the same network:
+
+   ```
+   adb connect <tv-address>
+   adb install -r rabbithole-tv-<version>-<commit>-debug.apk
+   ```
+
+3. Open **Rabbit Hole** from the TV's apps row.
+
+## First start
+
+Enter the address of your Rabbit Hole server, the same one you open in a
+browser, for example `http://192.168.1.10:3777`. The app remembers it. Press
+**Menu** on the remote at any time to change it. If the server does not answer,
+the app goes back to this screen and says so.
+
+## Remote
+
+| Key | Does |
+|-----|------|
+| D-pad | Moves between controls |
+| OK | Presses the focused control |
+| Play/pause, next, previous, stop, fast forward, rewind | Control the zone or player on screen |
+| Back | Closes a menu, leaves a folder, returns from Browse to Now Playing, then leaves the app |
+| Menu | Changes the server address |
+
+## Build
+
+`gradle testDebugUnitTest assembleDebug` in this folder, with JDK 17, Gradle
+8.11 and the Android SDK (platform 35). CI does the same in
+`.github/workflows/android-tv.yml`.
+
+The debug APK is signed with the build machine's debug key, so an APK from a
+different run may need `adb uninstall io.github.guyp2k.rabbitholetv` first.

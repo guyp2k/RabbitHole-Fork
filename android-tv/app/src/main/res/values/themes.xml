@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="RabbitHoleTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+    <color name="background">#08070F</color>
+    <color name="accent">#D8B1FF</color>
+    <color name="text">#F5EEFC</color>
+    <color name="muted">#A39BAD</color>
+</resources>

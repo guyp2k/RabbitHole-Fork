@@ -351,6 +351,12 @@
     if (best) focus(best.element);
   }
 
+  function goBack() {
+    if (window.tvBrowse?.back()) return true;
+    if (state.view === "browse") { setView("now"); return true; }
+    return false;
+  }
+
   function activate(element) {
     if (!element) return;
     if (element.dataset.tvView) return setView(element.dataset.tvView);
@@ -372,8 +378,7 @@
     }
     if (model.isBack(event) && !(event.key === "Backspace" && event.target?.tagName === "INPUT")) {
       event.preventDefault();
-      if (window.tvBrowse?.back()) return;
-      if (state.view === "browse") return setView("now");
+      goBack();
       return;
     }
     if (event.target?.id === "tvSearch" && (event.key === "Enter" || event.keyCode === 13 || event.keyCode === 66)) return;
@@ -414,7 +419,7 @@
   setInterval(() => { if (Date.now() - state.lastEventAt > 15000) getJson("/api/status/live").then(applyRoon).catch(() => {}); }, 5000);
 
   window.tvApp = {
-    state, getJson, postJson, say, focus, defaultFocus, focusable, render,
+    state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack,
     refreshLyrion: () => refreshLyrion(),
     target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" })
   };
