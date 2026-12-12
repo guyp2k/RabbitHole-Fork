@@ -641,7 +641,25 @@ function normalizeCreatedPlaylist(payload = {}, fallbackTitle = "") {
   };
 }
 
-function normalizeUserPlaylist(payload = {}, fallbackTitle = "") {
+function artworkFileUrl(artwork = {}, wanted = 320) {
+  const files = (Array.isArray(artwork?.attributes?.files) ? artwork.attributes.files : [])
+    .map((file) => ({ href: cleanText(file?.href), width: Number(file?.meta?.width) || 0 }))
+    .filter((file) => /^https:\/\//i.test(file.href));
+  if (!files.length) return "";
+  const bigEnough = files.filter((file) => file.width >= wanted).sort((a, b) => a.width - b.width);
+  return (bigEnough[0] || files.sort((a, b) => b.width - a.width)[0]).href;
+}
+
+function playlistCoverUrl(data = {}, artworks = new Map()) {
+  const refs = Array.isArray(data?.relationships?.coverArt?.data) ? data.relationships.coverArt.data : [];
+  for (const ref of refs) {
+    const url = ref?.type === "artworks" ? artworkFileUrl(artworks.get(cleanText(ref.id))) : "";
+    if (url) return url;
+  }
+  return "";
+}
+
+function normalizeUserPlaylist(payload = {}, fallbackTitle = "", artworks = new Map()) {
   const data = payload?.data || payload || {};
   const attributes = data.attributes || {};
   const id = cleanText(data.id);
@@ -650,6 +668,7 @@ function normalizeUserPlaylist(payload = {}, fallbackTitle = "") {
   return {
     id,
     title,
+    imageUrl: playlistCoverUrl(data, artworks),
     description: cleanText(attributes.description),
     url: firstExternalLink(attributes) || playlistUrlFromId(id),
     rawType: firstText(attributes.playlistType, data.type, "playlist"),
@@ -661,8 +680,10 @@ function normalizeUserPlaylist(payload = {}, fallbackTitle = "") {
 
 function playlistSummariesFromPayload(payload = {}) {
   const included = new Map();
+  const artworks = new Map();
   for (const item of Array.isArray(payload.included) ? payload.included : []) {
     if (item?.type === "playlists" && item.id) included.set(cleanText(item.id), item);
+    if (item?.type === "artworks" && item.id) artworks.set(cleanText(item.id), item);
   }
 
   const refs = [];
@@ -674,7 +695,7 @@ function playlistSummariesFromPayload(payload = {}) {
   for (const ref of refs) {
     if (ref?.type !== "playlists" || !ref.id) continue;
     const full = ref.attributes ? ref : (included.get(cleanText(ref.id)) || ref);
-    const summary = normalizeUserPlaylist(full);
+    const summary = normalizeUserPlaylist(full, "", artworks);
     if (summary) summaries.push(summary);
   }
   return summaries;

@@ -1883,3 +1883,42 @@ test("TIDAL profile mix client requires playlists.write for queue playlist creat
     /playlists\.write/
   );
 });
+
+test("TIDAL user playlists carry their cover art from the included artworks, at least 320 px when TIDAL has it, and none when TIDAL sends none", async () => {
+  const file = (size) => ({ href: `https://resources.tidal.com/images/aa/bb/${size}x${size}.jpg`, type: "image/jpeg", meta: { width: size, height: size } });
+  const client = new TidalProfileMixes({
+    accessToken: "profile-token",
+    scopes: "user.read playlists.read",
+    tokenFile: tempTokenFile(),
+    countryCode: "US",
+    fetchImpl: async (url) => {
+      const parsed = new URL(url);
+      if (parsed.pathname === "/v2/playlists" && parsed.searchParams.get("filter[owners.id]") === "me") {
+        assert.equal(parsed.searchParams.get("include"), "coverArt");
+        return new Response(JSON.stringify({
+          data: [
+            { id: "p-big", type: "playlists", attributes: { name: "Big" }, relationships: { coverArt: { data: [{ id: "art-1", type: "artworks" }] } } },
+            { id: "p-small", type: "playlists", attributes: { name: "Small" }, relationships: { coverArt: { data: [{ id: "art-2", type: "artworks" }] } } },
+            { id: "p-none", type: "playlists", attributes: { name: "None" }, relationships: { coverArt: { data: [] } } },
+            { id: "p-missing", type: "playlists", attributes: { name: "Missing" }, relationships: { coverArt: { data: [{ id: "art-gone", type: "artworks" }] } } }
+          ],
+          included: [
+            { id: "art-1", type: "artworks", attributes: { mediaType: "IMAGE", files: [file(1080), file(160), file(480), file(320)] } },
+            { id: "art-2", type: "artworks", attributes: { mediaType: "IMAGE", files: [file(80), file(160)] } }
+          ],
+          links: { next: "" }
+        }), { status: 200, headers: { "content-type": "application/vnd.api+json" } });
+      }
+      if (parsed.pathname === "/v2/playlists") return new Response(JSON.stringify({ data: [] }), { status: 200, headers: { "content-type": "application/vnd.api+json" } });
+      return new Response("{}", { status: 404 });
+    }
+  });
+  const result = await client.getUserPlaylists({ force: true });
+  const byTitle = Object.fromEntries(result.playlists.map((playlist) => [playlist.title, playlist.imageUrl]));
+  assert.deepEqual(byTitle, {
+    Big: "https://resources.tidal.com/images/aa/bb/320x320.jpg",
+    Small: "https://resources.tidal.com/images/aa/bb/160x160.jpg",
+    None: "",
+    Missing: ""
+  });
+});
