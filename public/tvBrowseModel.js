@@ -222,6 +222,36 @@
     return { title: "Theme", subtitle: "", actions, focus: Math.max(0, themes.findIndex((theme) => theme.id === current)) };
   }
 
+  const IDLE_CHOICES = [0, 60000, 180000, 300000, 600000, 900000];
+
+  function idleLabel(ms) {
+    const minutes = Math.round(Number(ms) / 60000);
+    if (!(minutes > 0)) return "Off";
+    return `${minutes} ${minutes === 1 ? "Minute" : "Minutes"}`;
+  }
+
+  function settingsMenu(idleAfter) {
+    return {
+      title: "Settings",
+      subtitle: "",
+      actions: [
+        { id: "theme", label: "Theme", call: { kind: "settings-theme" } },
+        { id: "idle", label: `Idle Screen: ${idleLabel(idleAfter)}`, call: { kind: "settings-idle" } }
+      ],
+      focus: 0
+    };
+  }
+
+  function idleMenu(current) {
+    const index = IDLE_CHOICES.indexOf(Number(current));
+    return {
+      title: "Idle Screen",
+      subtitle: "Album art, song, clock and weather after no remote presses",
+      actions: IDLE_CHOICES.map((ms, i) => ({ id: String(ms), label: `${idleLabel(ms)}${i === index ? " (Current)" : ""}`, call: { kind: "idle", ms } })),
+      focus: Math.max(0, index)
+    };
+  }
+
   function roomMenu(rooms = [], current = "", system = "roon") {
     const list = (Array.isArray(rooms) ? rooms : []).filter((room) => room && room.id);
     const actions = list.map((room) => ({
@@ -264,5 +294,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu };
+  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
 });

@@ -252,7 +252,7 @@
   const AMBIENT_AFTER_MS = 180000;
 
   function ambientDue({ lastInput = 0, now = 0, view = "", menuOpen = false, editing = false } = {}, after = AMBIENT_AFTER_MS) {
-    return view === "now" && !menuOpen && !editing && now - lastInput >= after;
+    return Number(after) > 0 && view === "now" && !menuOpen && !editing && now - lastInput >= after;
   }
 
   function trackSwap(previousKey, nextKey) {

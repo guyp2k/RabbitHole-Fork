@@ -230,6 +230,13 @@
 
   async function perform(action, tile) {
     const call = action.call;
+    if (call.kind === "settings-theme") return void openThemes(browse.menuReturn);
+    if (call.kind === "settings-idle") return openMenu(model.idleMenu(app.idleAfter()), browse.menuReturn);
+    if (call.kind === "idle") {
+      closeMenu();
+      app.setIdleAfter(call.ms);
+      return app.say(`Idle Screen: ${model.idleLabel(call.ms)}`);
+    }
     if (call.kind === "room") {
       closeMenu();
       return app.chooseRoom(call.id);
@@ -291,6 +298,7 @@
 
   function activate(element) {
     if (element.dataset.tvThemeMenu !== undefined) { void openThemes(element); return true; }
+    if (element.dataset.tvSettingsMenu !== undefined) { openMenu(model.settingsMenu(app.idleAfter()), element); return true; }
     if (element.dataset.tvRail) {
       browse.section[system()] = element.dataset.tvRail;
       store.set(`browse.${system()}`, element.dataset.tvRail);

@@ -311,8 +311,11 @@ test("a track with no waveform shows a plain bar and the server's reason, and a 
   assert.match(read("tv.html"), /<span id="tvElapsed"><\/span><span id="tvWaveNote" class="tvWaveNote"><\/span><span id="tvTotal"><\/span>/);
 });
 
-test("a visible gear button next to Search opens the theme menu", () => {
-  assert.match(read("tv.html"), /data-tv-search-open aria-label="Search">[\s\S]*?<\/button>\s*<button type="button" class="tvIconButton" data-tv-focus data-tv-theme-menu aria-label="Themes">/);
+test("a visible gear button next to Search opens Settings, and the logo still opens the theme menu directly", () => {
+  const html = read("tv.html");
+  assert.match(html, /data-tv-search-open aria-label="Search">[\s\S]*?<\/button>\s*<button type="button" class="tvIconButton" data-tv-focus data-tv-settings-menu aria-label="Settings">/);
+  assert.match(html, /class="tvBrand" data-tv-focus data-tv-theme-menu/);
+  assert.match(read("tvBrowse.js"), /if \(element\.dataset\.tvSettingsMenu !== undefined\) \{ openMenu\(model\.settingsMenu\(app\.idleAfter\(\)\), element\); return true; \}/);
 });
 
 test("the weather condition is dropped whole rather than cut off when the header runs out of room", () => {
@@ -339,4 +342,15 @@ test("the Up Next line opens the queue panel, Up from the controls reaches it, a
 
 test("switching between Now Playing and Browse leaves the cursor where the user put it, and only picks a default when that spot is gone", () => {
   assert.match(read("tv.js"), /function setView\(next\) \{[\s\S]*?render\(\);\s*if \(!state\.focused \|\| !focusable\(state\.focused\)\) focus\(defaultFocus\(\)\);\s*\}/);
+});
+
+test("the idle screen waits the time chosen in Settings, never starts when set to Off, and the choice is kept per TV", () => {
+  const base = { lastInput: 0, view: "now", menuOpen: false, editing: false };
+  assert.equal(tv.ambientDue({ ...base, now: 60000 }, 60000), true);
+  assert.equal(tv.ambientDue({ ...base, now: 59999 }, 60000), false);
+  assert.equal(tv.ambientDue({ ...base, now: 10 * 3600000 }, 0), false);
+  const page = read("tv.js");
+  assert.match(page, /function idleAfter\(\) \{\s*const saved = Number\(store\.get\("idleAfter", String\(model\.AMBIENT_AFTER_MS\)\)\);\s*return Number\.isFinite\(saved\) && saved >= 0 \? saved : model\.AMBIENT_AFTER_MS;/);
+  assert.match(page, /editing: document\.activeElement\?\.tagName === "INPUT" \}, idleAfter\(\)\)\);/);
+  assert.match(page, /setIdleAfter: \(ms\) => \{ store\.set\("idleAfter", String\(ms\)\); lastInput = Date\.now\(\); \}/);
 });

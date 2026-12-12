@@ -210,3 +210,15 @@ test("TIDAL says why a part is missing instead of showing an empty section, and 
   assert.deepEqual(browse.playlistTracks({ kind: "roon-playlist", itemKey: "k", title: "T" }), { path: "/api/roon/playlist-tracks", body: { itemKey: "k", title: "T" } });
   assert.equal(browse.playlistTracks({ kind: "roon-album" }), null);
 });
+
+test("Settings offers Theme and the idle screen delay, and the delay menu marks the current choice", () => {
+  const settings = browse.settingsMenu(180000);
+  assert.equal(settings.title, "Settings");
+  assert.deepEqual(settings.actions.map((action) => [action.label, action.call.kind]), [["Theme", "settings-theme"], ["Idle Screen: 3 Minutes", "settings-idle"]]);
+  assert.equal(browse.settingsMenu(0).actions[1].label, "Idle Screen: Off");
+  const idle = browse.idleMenu(60000);
+  assert.deepEqual(idle.actions.map((action) => action.label), ["Off", "1 Minute (Current)", "3 Minutes", "5 Minutes", "10 Minutes", "15 Minutes"]);
+  assert.equal(idle.focus, 1);
+  assert.deepEqual(idle.actions[0].call, { kind: "idle", ms: 0 });
+  assert.equal(browse.idleMenu(42).focus, 0);
+});
