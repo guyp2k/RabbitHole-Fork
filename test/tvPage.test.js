@@ -399,3 +399,12 @@ test("the browse grid never scrolls up under the status line, and the rail fits 
   assert.match(css, /\.tvGrid \{[^}]*padding: 1\.2vw; margin: 0 -1\.2vw -1\.2vw;/);
   assert.match(css, /\.tvRailItem \{[^}]*padding: 1\.2vh 0\.9em;/);
 });
+
+test("the remote cannot land on the seek bar, so the D-pad never seeks; fast forward and rewind still skip 10 seconds", () => {
+  const html = read("tv.html"), script = read("tv.js");
+  const seek = html.match(/<input id="tvSeek"[^>]*>/)[0];
+  assert.doesNotMatch(seek, /data-tv-focus/);
+  assert.match(seek, /tabindex="-1"/);
+  assert.doesNotMatch(script, /state\.focused\?\.id === "tvSeek"/);
+  assert.match(script, /if \(action === "forward" \|\| action === "rewind"\) return seekBy\(action === "forward" \? 10 : -10\);/);
+});
