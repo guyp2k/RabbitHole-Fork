@@ -360,6 +360,12 @@ module.exports = {
   ui: {
     defaultTheme: process.env.UI_THEME || "original"
   },
+  weather: {
+    latitude: process.env.WEATHER_LATITUDE || "",
+    longitude: process.env.WEATHER_LONGITUDE || "",
+    units: process.env.WEATHER_UNITS || "celsius",
+    refreshMs: Number(process.env.WEATHER_REFRESH_MS || 600000)
+  },
   pcMonitor: {
     enabled: !/^(0|false|no)$/i.test(process.env.PC_MONITOR_ENABLED || "true"),
     baseUrl: process.env.PC_MONITOR_BASE_URL || "http://127.0.0.1:3088",

@@ -173,6 +173,18 @@
     app.focus(chosen && app.focusable(chosen) ? chosen : app.defaultFocus());
   }
 
+  function openSearch() {
+    browse.section[system()] = "search";
+    store.set(`browse.${system()}`, "search");
+    browse.stack = [];
+    void load();
+    requestAnimationFrame(() => { const input = $("tvSearch"); app.focus(input); input.focus(); });
+  }
+
+  function openRooms(returnTo) {
+    openMenu(model.roomMenu(app.rooms(), app.current(), system()), returnTo);
+  }
+
   async function openThemes(returnTo) {
     try {
       openMenu(model.themeMenu(await app.getJson("/api/themes"), document.cookie), returnTo);
@@ -200,6 +212,10 @@
 
   async function perform(action, tile) {
     const call = action.call;
+    if (call.kind === "room") {
+      closeMenu();
+      return app.chooseRoom(call.id);
+    }
     if (call.kind === "theme") {
       const cookie = model.themeCookie(call.id);
       if (!cookie) return;
@@ -318,6 +334,6 @@
   });
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
-  window.tvBrowse = { show, contextChanged, activate, back, defaultFocus, focused };
+  window.tvBrowse = { openSearch, openRooms, show, contextChanged, activate, back, defaultFocus, focused };
   if (app.state.view === "browse") { show(); app.render(); }
 })();

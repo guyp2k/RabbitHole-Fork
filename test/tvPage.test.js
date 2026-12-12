@@ -224,3 +224,39 @@ test("the TV header shows the Rabbit Hole logo from the themed asset path and op
   assert.match(html, /<button[^>]*class="tvBrand"[^>]*data-tv-focus[^>]*data-tv-theme-menu[^>]*>\s*<img[^>]*class="tvMark"[^>]*src="\/assets\/rabbit-hole-mark\.png"/);
   assert.match(fs.readFileSync(path.join(__dirname, "..", "public", "tvBrowse.js"), "utf8"), /dataset\.tvThemeMenu !== undefined/);
 });
+
+test("the weather chip shows only a real reading: day or night icon, rounded temperature, label and today's range", () => {
+  const reading = { enabled: true, available: true, temperature: 71.6, unit: "F", condition: "partly-cloudy", label: "Partly Cloudy", isDay: false, high: 77, low: 58 };
+  assert.deepEqual(tv.weatherChip(reading), { icon: "moon-cloud", temperature: "72°", label: "Partly Cloudy", range: "77° / 58°" });
+  assert.equal(tv.weatherChip({ ...reading, isDay: true, condition: "clear" }).icon, "sun");
+  assert.equal(tv.weatherChip({ ...reading, high: null }).range, "");
+  assert.equal(tv.weatherChip({ ...reading, condition: "hail-of-frogs" }), null);
+  assert.equal(tv.weatherChip({ ...reading, temperature: null }), null);
+  assert.equal(tv.weatherChip({ enabled: true, available: false, error: "HTTP 503" }), null);
+  assert.equal(tv.weatherChip({ enabled: false, available: false }), null);
+});
+
+test("every weather icon the chip can ask for has parts on the page, and /api/weather is served", () => {
+  const page = read("tv.js");
+  for (const condition of ["clear", "partly-cloudy", "cloudy", "fog", "drizzle", "rain", "snow", "thunder"]) {
+    for (const isDay of [true, false]) {
+      const { icon } = tv.weatherChip({ enabled: true, available: true, temperature: 1, condition, label: "x", isDay });
+      assert.match(page, new RegExp(`(^|[\\s{])"?${icon}"?: \\[`), icon);
+    }
+  }
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "src", "server.js"), "utf8"), /url\.pathname === "\/api\/weather" && req\.method === "GET"/);
+});
+
+test("the header shows one room button instead of a row of room pills", () => {
+  const html = read("tv.html");
+  assert.match(html, /<button[^>]*id="tvRoom"[^>]*data-tv-focus/);
+  assert.doesNotMatch(html, /id="tvRooms"/);
+  assert.match(read("tv.js"), /element\.id === "tvRoom"\) return window\.tvBrowse\?\.openRooms\(element\)/);
+});
+
+test("the header Search button opens Browse on Search with the search box focused, from either view", () => {
+  assert.match(read("tv.html"), /<button[^>]*data-tv-focus[^>]*data-tv-search-open[^>]*aria-label="Search"/);
+  assert.match(read("tv.js"), /if \(element\.dataset\.tvSearchOpen !== undefined\) \{ setView\("browse"\); return window\.tvBrowse\?\.openSearch\(\); \}/);
+  const controller = read("tvBrowse.js");
+  assert.match(controller, /function openSearch\(\) \{\s*browse\.section\[system\(\)\] = "search";[\s\S]*?input\.focus\(\);/);
+});
