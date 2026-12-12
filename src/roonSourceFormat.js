@@ -32,7 +32,7 @@ function libraryMatches(track, rows = []) {
   const title = base(track.title), album = base(track.album), artists = new Set(artistNames(track.artist));
   if (!title || !artists.size || !track.lengthSeconds) return [];
   const matches = rows.filter(row => base(row.title) === title
-    && artistNames(row.artist).some(name => artists.has(name))
+    && [...artistNames(row.artist), ...artistNames(row.albumArtist)].some(name => artists.has(name))
     && Math.abs(Number(row.duration) - track.lengthSeconds) <= DURATION_SLACK_SECONDS
     && Number(row.samplerate) > 0);
   const sameAlbum = album ? matches.filter(row => base(row.album) === album) : [];
@@ -109,7 +109,7 @@ function lyrionLibraryRows(client) {
     const albums = ((await client.rpc("", ["albums", 0, 20, `search:${unbracketed(track.album) || track.album}`, "tags:al"])).albums_loop || [])
       .filter(album => base(album.album) === base(track.album) && artistNames(album.artist).some(name => artists.has(name)))
       .slice(0, 5);
-    const lists = await Promise.all(albums.map(async album => (await client.rpc("", ["titles", 0, 200, `album_id:${album.id}`, LIBRARY_TAGS])).titles_loop || []));
+    const lists = await Promise.all(albums.map(async album => ((await client.rpc("", ["titles", 0, 200, `album_id:${album.id}`, LIBRARY_TAGS])).titles_loop || []).map(row => ({ ...row, albumArtist: album.artist }))));
     return rows.concat(...lists);
   };
 }

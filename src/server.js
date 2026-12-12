@@ -1990,7 +1990,7 @@ async function handleApi(req, res, url) {
     if (!track) return sendJson(res, 200, { peaks: null, reason: "Nothing is playing in this zone." });
     const rows = await lyrionLibraryRows(lyrionApi.client)(track).catch(() => []);
     const trackId = libraryTrackId(track, rows);
-    if (!trackId) return sendJson(res, 200, { peaks: null, reason: "This track is not a file in the Lyrion library." });
+    if (!trackId) return sendJson(res, 200, { peaks: null, reason: "No waveform: this track's file is not in your music library." });
     return sendJson(res, 200, await waveformPeaks.forLmsTrack(trackId));
   }
   if (req.method === "GET" && pathname === "/api/roon/source-format") {
