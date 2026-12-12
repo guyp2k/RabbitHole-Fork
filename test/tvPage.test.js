@@ -354,3 +354,20 @@ test("the idle screen waits the time chosen in Settings, never starts when set t
   assert.match(page, /editing: document\.activeElement\?\.tagName === "INPUT" \}, idleAfter\(\)\)\);/);
   assert.match(page, /setIdleAfter: \(ms\) => \{ store\.set\("idleAfter", String\(ms\)\); lastInput = Date\.now\(\); \}/);
 });
+
+test("a zone or player with fixed volume says Fixed Volume and hides the volume buttons, and an unknown volume is never called fixed", () => {
+  const roonZone = (outputs) => ({ zone_id: "z", display_name: "Den", state: "playing", outputs, now_playing: { length: 200, seek_position: 1, three_line: { line1: "A", line2: "B", line3: "C" } } });
+  const fixed = tv.roonCard(roonZone([{ output_id: "o1", display_name: "Marantz" }]));
+  assert.equal(fixed.volumeFixed, true);
+  assert.equal(tv.view(fixed).volumeText, "Fixed Volume");
+  assert.equal(tv.view(fixed).volumeFixed, true);
+  const variable = tv.roonCard(roonZone([{ output_id: "o2", volume: { type: "db", min: -60, max: 0, value: -35, step: 1 } }]));
+  assert.equal(variable.volumeFixed, false);
+  assert.equal(tv.view(variable).volumeText, "-35 dB");
+  assert.equal(tv.roonCard(roonZone([])).volumeFixed, false);
+  const lyrion = (extra) => tv.lyrionCard({ playerId: "p1", playerName: "Den", connected: true, state: "playing", nowPlaying: { id: "1", title: "A" }, ...extra });
+  assert.equal(lyrion({ volume: null, volumeFixed: true }).volumeFixed, true);
+  assert.equal(lyrion({ volume: null }).volumeFixed, false);
+  assert.match(read("tv.js"), /document\.querySelectorAll\("\[data-tv-volume\]"\)\.forEach\(\(button\) => \{ button\.hidden = !!view\.volumeFixed; \}\);/);
+  assert.match(read("tv.js"), /\$\("tvVolume"\)\.hidden = !card\?\.volume && !view\.volumeFixed;/);
+});

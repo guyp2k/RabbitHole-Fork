@@ -188,8 +188,9 @@
     }
     $("tvTotal").textContent = view.total;
     seek.dispatchEvent(new Event("input"));
-    $("tvVolume").hidden = !card?.volume;
+    $("tvVolume").hidden = !card?.volume && !view.volumeFixed;
     $("tvVolumeText").textContent = view.volumeText || (card?.volume?.muted ? "Muted" : "Volume");
+    document.querySelectorAll("[data-tv-volume]").forEach((button) => { button.hidden = !!view.volumeFixed; });
     if (!state.userMoved || (state.focused && (!state.focused.isConnected || !focusable(state.focused)))) focus(defaultFocus());
   }
 

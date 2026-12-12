@@ -84,6 +84,7 @@
       stars,
       upNext: now ? roonUpNext(zone, summary) : "",
       volume: roonVolume(zone),
+      volumeFixed: (zone.outputs || []).length > 0 && !roonVolume(zone),
       waveform: now && !live ? `/api/roon/waveform?zone_id=${encodeURIComponent(zone.zone_id)}` : "",
       trackKey: now ? [zone.zone_id, summary.title, summary.artist, summary.album, length].join("|") : ""
     };
@@ -121,6 +122,7 @@
       canSeek: !!status.canSeek && duration > 0,
       stars: 0,
       upNext: now ? lyrionUpNext(status) : "",
+      volumeFixed: status.volumeFixed === true && !volume,
       volume: volume ? { value: volume.value ?? null, min: volume.min ?? 0, max: volume.max ?? 100, step: volume.step ?? 1, type: volume.type || "", muted: !!volume.is_muted } : null,
       waveform: local ? `/api/lyrion/waveform?trackId=${encodeURIComponent(now.id)}` : "",
       trackKey: now ? [status.playerId, now.id, now.url, now.title].join("|") : "",
@@ -160,7 +162,8 @@
       seekValue: card.duration ? Math.floor(position) : 0,
       elapsed: card.title ? clock(position) : "",
       total: card.live ? "Live" : card.duration ? clock(card.duration) : "",
-      volumeText: card.volume && card.volume.value !== null ? `${card.volume.value}${card.volume.type === "db" ? " dB" : ""}${card.volume.muted ? " · Muted" : ""}` : ""
+      volumeFixed: !!card.volumeFixed,
+      volumeText: card.volumeFixed ? "Fixed Volume" : card.volume && card.volume.value !== null ? `${card.volume.value}${card.volume.type === "db" ? " dB" : ""}${card.volume.muted ? " · Muted" : ""}` : ""
     };
   }
 
