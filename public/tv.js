@@ -108,6 +108,24 @@
     state.seekHold = { key: state.card?.trackKey || "", until: ms ? Date.now() + ms : 0 };
   }
 
+  function backdrop(url) {
+    const layers = [...document.querySelectorAll(".tvBackdropLayer")];
+    const shown = layers.find((layer) => layer.classList.contains("tvShown"));
+    const next = layers.find((layer) => layer !== shown) || layers[0];
+    if (url) next.style.backgroundImage = `url("${url.replace(/"/g, "%22")}")`;
+    shown?.classList.remove("tvShown");
+    if (url) next.classList.add("tvShown");
+  }
+
+  function swapAnimation() {
+    const main = document.querySelector(".tvMain");
+    main.classList.remove("tvSwap");
+    void main.offsetWidth;
+    main.classList.add("tvSwap");
+    clearTimeout(swapAnimation.timer);
+    swapAnimation.timer = setTimeout(() => main.classList.remove("tvSwap"), 1600);
+  }
+
   function render() {
     const card = state.card;
     const view = model.view(card, Date.now(), state.receivedAt);
@@ -119,8 +137,8 @@
     $("tvArtist").textContent = view.artist || "";
     $("tvAlbum").textContent = view.album || "";
     const art = $("tvArt");
-    if (view.art) { if (art.getAttribute("src") !== view.art) { art.src = view.art; $("tvBackdrop").style.backgroundImage = `url("${view.art.replace(/"/g, "%22")}")`; } }
-    else { art.removeAttribute("src"); $("tvBackdrop").style.backgroundImage = ""; }
+    if (view.art) { if (art.getAttribute("src") !== view.art) { art.src = view.art; backdrop(view.art); } }
+    else if (art.hasAttribute("src")) { art.removeAttribute("src"); backdrop(""); }
     art.hidden = !view.art;
     $("tvArtEmpty").hidden = !!view.art;
     $("tvArtEmpty").textContent = card ? "No Artwork" : (state.system === "roon" ? "Waiting for Roon" : "Waiting for Lyrion");
@@ -171,6 +189,7 @@
     const card = state.card;
     const key = card?.trackKey || "";
     if (key === state.trackKey) return;
+    if (model.trackSwap(state.trackKey, key)) swapAnimation();
     state.trackKey = key;
     state.format = "";
     const nextWave = card?.waveform || "";
@@ -344,6 +363,7 @@
   }
 
   function goBack() {
+    if (wake()) return true;
     if (window.tvBrowse?.back()) return true;
     if (state.view === "browse") { setView("now"); return true; }
     return false;
@@ -360,9 +380,26 @@
     if (element.dataset.tvVolume) return volume(Number(element.dataset.tvVolume));
   }
 
+  let lastInput = Date.now();
+  function ambient(on) {
+    if (document.body.classList.contains("tvAmbientOn") === on) return;
+    document.body.classList.toggle("tvAmbientOn", on);
+  }
+  function wake() {
+    lastInput = Date.now();
+    if (!document.body.classList.contains("tvAmbientOn")) return false;
+    ambient(false);
+    return true;
+  }
+  setInterval(() => {
+    ambient(model.ambientDue({ lastInput, now: Date.now(), view: state.view, menuOpen: !$("tvMenu").hidden, editing: document.activeElement?.tagName === "INPUT" }));
+  }, 5000);
+
   document.addEventListener("keydown", (event) => {
+    const woke = wake();
     const action = model.keyAction(event);
     if (action) { event.preventDefault(); return void control(action); }
+    if (woke) { event.preventDefault(); return; }
     const direction = model.keyDirection(event);
     if (direction) {
       event.preventDefault();
@@ -383,6 +420,7 @@
   });
 
   document.addEventListener("click", (event) => {
+    if (wake()) return;
     const element = event.target.closest("[data-tv-focus]");
     if (!element || element.id === "tvSeek") return;
     state.userMoved = true;
@@ -399,6 +437,7 @@
 
   function tick() {
     $("tvClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("tvAmbientClock").textContent = $("tvClock").textContent;
     if (state.card?.state === "playing") render();
   }
 
@@ -422,7 +461,7 @@
   function renderWeather(chip) {
     const box = $("tvWeather");
     box.hidden = !chip;
-    if (!chip) return;
+    if (!chip) { $("tvAmbientWeather").replaceChildren(); return; }
     const icon = $("tvWx");
     if (icon.dataset.icon !== chip.icon) {
       icon.dataset.icon = chip.icon;
@@ -431,6 +470,11 @@
     $("tvWeatherTemp").textContent = chip.temperature;
     $("tvWeatherLabel").textContent = chip.label;
     $("tvWeatherRange").textContent = chip.range ? `· ${chip.range}` : "";
+    $("tvAmbientWeather").replaceChildren(...[...box.children].map((node) => {
+      const copy = node.cloneNode(true);
+      [copy, ...copy.querySelectorAll("[id]")].forEach((part) => part.removeAttribute("id"));
+      return copy;
+    }));
     box.title = chip.label;
   }
 

@@ -13,11 +13,31 @@ body.tvPage {
   background: #08070f;
   font-size: clamp(12px, 1.15vw, 22px);
 }
-.tvBackdrop {
-  position: fixed; inset: -10%; z-index: 0; background-size: cover; background-position: center;
-  filter: blur(80px) saturate(1.3) brightness(0.35); transform: scale(1.1); transition: background-image 0.6s;
+.tvBackdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #08070f; }
+.tvBackdropLayer {
+  position: absolute; inset: -12%; background-size: cover; background-position: center; opacity: 0;
+  filter: blur(22px) saturate(1.3) brightness(0.8); transition: opacity 1.6s ease;
+  animation: tvDrift 70s ease-in-out infinite alternate; will-change: transform, opacity;
 }
-.tvBackdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 70% at 20% 35%, rgba(197, 112, 255, 0.18), transparent 70%), rgba(8, 7, 15, 0.55); }
+.tvBackdropLayer.tvShown { opacity: 1; }
+.tvBackdropLayer:nth-child(2) { animation-delay: -35s; }
+.tvBackdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 7, 15, 0.2), rgba(8, 7, 15, 0.5) 45%, rgba(8, 7, 15, 0.58)), radial-gradient(120% 90% at 50% 120%, rgba(8, 7, 15, 0.6), transparent 60%); }
+@keyframes tvDrift { from { transform: scale(1.05) translate(-2%, -1%); } to { transform: scale(1.18) translate(2%, 1.5%); } }
+
+.tvSwap .tvArtFrame { animation: tvArtIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tvSwap .tvInfo > * { animation: tvRise 0.7s ease both; }
+.tvSwap .tvInfo > :nth-child(2) { animation-delay: 0.12s; } .tvSwap .tvInfo > :nth-child(3) { animation-delay: 0.22s; } .tvSwap .tvInfo > :nth-child(4) { animation-delay: 0.32s; } .tvSwap .tvInfo > :nth-child(n+5) { animation-delay: 0.42s; }
+@keyframes tvArtIn { from { opacity: 0; transform: translateX(6vw) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes tvRise { from { opacity: 0; transform: translateY(2.2vh); } to { opacity: 1; transform: none; } }
+
+.tvAmbient { position: fixed; top: 5vh; right: 4vw; z-index: 3; text-align: right; opacity: 0; pointer-events: none; transition: opacity 1.2s ease; }
+.tvAmbientClock { display: block; font-size: 4.2vw; font-weight: 300; color: var(--text); font-variant-numeric: tabular-nums; }
+.tvAmbientWeather { display: flex; justify-content: flex-end; align-items: center; gap: 0.5em; margin-top: 1vh; font-size: 1.5vw; white-space: nowrap; }
+.tvTop, .tvBottom, .tvChips, .tvChain, .tvSignal, .tvUpNext, .tvStars { transition: opacity 1.2s ease; }
+body.tvAmbientOn .tvAmbient { opacity: 1; }
+body.tvAmbientOn .tvTop, body.tvAmbientOn .tvBottom, body.tvAmbientOn .tvChips, body.tvAmbientOn .tvChain, body.tvAmbientOn .tvSignal, body.tvAmbientOn .tvUpNext, body.tvAmbientOn .tvStars { opacity: 0; }
+body.tvAmbientOn .tvMain { animation: tvWander 90s ease-in-out infinite alternate; }
+@keyframes tvWander { from { transform: translate(0, 0); } to { transform: translate(1.6vw, -1.4vh); } }
 .tv {
   position: relative; z-index: 1; height: 100vh; padding: 4.4vh 3.75vw 3.2vh;
   display: grid; grid-template-rows: auto 1fr; gap: 3.4vh;
@@ -160,4 +180,4 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tvTile.tvFocus { border-color: transparent !important; box-shadow: none; }
 .tvMenuAction.tvFocus { background: rgba(216, 177, 255, 0.28); }
 
-@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdrop, .tvTileArt { transition: none; } .tvWx i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdropLayer, .tvTileArt { transition: none; } .tvWx i, .tvBackdropLayer, .tvSwap .tvArtFrame, .tvSwap .tvInfo > *, body.tvAmbientOn .tvMain { animation: none; } }

@@ -249,5 +249,15 @@
     return { icon: icons[weather.isDay ? 0 : 1], temperature: `${Math.round(temperature)}°`, label: String(weather.label || ""), range };
   }
 
-  return { weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  const AMBIENT_AFTER_MS = 180000;
+
+  function ambientDue({ lastInput = 0, now = 0, view = "", menuOpen = false, editing = false } = {}, after = AMBIENT_AFTER_MS) {
+    return view === "now" && !menuOpen && !editing && now - lastInput >= after;
+  }
+
+  function trackSwap(previousKey, nextKey) {
+    return Boolean(previousKey && nextKey && previousKey !== nextKey);
+  }
+
+  return { ambientDue, trackSwap, AMBIENT_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });
