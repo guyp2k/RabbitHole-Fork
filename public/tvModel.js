@@ -163,7 +163,7 @@
       elapsed: card.title ? clock(position) : "",
       total: card.live ? "Live" : card.duration ? clock(card.duration) : "",
       volumeFixed: !!card.volumeFixed,
-      volumeText: card.volumeFixed ? "Fixed Volume" : card.volume && card.volume.value !== null ? `${card.volume.value}${card.volume.type === "db" ? " dB" : ""}${card.volume.muted ? " · Muted" : ""}` : ""
+      volumeText: card.volumeFixed ? "" : card.volume && card.volume.value !== null ? `${card.volume.value}${card.volume.type === "db" ? " dB" : ""}${card.volume.muted ? " · Muted" : ""}` : ""
     };
   }
 

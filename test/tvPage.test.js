@@ -355,11 +355,13 @@ test("the idle screen waits the time chosen in Settings, never starts when set t
   assert.match(page, /setIdleAfter: \(ms\) => \{ store\.set\("idleAfter", String\(ms\)\); lastInput = Date\.now\(\); \}/);
 });
 
-test("a zone or player with fixed volume says Fixed Volume and hides the volume buttons, and an unknown volume is never called fixed", () => {
+test("a zone or player with fixed volume shows a locked level icon instead of the volume buttons, and an unknown volume is never called fixed", () => {
   const roonZone = (outputs) => ({ zone_id: "z", display_name: "Den", state: "playing", outputs, now_playing: { length: 200, seek_position: 1, three_line: { line1: "A", line2: "B", line3: "C" } } });
   const fixed = tv.roonCard(roonZone([{ output_id: "o1", display_name: "Marantz" }]));
   assert.equal(fixed.volumeFixed, true);
-  assert.equal(tv.view(fixed).volumeText, "Fixed Volume");
+  assert.equal(tv.view(fixed).volumeText, "");
+  assert.match(read("tv.html"), /<span id="tvVolumeFixed" class="tvVolumeFixed" role="img" aria-label="Fixed Volume" title="Fixed Volume" hidden>/);
+  assert.match(read("tv.js"), /\$\("tvVolumeText"\)\.hidden = !!view\.volumeFixed;\s*\$\("tvVolumeFixed"\)\.hidden = !view\.volumeFixed;/);
   assert.equal(tv.view(fixed).volumeFixed, true);
   const variable = tv.roonCard(roonZone([{ output_id: "o2", volume: { type: "db", min: -60, max: 0, value: -35, step: 1 } }]));
   assert.equal(variable.volumeFixed, false);
