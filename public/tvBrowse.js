@@ -114,6 +114,10 @@
       }
       if (["recent", "top", "picks"].includes(name)) return { sections: model.roonAlbumSections(await app.getJson(`/api/roon-library/view/${name}`)) };
       if (name === "playlists") return { sections: [{ title: "", tiles: model.playlistTiles(await app.getJson("/api/roon/playlists")) }] };
+      if (name === "tidal") {
+        const [mixes, playlists] = await Promise.all(["/api/tidal/mixes", "/api/tidal/playlists"].map((path) => app.getJson(path).catch((error) => ({ error: error.message }))));
+        return model.tidalSections(mixes, playlists);
+      }
       if (name === "radio") {
         if (!target.zoneId) return { sections: [], message: "Pick a Roon zone first." };
         return { sections: [{ title: "", tiles: model.radioTiles(await app.getJson(`/api/roon/radio?zoneId=${encodeURIComponent(target.zoneId)}`)) }] };
@@ -266,8 +270,9 @@
     closeMenu();
     status(`${action.label}: ${tile.title}…`);
     try {
-      if (call.kind === "roon-playlist") {
-        const loaded = await app.postJson("/api/roon/playlist-tracks", { itemKey: call.itemKey, title: call.title });
+      const source = model.playlistTracks(call);
+      if (source) {
+        const loaded = await app.postJson(source.path, source.body);
         if (!loaded.tracks?.length) throw new Error(`${call.title} has no playable tracks.`);
         const request = model.playlistQueue(loaded.tracks, call.mode, target.zoneId);
         await app.postJson(request.path, request.body);
