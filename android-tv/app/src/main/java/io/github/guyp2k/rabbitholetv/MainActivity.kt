@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
 import android.webkit.WebResourceError
@@ -25,6 +26,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSetup(message: String?) {
+        keepScreenOn(false)
         web?.destroy()
         web = null
         setContentView(R.layout.setup)
@@ -55,6 +57,7 @@ class MainActivity : Activity() {
         view.settings.domStorageEnabled = true
         view.settings.mediaPlaybackRequiresUserGesture = false
         view.setBackgroundColor(getColor(R.color.background))
+        view.addJavascriptInterface(KeepAwake { playing -> runOnUiThread { keepScreenOn(playing) } }, "RabbitHoleTv")
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 !request.url.toString().startsWith(server)
@@ -90,6 +93,10 @@ class MainActivity : Activity() {
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    private fun keepScreenOn(on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     override fun onPause() {

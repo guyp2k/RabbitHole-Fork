@@ -31,8 +31,36 @@ jobs:
           gradle-version: "8.11.1"
       - name: Unit tests
         run: gradle --no-daemon testDebugUnitTest
+      - name: Use the shared debug signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.RH_TV_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::secret RH_TV_DEBUG_KEYSTORE_B64 is not set"; exit 1
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/rh-tv-debug.keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
+          echo "RH_TV_DEBUG_KEYSTORE=$keystore" >> "$GITHUB_ENV"
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Debug APK is signed with the shared key
+        env:
+          EXPECTED: ${{ vars.RH_TV_DEBUG_CERT_SHA256 }}
+        run: |
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$apksigner" ]; then
+            echo "::error::apksigner not found under $ANDROID_HOME/build-tools"; exit 1
+          fi
+          norm() { tr -d ': ' | tr 'A-F' 'a-f'; }
+          certs="$("$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk 2>&1)"
+          actual="$(printf '%s\n' "$certs" | sed -n -E 's/.*certificate SHA-256 digest: *([0-9A-Fa-f:]+).*/\1/p' | head -1 | norm)"
+          expected="$(printf '%s' "$EXPECTED" | norm)"
+          if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+            printf '%s\n' "$certs"
+            echo "::error::debug APK signer is '$actual', expected '$expected'"; exit 1
+          fi
+          echo "OK: debug APK signed with the shared key ($actual)"
       - name: Name the APK by version and commit
         run: |
           version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
