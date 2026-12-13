@@ -11,6 +11,8 @@ All screenshots here use made-up artists, albums and rooms.
 - Album art, title, artist and album. The album art also fills the background, blurred, and the next track slides in when the song changes.
 - The source format. On Roon it comes from Roon's own signal path while the zone plays: format, sample rate and bit depth, channels, bitrate and where the file comes from, the chain (Roon → zone → device → output), and Roon's grade (Lossless, Enhanced, High Quality, Low Quality) with any processing steps and clipping. On Lyrion it comes from Lyrion's own track data: format, sample rate and bit depth, bitrate and source.
 - For HQPlayer zones, the signal path (Roon → zone → HQPlayer → output rate) with the filter, shaper, speed, GPU and clip count.
+
+![Now Playing on a Roon zone: format chips, the chain Roon, Study, AV Receiver, HDMI and a green Lossless grade](screenshots/tv-now-playing-roon.jpg)
 - **Up Next** shows the next track, how many are queued and the time left. Press **OK** on it to open the queue.
 - A waveform seek bar when the track is a file the server can read, otherwise a plain bar with the reason underneath.
 - Previous, Play/Pause, Stop and Next, and volume - and + for zones that have a volume control. A zone with fixed volume (for example a DAC into a preamp) shows a speaker, a solid bar and a lock instead.
@@ -44,6 +46,18 @@ The button next to Settings picks the Roon zone or Lyrion player. Each TV rememb
 
 Lyrion has Search (every Lyrion source), Home, Sources and Queue.
 
+### Search
+
+![Search with the on-screen keyboard: "mira" typed, two albums found](screenshots/tv-search.jpg)
+
+Press **Down** from the search box to reach the keyboard: A to Z, 0 to 9, Space, Delete and Clear. Each **OK** types a key, and the results update once you stop typing. You can also search by voice (see [Voice](#voice)).
+
+### Library
+
+![The Library menu on Albums: All Libraries and each Roon storage library with its album count](screenshots/tv-library.jpg)
+
+**Library** on the Albums toolbar narrows Albums to one of your Roon storage libraries (for example Lossless, Hi-Res, SACD or DTS). Each TV remembers its choice.
+
 Press **OK** on an album or playlist for **Play Now**, **Play Next** or **Add to Queue**. Albums also offer **Start Radio**.
 
 ![Roon playlists](screenshots/tv-browse-playlists.jpg)
@@ -69,7 +83,47 @@ The same screen drives Lyrion players: Now Playing, the queue, Browse (Search, H
 
 ## Voice
 
-With a remote whose mic goes to Home Assistant Assist (set up in Home Assistant), say "search ..." to open Search with those words, or "play ..." to play the best matching album from your Roon library on the zone the TV shows. Home Assistant sends the words to `POST /api/tv/voice` with `{"query": "...", "tv": "<TV IPv4 address>", "action": "search" or "play"}`.
+Any remote or speaker whose mic goes to Home Assistant Assist can drive the TV:
+
+- **Search** opens Browse → Search on that TV with your words.
+- **Play** finds the best matching album in your Roon library (exact title first, then a title containing the words, then the artist), plays it on the zone the TV shows, and shows the search behind it. If you own two copies with the same title and artist (a CD and an SACD, say), the first match plays.
+
+Home Assistant sends the words to Rabbit Hole:
+
+```
+POST /api/tv/voice
+{"query": "wish you were here", "tv": "192.0.2.10", "action": "play"}
+```
+
+`tv` is the IPv4 address of the TV whose Rabbit Hole page should answer. `action` is `play` or `search` (anything else is a search). The reply is `200` with how many pages got it, `404` when no Rabbit Hole page is open on that TV, or `400` for empty words or a bad address.
+
+An example for Home Assistant, with a phrase for each action (a plain "play ..." is left to Home Assistant's own media commands):
+
+```yaml
+rest_command:
+  rabbit_hole_voice:
+    url: "http://rabbit-hole.local:3777/api/tv/voice"
+    method: POST
+    content_type: "application/json"
+    payload: '{"query": {{ query | tojson }}, "tv": "{{ tv }}", "action": "{{ action }}"}'
+
+automation:
+  - alias: Rabbit Hole voice
+    triggers:
+      - trigger: conversation
+        command:
+          - "search [for] {query}"
+          - "play [the] album {query}"
+    actions:
+      - action: rest_command.rabbit_hole_voice
+        data:
+          query: "{{ trigger.slots.query }}"
+          tv: "192.0.2.10"
+          action: "{{ 'play' if (trigger.sentence | lower).startswith('play') else 'search' }}"
+      - set_conversation_response: "OK"
+```
+
+Speech to text can drop the first word if you start talking the instant you press the mic, so pause for a second before "search" or "play".
 
 ## Remote
 

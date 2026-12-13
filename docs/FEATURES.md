@@ -203,9 +203,11 @@ Each theme is a JSON file in `src/themes/`;
 
 ## On a TV
 
-`/tv` puts Rabbit Hole on a television, driven by the remote: Now Playing with the HQPlayer signal path and a
-waveform seek bar, a queue panel, Browse for your library, playlists and TIDAL mixes, themes, an idle screen with
-the clock and weather, and an Android TV app that keeps the screen on while music plays. See the
+`/tv` puts Rabbit Hole on a television, driven by the remote: Now Playing with Roon's own signal path (format,
+channels, bitrate, source, device, output and Roon's quality grade), the HQPlayer signal path and a waveform seek
+bar, a queue panel, Browse for your library (filtered by Roon storage library), playlists and TIDAL mixes, Search
+with an on-screen D-pad keyboard, voice search and voice play through Home Assistant Assist, themes, an idle screen
+with the clock and weather, and an Android TV app that keeps the screen on while music plays. See the
 [TV guide](tv.md).
 
 ![Rabbit Hole on a TV](screenshots/tv-now-playing.jpg)

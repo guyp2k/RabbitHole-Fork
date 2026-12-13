@@ -355,7 +355,17 @@ Recoloured artwork lives in `public/themes/<id>/`; after adding a theme or chang
 D-pad and the remote's media keys. `android-tv/` holds a small Android TV app that opens it full screen and keeps
 the screen on while music plays; see its README. The [TV guide](docs/tv.md) has screenshots and every feature.
 
+- **Now Playing** shows the file and how it reaches the speakers: on Roon, Roon's own signal path (format,
+  channels, bitrate, source, device, output and Roon's Lossless / Enhanced / High / Low grade); on Lyrion,
+  Lyrion's format, bitrate and source; on HQPlayer zones, HQPlayer's filter, shaper and output rate.
+- **Search** has an on-screen keyboard you drive with the D-pad, so no phone or TV keyboard is needed.
+- **Voice**: with a mic that goes to Home Assistant Assist, say "search ..." or "play album ..." and the TV
+  searches or plays it ([how to set it up](docs/tv.md#voice)).
+- **Albums** can be narrowed to one Roon storage library (Lossless, Hi-Res, SACD, DTS ...).
+
 ![Rabbit Hole on a TV](docs/screenshots/tv-now-playing.jpg)
+
+![Search on a TV with the on-screen keyboard](docs/screenshots/tv-search.jpg)
 
 The weather comes from [Open-Meteo](https://open-meteo.com/) (no key needed) and shows only when the server
 knows where it is. Set these in `.env`:
