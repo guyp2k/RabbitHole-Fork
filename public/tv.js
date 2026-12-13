@@ -452,7 +452,16 @@
     ambient(false);
     return true;
   }
+  function returnAfter() {
+    const saved = Number(store.get("returnAfter", String(model.RETURN_AFTER_MS)));
+    return Number.isFinite(saved) && saved >= 0 ? saved : model.RETURN_AFTER_MS;
+  }
   setInterval(() => {
+    if (model.returnDue({ lastInput, now: Date.now(), view: state.view, menuOpen: !$("tvMenu").hidden }, returnAfter())) {
+      window.tvBrowse?.leave();
+      if (state.view === "now") focus(defaultFocus());
+      else setView("now");
+    }
     ambient(model.ambientDue({ lastInput, now: Date.now(), view: state.view, menuOpen: !$("tvMenu").hidden, editing: document.activeElement?.tagName === "INPUT" }, idleAfter()));
   }, 5000);
 
@@ -519,7 +528,7 @@
       else if (build) pageBuild = build;
     } catch {}
   });
-  events.addEventListener("voice", (event) => { try { const voice = JSON.parse(event.data); if (voice.action === "play") voicePlay(voice.query); else voiceSearch(voice.query); } catch {} });
+  events.addEventListener("voice", (event) => { wake(); try { const voice = JSON.parse(event.data); if (voice.action === "play") voicePlay(voice.query); else voiceSearch(voice.query); } catch {} });
   events.onmessage = (event) => { try { applyRoon(JSON.parse(event.data)); } catch { say("Rabbit Hole sent an unreadable update."); } };
   events.onerror = () => { if (Date.now() - state.lastEventAt > 8000) getJson("/api/status/live").then(applyRoon).catch(() => {}); };
 
@@ -575,6 +584,8 @@
     reloadKeepingFocus,
     idleAfter,
     setIdleAfter: (ms) => { store.set("idleAfter", String(ms)); lastInput = Date.now(); },
+    returnAfter,
+    setReturnAfter: (ms) => { store.set("returnAfter", String(ms)); lastInput = Date.now(); },
     queue: () => {
       if (state.system === "lyrion") return { system: "lyrion", status: state.lyrionStatus, total: Number(state.lyrionStatus?.queueCount) || 0 };
       const zone = state.zones.find((item) => item.zone_id === state.card?.id);

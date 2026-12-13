@@ -284,6 +284,28 @@ test("ambient mode starts only on Now Playing after three idle minutes, never ov
   assert.equal(tv.ambientDue({ ...base, editing: true }), false);
 });
 
+test("after two and a half minutes with no remote press, Browse or an open menu goes back to Now Playing, and Off never does", () => {
+  const base = { lastInput: 0, now: tv.RETURN_AFTER_MS, view: "browse", menuOpen: false };
+  assert.equal(tv.RETURN_AFTER_MS, 150000);
+  assert.equal(tv.returnDue(base), true);
+  assert.equal(tv.returnDue({ ...base, now: tv.RETURN_AFTER_MS - 1 }), false);
+  assert.equal(tv.returnDue({ ...base, view: "now" }), false);
+  assert.equal(tv.returnDue({ ...base, view: "now", menuOpen: true }), true);
+  assert.equal(tv.returnDue(base, 0), false);
+  assert.equal(tv.returnDue({ ...base, now: 60000 }, 60000), true);
+});
+
+test("the TV page checks the return timer before the idle screen, leaves Browse cleanly, and counts a voice command as a remote press", () => {
+  const page = read("tv.js");
+  assert.match(page, /if \(model\.returnDue\(\{ lastInput, now: Date\.now\(\), view: state\.view, menuOpen: !\$\("tvMenu"\)\.hidden \}, returnAfter\(\)\)\) \{\s*window\.tvBrowse\?\.leave\(\);\s*if \(state\.view === "now"\) focus\(defaultFocus\(\)\);\s*else setView\("now"\);\s*\}\s*ambient\(model\.ambientDue\(/);
+  assert.match(page, /const saved = Number\(store\.get\("returnAfter", String\(model\.RETURN_AFTER_MS\)\)\);/);
+  assert.match(page, /events\.addEventListener\("voice", \(event\) => \{ wake\(\); try \{/);
+  const controller = read("tvBrowse.js");
+  assert.match(controller, /function leave\(\) \{[\s\S]*?\$\("tvMenu"\)\.hidden = true;[\s\S]*?clearTimeout\(typing\);\s*browse\.stack = \[\];\s*browse\.query = "";\s*\$\("tvSearch"\)\.value = "";\s*browse\.loadedFor = "";/);
+  assert.match(controller, /if \(call\.kind === "return"\) \{\s*closeMenu\(\);\s*app\.setReturnAfter\(call\.ms\);/);
+  assert.match(controller, /openMenu\(model\.settingsMenu\(app\.idleAfter\(\), app\.returnAfter\(\)\), element\)/);
+});
+
 test("the track-change animation runs only when one track follows another, not on first load or an empty zone", () => {
   assert.equal(tv.trackSwap("a", "b"), true);
   assert.equal(tv.trackSwap("a", "a"), false);
@@ -328,7 +350,7 @@ test("a visible gear button next to Search opens Settings, and the logo still op
   const html = read("tv.html");
   assert.match(html, /data-tv-search-open aria-label="Search">[\s\S]*?<\/button>\s*<button type="button" class="tvIconButton" data-tv-focus data-tv-settings-menu aria-label="Settings">/);
   assert.match(html, /class="tvBrand" data-tv-focus data-tv-theme-menu/);
-  assert.match(read("tvBrowse.js"), /if \(element\.dataset\.tvSettingsMenu !== undefined\) \{ openMenu\(model\.settingsMenu\(app\.idleAfter\(\)\), element\); return true; \}/);
+  assert.match(read("tvBrowse.js"), /if \(element\.dataset\.tvSettingsMenu !== undefined\) \{ openMenu\(model\.settingsMenu\(app\.idleAfter\(\), app\.returnAfter\(\)\), element\); return true; \}/);
 });
 
 test("the Settings button draws a toothed gear outline, not a ring of rays that reads as a star", () => {

@@ -332,6 +332,12 @@
       app.setIdleAfter(call.ms);
       return app.say(`Idle Screen: ${model.idleLabel(call.ms)}`);
     }
+    if (call.kind === "settings-return") return openMenu(model.returnMenu(app.returnAfter()), browse.menuReturn);
+    if (call.kind === "return") {
+      closeMenu();
+      app.setReturnAfter(call.ms);
+      return app.say(`Back to Now Playing: ${model.idleLabel(call.ms)}`);
+    }
     if (call.kind === "library") {
       closeMenu();
       browse.library = call.name;
@@ -400,7 +406,7 @@
 
   function activate(element) {
     if (element.dataset.tvThemeMenu !== undefined) { void openThemes(element); return true; }
-    if (element.dataset.tvSettingsMenu !== undefined) { openMenu(model.settingsMenu(app.idleAfter()), element); return true; }
+    if (element.dataset.tvSettingsMenu !== undefined) { openMenu(model.settingsMenu(app.idleAfter(), app.returnAfter()), element); return true; }
     if (element.dataset.tvRail) {
       browse.section[system()] = element.dataset.tvRail;
       store.set(`browse.${system()}`, element.dataset.tvRail);
@@ -461,6 +467,15 @@
     if (Number(element.dataset.tvTile) >= browse.tiles.length - 12) void load({ append: true });
   }
 
+  function leave() {
+    if (!$("tvMenu").hidden) { $("tvMenu").hidden = true; browse.menuTile = null; browse.menuReturn = null; }
+    clearTimeout(typing);
+    browse.stack = [];
+    browse.query = "";
+    $("tvSearch").value = "";
+    browse.loadedFor = "";
+  }
+
   function show() {
     if (browse.loadedFor !== contextKey()) void load();
     else { renderRail(); renderTools(); }
@@ -474,6 +489,6 @@
 
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
-  window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
+  window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused, leave };
   if (app.state.view === "browse") { show(); app.render(); }
 })();
