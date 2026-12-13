@@ -776,6 +776,7 @@ const {
 });
 const clients = new Set();
 const tvVoice = require("./tvVoice").createTvVoice({ clients });
+const tvBuild = require("./tvBuild").tvBuildId(publicDir);
 const STATE_UPDATE_DEBOUNCE_MS = 1000;
 const EVENT_STREAM_HEARTBEAT_MS = Math.max(5000, Number(process.env.EVENT_STREAM_HEARTBEAT_MS || 15000));
 let broadcastTimer = null;
@@ -1419,6 +1420,7 @@ async function handleApi(req, res, url) {
     res.statusCompact = url.searchParams.get("compact") === "1";
     const { app, ...playback } = eventPayload(stored);
     tvVoice.watch(res, req, url);
+    if (res.tvPage) res.write(`event: build\ndata: ${JSON.stringify({ build: tvBuild })}\n\n`);
     clients.add(res);
     res.write("data: ");
     for (const chunk of statusChunks(playback, app, stored, res.statusCompact)) res.write(chunk);

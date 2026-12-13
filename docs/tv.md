@@ -136,6 +136,10 @@ Speech to text can drop the first word if you start talking the instant you pres
 | Back | Closes a menu, leaves a folder, returns from Browse to Now Playing, then leaves the app |
 | Menu (Android app) | Changes the server address |
 
+## Updates
+
+When the server restarts with a new version of the TV page, every open TV page reloads itself and puts the cursor back where it was. The server fingerprints `tv.html` and every local file it loads. A server update that leaves those files alone does not reload the TV.
+
 ## Weather
 
 The weather by the clock comes from [Open-Meteo](https://open-meteo.com/) and needs `WEATHER_LATITUDE` and `WEATHER_LONGITUDE` in the server's `.env`. See [TV in the README](../README.md#tv) for all the settings.
