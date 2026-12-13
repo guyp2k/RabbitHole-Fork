@@ -318,6 +318,14 @@ test("a visible gear button next to Search opens Settings, and the logo still op
   assert.match(read("tvBrowse.js"), /if \(element\.dataset\.tvSettingsMenu !== undefined\) \{ openMenu\(model\.settingsMenu\(app\.idleAfter\(\)\), element\); return true; \}/);
 });
 
+test("the Settings button draws a toothed gear outline, not a ring of rays that reads as a star", () => {
+  const button = read("tv.html").match(/data-tv-settings-menu aria-label="Settings">([\s\S]*?)<\/button>/)[1];
+  const outline = button.match(/<svg class="tvGear"[^>]*><path d="(M[^"]+Z)"/)[1];
+  assert.equal(outline.split(/[ML]/).filter(Boolean).length, 32);
+  assert.doesNotMatch(button, /stroke-linecap="round"/);
+  assert.match(button, /<circle cx="12" cy="12" r="3.4"/);
+});
+
 test("the weather condition is dropped whole rather than cut off when the header runs out of room", () => {
   const page = read("tv.js");
   assert.match(page, /function fitWeather\(\) \{\s*const box = \$\("tvWeather"\), label = \$\("tvWeatherLabel"\);\s*box\.classList\.remove\("tvWeatherTight"\);\s*if \(!box\.hidden && label\.scrollWidth > label\.clientWidth\) box\.classList\.add\("tvWeatherTight"\);/);
