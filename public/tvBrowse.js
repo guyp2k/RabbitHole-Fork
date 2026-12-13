@@ -279,8 +279,11 @@
     browse.section[system()] = "search";
     store.set(`browse.${system()}`, "search");
     browse.stack = [];
-    void load();
-    requestAnimationFrame(() => { const input = $("tvSearch"); app.focus(input); input.focus(); });
+    void load().then(() => app.focus(firstKey() || $("tvSearch")));
+  }
+
+  function firstKey() {
+    return $("tvBrowseTools").querySelector("[data-tv-key]");
   }
 
   function openRooms(returnTo) {
@@ -402,8 +405,8 @@
       browse.section[system()] = element.dataset.tvRail;
       store.set(`browse.${system()}`, element.dataset.tvRail);
       browse.stack = [];
-      void load();
-      if (element.dataset.tvRail === "search") requestAnimationFrame(() => app.focus($("tvSearch")));
+      const loaded = load();
+      if (element.dataset.tvRail === "search") void loaded.then(() => app.focus(firstKey() || $("tvSearch")));
       return true;
     }
     if (element.dataset.tvLibrary !== undefined) { void openLibraries(element); return true; }
@@ -433,7 +436,7 @@
       if (action) void perform(action, tile);
       return true;
     }
-    if (element.id === "tvSearch") { element.focus(); return true; }
+    if (element.id === "tvSearch") { app.focus(firstKey() || element); return true; }
     if (element.dataset.tvKey !== undefined) {
       $("tvSearch").value = model.typeKey($("tvSearch").value, element.dataset.tvKey);
       searchSoon();
@@ -469,12 +472,6 @@
     else browse.loadedFor = "";
   }
 
-  $("tvSearchForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    browse.query = $("tvSearch").value.trim();
-    $("tvSearch").blur();
-    void load().then(() => app.focus(defaultFocus() || $("tvSearch")));
-  });
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
   window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };

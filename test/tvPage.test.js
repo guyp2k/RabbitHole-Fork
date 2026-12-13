@@ -254,11 +254,24 @@ test("the header shows one room button instead of a row of room pills", () => {
   assert.match(read("tv.js"), /element\.id === "tvRoom"\) return window\.tvBrowse\?\.openRooms\(element\)/);
 });
 
-test("the header Search button opens Browse on Search with the search box focused, from either view", () => {
+test("the header Search button opens Browse on Search with the cursor on the first D-pad key, from either view", () => {
   assert.match(read("tv.html"), /<button[^>]*data-tv-focus[^>]*data-tv-search-open[^>]*aria-label="Search"/);
   assert.match(read("tv.js"), /if \(element\.dataset\.tvSearchOpen !== undefined\) \{ setView\("browse"\); return window\.tvBrowse\?\.openSearch\(\); \}/);
   const controller = read("tvBrowse.js");
-  assert.match(controller, /function openSearch\(\) \{\s*browse\.section\[system\(\)\] = "search";[\s\S]*?input\.focus\(\);/);
+  assert.match(controller, /function openSearch\(\) \{\s*browse\.section\[system\(\)\] = "search";[\s\S]*?void load\(\)\.then\(\(\) => app\.focus\(firstKey\(\) \|\| \$\("tvSearch"\)\)\);\n  \}/);
+  assert.match(controller, /function firstKey\(\) \{\s*return \$\("tvBrowseTools"\)\.querySelector\("\[data-tv-key\]"\);/);
+});
+
+test("the search box never opens Google TV's keyboard prompt: it is a display, not a text field, and OK on it moves to the D-pad keyboard", () => {
+  const html = read("tv.html");
+  assert.match(html, /<div id="tvSearchForm" class="tvSearchForm" hidden><output id="tvSearch" data-tv-focus tabindex="0" aria-label="Search"><\/output><\/div>/);
+  for (const field of html.match(/<(?:input|textarea|select)\b[^>]*>/g) || []) assert.match(field, /type="range"[^>]*tabindex="-1"/, `${field} can take focus and wake the TV keyboard`);
+  assert.match(read("tv.css"), /\.tvSearchForm output:empty::before \{ content: "Search";/);
+  const controller = read("tvBrowse.js");
+  assert.match(controller, /if \(element\.dataset\.tvRail === "search"\) void loaded\.then\(\(\) => app\.focus\(firstKey\(\) \|\| \$\("tvSearch"\)\)\);/);
+  assert.match(controller, /if \(element\.id === "tvSearch"\) \{ app\.focus\(firstKey\(\) \|\| element\); return true; \}/);
+  assert.doesNotMatch(controller, /\.focus\(\);/);
+  assert.doesNotMatch(read("tv.js"), /event\.target\?\.id === "tvSearch" && \(event\.key === "Enter"/);
 });
 
 test("ambient mode starts only on Now Playing after three idle minutes, never over a menu or while typing", () => {
