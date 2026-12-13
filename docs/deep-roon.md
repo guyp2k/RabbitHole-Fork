@@ -33,7 +33,8 @@ list shows only Local and TIDAL.
 
 Rabbit Hole calls Deep Roon's read tools: `roon_library`, `roon_focus`, `roon_search`,
 `roon_album`, `roon_review`, `roon_versions`, `roon_top`, `roon_history`, `roon_similar`,
-`roon_daily_picks`, `roon_new_for_you`, `roon_track_files`, `roon_status` and `roon_waveform`
+`roon_daily_picks`, `roon_new_for_you`, `roon_track_files`, `roon_status`, `roon_waveform` and
+`roon_signal_path`
 (`READ_TOOLS` in `src/deepRoonClient.js`), plus one playback tool, `roon_play` (`PLAY_TOOLS`).
 Any other tool is refused inside Rabbit Hole before a request is sent, so Deep Roon's queue,
 playlist, tag, volume and settings tools are never used. Playing an album normally goes through
