@@ -66,6 +66,10 @@ The ⚙ button opens **Settings**:
 
 The same screen drives Lyrion players: Now Playing, the queue, Browse (Search, Home, Sources, Queue) and the volume.
 
+## Voice
+
+With a remote whose mic goes to Home Assistant Assist (set up in Home Assistant), say "search ..." to open Search with those words, or "play ..." to play the best matching album from your Roon library on the zone the TV shows. Home Assistant sends the words to `POST /api/tv/voice` with `{"query": "...", "tv": "<TV IPv4 address>", "action": "search" or "play"}`.
+
 ## Remote
 
 | Key | Does |
