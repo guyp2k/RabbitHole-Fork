@@ -272,3 +272,30 @@ test("Roon playlist lookups for covers and for playing run one at a time, and pl
   assert.match(page, /if \(run !== coverRun\) return;\s*try \{ roonCovers\.set\(tile\.title, model\.playlistCover\(await roonPlaylistLookup\(/);
   assert.equal((page.match(/"\/api\/roon\/playlist-tracks"/g) || []).length, 1, "every Roon playlist lookup goes through the one queue");
 });
+
+test("the on-screen keyboard has every letter, every digit, then Space, Delete and Clear", () => {
+  assert.deepEqual(browse.KEYBOARD, [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "space", "delete", "clear"]);
+  assert.deepEqual(["A", "7", "space", "delete", "clear"].map(browse.keyLabel), ["A", "7", "Space", "Delete", "Clear"]);
+});
+
+test("keys type lower case, Space adds one space between words, Delete removes the last character and Clear empties the box", () => {
+  assert.equal(browse.typeKey("", "P"), "p");
+  assert.equal(browse.typeKey("pink", "space"), "pink ");
+  assert.equal(browse.typeKey("pink ", "space"), "pink ");
+  assert.equal(browse.typeKey("", "space"), "");
+  assert.equal(browse.typeKey("pink f", "delete"), "pink ");
+  assert.equal(browse.typeKey("", "delete"), "");
+  assert.equal(browse.typeKey("pink floyd", "clear"), "");
+  assert.equal(browse.typeKey("u", "2"), "u2");
+  assert.equal(browse.typeKey("x".repeat(120), "A"), "x".repeat(120));
+  assert.equal(browse.typeKey("abc", "bogus"), "abc");
+});
+
+test("the Search screen shows the keyboard, each key types into the search box and the search runs once typing pauses", () => {
+  const source = read("tvBrowse.js");
+  assert.match(source, /tools\.classList\.toggle\("tvKeyboard", keyboard\);/);
+  assert.match(source, /model\.KEYBOARD\.map\(\(key\) => el\("button", \{ type: "button", className: key\.length > 1 \? "tvKey tvKeyWide" : "tvKey", textContent: model\.keyLabel\(key\), dataset: \{ tvFocus: "", tvKey: key, tvTool: `key-\$\{key\}` \} \}\)\)/);
+  assert.match(source, /element\.dataset\.tvKey !== undefined\) \{\s*\$\("tvSearch"\)\.value = model\.typeKey\(\$\("tvSearch"\)\.value, element\.dataset\.tvKey\);\s*searchSoon\(\);\s*return true;/);
+  assert.match(source, /function searchSoon\(\) \{\s*clearTimeout\(typing\);\s*typing = setTimeout\(\(\) => \{\s*const query = \$\("tvSearch"\)\.value\.trim\(\);\s*if \(query === browse\.query\) return;\s*browse\.query = query;\s*void load\(\);\s*\}, TYPE_PAUSE_MS\);/);
+  assert.match(read("tv.css"), /\.tvBrowseTools\.tvKeyboard \{[^}]*grid-template-columns: repeat\(13, /);
+});

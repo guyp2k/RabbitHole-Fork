@@ -153,6 +153,9 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvSearchForm { flex: 1; max-width: 40vw; }
 .tvSearchForm input { width: 100%; font: inherit; font-size: 1.15em; color: var(--text); background: var(--chip); border: 2px solid transparent; border-radius: 999px; padding: 0.55em 1.1em; }
 .tvBrowseTools { display: flex; gap: 0.7vw; flex-wrap: wrap; }
+.tvBrowseTools.tvKeyboard { flex-basis: 100%; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 0.8vh 0.5vw; }
+.tvKey { padding: 0.5em 0; border-radius: 0.5em; background: var(--chip); color: rgba(245, 238, 252, 0.85); border: 2px solid transparent; font-size: 1.05em; font-weight: 600; }
+.tvKeyWide { font-size: 0.85em; font-weight: 500; }
 .tvChip { padding: 0.45em 1em; border-radius: 999px; background: var(--chip); color: rgba(245, 238, 252, 0.8); border: 2px solid transparent; }
 .tvChip[aria-pressed="true"] { background: rgba(216, 177, 255, 0.22); color: #fff; }
 .tvBrowseStatus { margin: 0 0 1vh; color: var(--muted); min-height: 1.2em; }
@@ -180,7 +183,7 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvMenuActions { display: flex; flex-direction: column; gap: 0.4vh; }
 .tvMenuAction { text-align: left; font-size: 1.2em; padding: 0.7em 0.9em; border-radius: 0.6em; border: 3px solid transparent; }
 
-.tvFocus, .tvBrand.tvFocus, .tvIconButton.tvFocus, .tvSwitch button.tvFocus, .tvRoom.tvFocus, .tvRailItem.tvFocus, .tvChip.tvFocus, .tvMenuAction.tvFocus, .tvSearchForm input.tvFocus {
+.tvFocus, .tvBrand.tvFocus, .tvIconButton.tvFocus, .tvSwitch button.tvFocus, .tvRoom.tvFocus, .tvRailItem.tvFocus, .tvChip.tvFocus, .tvKey.tvFocus, .tvMenuAction.tvFocus, .tvSearchForm input.tvFocus {
   border-color: #fff !important;
   box-shadow: 0 0 0 0.35vw rgba(216, 177, 255, 0.45), 0 0 2vw rgba(216, 177, 255, 0.6);
 }

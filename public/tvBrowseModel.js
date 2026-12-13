@@ -54,6 +54,22 @@
     return params.toString();
   }
 
+  const KEYBOARD = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", "space", "delete", "clear"];
+  const KEY_LABELS = { space: "Space", delete: "Delete", clear: "Clear" };
+
+  function keyLabel(key) {
+    return KEY_LABELS[key] || key;
+  }
+
+  function typeKey(text, key) {
+    const value = String(text ?? "");
+    if (key === "delete") return value.slice(0, -1);
+    if (key === "clear") return "";
+    if (key === "space") return value && !value.endsWith(" ") ? `${value} `.slice(0, 120) : value;
+    if (/^[A-Z0-9]$/.test(key)) return `${value}${key.toLowerCase()}`.slice(0, 120);
+    return value;
+  }
+
   function libraryLabel(library) {
     return `Library: ${clean(library) || "All"}`;
   }
@@ -317,5 +333,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
+  return { RAILS, ALBUM_FILTERS, albumQuery, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
 });
