@@ -33,7 +33,7 @@ The button next to Settings picks the Roon zone or Lyrion player. Each TV rememb
 
 | Section | What it shows |
 |---------|---------------|
-| Search | Your Roon albums by title or artist, typed with the on-screen keyboard |
+| Search | Your Roon albums by title or artist, typed with the on-screen keyboard or spoken with Voice Search (Android app, on boxes with Google voice input) |
 | Albums | Your Roon library, narrowed to one of your Roon storage libraries (Library chip, remembered on the TV), sorted by Added, Artist, Title, Released, Most Played or Random, filtered by Favorites, Added 30 Days or Unplayed 90 Days |
 | Recently Played, Most Played, Daily Picks | Rabbit Hole's album shelves |
 | Playlists | Your Roon playlists, each with the cover of its first track |
@@ -76,6 +76,7 @@ The same screen drives Lyrion players: Now Playing, the queue, Browse (Search, H
 | Fast forward, rewind | Skip 10 seconds forward or back. The seek bar itself cannot be selected with the D-pad |
 | Back | Closes a menu, leaves a folder, returns from Browse to Now Playing, then leaves the app |
 | Menu (Android app) | Changes the server address |
+| Search key or F1 (Android app) | Starts Voice Search: say an album or artist and Search opens with the results. A Unfolded Circle remote can send F1 from a button mapping |
 
 ## Weather
 

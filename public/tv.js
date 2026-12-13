@@ -547,6 +547,10 @@
       const zone = state.zones.find((item) => item.zone_id === state.card?.id);
       return { system: "roon", zone, total: Number(zone?.queue_items_remaining) || 0 };
     },
+    voiceSearch: (text) => {
+      if (state.view !== "browse") setView("browse");
+      return window.tvBrowse?.searchFor(text) || false;
+    },
     target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" })
   };
 

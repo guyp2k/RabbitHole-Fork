@@ -64,6 +64,7 @@
     const tools = $("tvBrowseTools");
     const level = browse.stack.at(-1);
     $("tvSearchForm").hidden = section() !== "search" || !!level;
+    $("tvVoice").hidden = !voiceAvailable();
     if (level) { tools.replaceChildren(); return; }
     if (system() === "roon" && section() === "albums") {
       tools.replaceChildren(
@@ -228,6 +229,20 @@
     openMenu(model.queueMenu(tiles, source.total), returnTo);
   }
 
+  const voiceAvailable = () => { try { return !!window.RabbitHoleVoice?.available?.(); } catch { return false; } };
+
+  function searchFor(text) {
+    const query = String(text || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!query) return false;
+    browse.section[system()] = "search";
+    store.set(`browse.${system()}`, "search");
+    browse.stack = [];
+    browse.query = query;
+    $("tvSearch").value = query;
+    void load().then(() => app.focus(defaultFocus() || $("tvSearch")));
+    return true;
+  }
+
   function openSearch() {
     browse.section[system()] = "search";
     store.set(`browse.${system()}`, "search");
@@ -387,6 +402,7 @@
       return true;
     }
     if (element.id === "tvSearch") { element.focus(); return true; }
+    if (element.id === "tvVoice") { window.RabbitHoleVoice?.start?.(); return true; }
     return false;
   }
 
@@ -425,6 +441,6 @@
   });
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
-  window.tvBrowse = { openSearch, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
+  window.tvBrowse = { openSearch, searchFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
   if (app.state.view === "browse") { show(); app.render(); }
 })();

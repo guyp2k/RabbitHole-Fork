@@ -272,3 +272,18 @@ test("Roon playlist lookups for covers and for playing run one at a time, and pl
   assert.match(page, /if \(run !== coverRun\) return;\s*try \{ roonCovers\.set\(tile\.title, model\.playlistCover\(await roonPlaylistLookup\(/);
   assert.equal((page.match(/"\/api\/roon\/playlist-tracks"/g) || []).length, 1, "every Roon playlist lookup goes through the one queue");
 });
+
+test("the search box has a Voice Search button that stays hidden unless the TV app reports a speech recognizer", () => {
+  assert.match(read("tv.html"), /<form id="tvSearchForm"[^>]*>.*<button id="tvVoice" class="tvChip" type="button" data-tv-focus hidden>Voice Search<\/button><\/form>/);
+  const source = read("tvBrowse.js");
+  assert.match(source, /voiceAvailable = \(\) => \{ try \{ return !!window\.RabbitHoleVoice\?\.available\?\.\(\); \} catch \{ return false; \} \}/);
+  assert.match(source, /\$\("tvVoice"\)\.hidden = !voiceAvailable\(\);/);
+  assert.match(source, /element\.id === "tvVoice"\) \{ window\.RabbitHoleVoice\?\.start\?\.\(\); return true; \}/);
+});
+
+test("spoken text from the TV app opens Search with that text and runs it", () => {
+  const browseSource = read("tvBrowse.js");
+  assert.match(browseSource, /function searchFor\(text\) \{[\s\S]{0,120}slice\(0, 120\);\s*if \(!query\) return false;[\s\S]{0,200}browse\.query = query;\s*\$\("tvSearch"\)\.value = query;\s*void load\(\)/);
+  assert.match(browseSource, /window\.tvBrowse = \{ openSearch, searchFor,/);
+  assert.match(read("tv.js"), /voiceSearch: \(text\) => \{\s*if \(state\.view !== "browse"\) setView\("browse"\);\s*return window\.tvBrowse\?\.searchFor\(text\) \|\| false;/);
+});
