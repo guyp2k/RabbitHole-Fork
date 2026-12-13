@@ -9,7 +9,8 @@ All screenshots here use made-up artists, albums and rooms.
 ## Now Playing
 
 - Album art, title, artist and album. The album art also fills the background, blurred, and the next track slides in when the song changes.
-- The source format and, for HQPlayer zones, the signal path (Roon → zone → HQPlayer → output rate) with the filter, shaper, speed, GPU and clip count.
+- The source format. On Roon it comes from Roon's own signal path while the zone plays: format, sample rate and bit depth, channels, bitrate and where the file comes from, the chain (Roon → zone → device → output), and Roon's grade (Lossless, Enhanced, High Quality, Low Quality) with any processing steps and clipping. On Lyrion it comes from Lyrion's own track data: format, sample rate and bit depth, bitrate and source.
+- For HQPlayer zones, the signal path (Roon → zone → HQPlayer → output rate) with the filter, shaper, speed, GPU and clip count.
 - **Up Next** shows the next track, how many are queued and the time left. Press **OK** on it to open the queue.
 - A waveform seek bar when the track is a file the server can read, otherwise a plain bar with the reason underneath.
 - Previous, Play/Pause, Stop and Next, and volume - and + for zones that have a volume control. A zone with fixed volume (for example a DAC into a preamp) shows a speaker, a solid bar and a lock instead.

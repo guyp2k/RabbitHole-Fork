@@ -115,6 +115,7 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvSignal [data-level="ok"] { color: var(--ok); }
 .tvSignal [data-level="warn"] { color: var(--warn); }
 .tvSignal [data-level="bad"] { color: var(--bad); }
+.tvSignal .tvGrade::before { content: "●"; margin-right: 0.35em; }
 .tvUpNext { display: block; margin: 0.4vh 0 0; padding: 0.2em 0.5em; margin-left: -0.5em; font: inherit; font-size: 1.08em; color: var(--muted); text-align: left; background: none; border: 3px solid transparent; border-radius: 0.6em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tvUpNext.tvFocus { border-color: #fff; background: rgba(255, 255, 255, 0.1); }
 .tvUpNext b { color: rgba(245, 238, 252, 0.92); font-weight: 600; }

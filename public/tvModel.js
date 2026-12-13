@@ -130,15 +130,35 @@
     };
   }
 
-  function formatChips(details = {}) {
+  const CODECS = { flc: "FLAC", alc: "ALAC", mp3: "MP3", aac: "AAC", mp4: "AAC", wav: "WAV", aif: "AIFF", dsf: "DSD", dff: "DSD", ogg: "Ogg Vorbis", ops: "Opus", wma: "WMA", wvp: "WavPack", ape: "Monkey's Audio" };
+
+  function rateText(rate) {
+    return rate >= 1e6 ? `${+(rate / 1e6).toFixed(4)} MHz` : `${+(rate / 1000).toFixed(1)} kHz`;
+  }
+
+  function formatChips(details = {}, source = "") {
     if (!details) return [];
     const chips = [];
     const rate = Number(details.sampleRate) || 0, bits = Number(details.bitDepth) || 0;
-    const head = [clean(details.format), rate ? `${+(rate / 1000).toFixed(1)} kHz${bits ? ` / ${bits}-bit` : ""}` : ""].filter(Boolean).join(" · ");
+    const codec = CODECS[clean(details.format).toLowerCase()] || clean(details.format);
+    const head = [codec, rate ? `${rateText(rate)}${bits ? ` / ${bits}-bit` : ""}` : ""].filter(Boolean).join(" · ");
     if (head) chips.push(head);
+    const bitrate = clean(details.bitrate).replace(/(\d)kbps/i, "$1 kbps");
+    if (bitrate) chips.push(bitrate);
+    if (clean(source)) chips.push(clean(source));
     if (Number(details.trackNumber) > 0) chips.push(`Track ${details.trackNumber}`);
     if (Number(details.year) > 0) chips.push(String(details.year));
     return chips;
+  }
+
+  const GRADES = { lossless: ["ok", "Lossless"], enhanced: ["ok", "Enhanced"], high: ["warn", "High Quality"], low: ["bad", "Low Quality"] };
+
+  function roonQuality(source) {
+    const grade = GRADES[clean(source?.quality).toLowerCase()];
+    if (!grade) return null;
+    const processing = Array.isArray(source.processing) ? source.processing.map(clean).filter(Boolean) : [];
+    const notes = processing.length || grade[1] !== "Lossless" ? processing : ["Bit-Perfect to the Device", "No DSP", "No Volume Change"];
+    return { level: grade[0], label: grade[1], notes: source.clipping ? [...notes, "Clipping"] : notes };
   }
 
   function view(card, now = Date.now(), receivedAt = now) {
@@ -273,5 +293,5 @@
     return menu ? `[${menu}]` : "";
   }
 
-  return { focusSelector, ambientDue, trackSwap, waveNote, AMBIENT_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  return { focusSelector, ambientDue, trackSwap, waveNote, AMBIENT_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });

@@ -1,6 +1,5 @@
 "use strict";
 
-const CODECS = { flc: "FLAC", alc: "ALAC", mp3: "MP3", aac: "AAC", mp4: "AAC", wav: "WAV", aif: "AIFF", dsf: "DSD", dff: "DSD", ogg: "Ogg Vorbis", ops: "Opus", wma: "WMA", wvp: "WavPack", ape: "Monkey's Audio" };
 const MIME_CODECS = { "audio/flac": "FLAC", "audio/x-flac": "FLAC", "audio/wav": "WAV", "audio/x-wav": "WAV", "audio/aiff": "AIFF", "audio/x-aiff": "AIFF", "audio/x-dsf": "DSD", "audio/x-dff": "DSD", "audio/mpeg": "MP3", "audio/mp4": "AAC" };
 const LIBRARY_TAGS = "tags:altdrTIo";
 const DURATION_SLACK_SECONDS = 1.5;
@@ -44,34 +43,46 @@ function libraryTrackId(track, rows = []) {
   return ids.size ? [...ids][0] : "";
 }
 
-function libraryFormat(matches) {
-  if (!matches.length) return null;
-  const formats = new Set(matches.map(row => `${row.type}|${row.samplerate}|${row.samplesize}`));
-  if (formats.size !== 1) return null;
-  const [row] = matches;
-  const bitrates = new Set(matches.map(row => String(row.bitrate || "")));
-  return formatText({
-    codec: CODECS[String(row.type || "").toLowerCase()] || String(row.type || "").toUpperCase(),
-    rateHz: row.samplerate,
-    bits: row.samplesize,
-    bitrate: bitrates.size === 1 && row.bitrate !== "0" ? row.bitrate : ""
-  });
+const CONTENT = { library: "Library", tidal: "TIDAL", qobuz: "Qobuz", streaming: "Streaming" };
+const NOTHING = { format: null, from: null };
+
+function stepName(step) {
+  return String(step || "").replace(/([a-z])([A-Z])/g, "$1 $2").trim();
 }
 
-function tidalFormat(quality) {
-  if (quality?.catalogSource !== "TIDAL" || !quality.track?.id) return null;
-  const tags = new Set((quality.mediaTags || []).map(tag => String(tag).toUpperCase()));
-  if (tags.has("HIRES_LOSSLESS")) return "FLAC · HiRes Lossless";
-  if (tags.has("LOSSLESS")) return "FLAC · 44.1 kHz / 16-bit";
-  return null;
+function channelsText(channels) {
+  const count = Number(channels) || 0;
+  if (count === 1) return "Mono";
+  if (count === 2) return "Stereo";
+  return count > 2 ? `${count} Channels` : "";
 }
 
-function createRoonSourceFormat({ getZone, hqplayerZones, control, lyrionRows, tidalQuality }) {
-  const cache = new Map();
+function roonPathFormat(path) {
+  const steps = Array.isArray(path?.steps) ? path.steps : [];
+  const source = steps.find(step => step.step === "Source");
+  if (!source) return NOTHING;
+  const head = formatText({ codec: String(source.Format || "").toUpperCase(), rateHz: source.SampleRate, bits: source.BitsPerSample });
+  const bitrate = Number(source.BitRate) > 0 ? `${Number(source.BitRate)} kbps` : "";
+  const content = CONTENT[String(source.ContentSource || "").toLowerCase()] || String(source.ContentSource || "");
+  const device = steps.find(step => step.Device);
+  const output = steps.find(step => step.step === "Output");
+  return {
+    format: [head, bitrate].filter(Boolean).join(" · ") || null,
+    from: "roon",
+    chips: [head, channelsText(source.Channels), bitrate, content].filter(Boolean),
+    quality: String(path.quality || ""),
+    device: String(device?.Device || ""),
+    output: String(output?.OutputType || ""),
+    processing: steps.filter(step => step !== source && step !== output && !step.Device).map(step => stepName(step.step)).filter(Boolean),
+    clipping: path.clipping === true
+  };
+}
+
+function createRoonSourceFormat({ getZone, hqplayerZones, control, signalPath }) {
   return async (zoneId) => {
     const zone = getZone(String(zoneId || ""));
     const track = nowPlayingTrack(zone);
-    if (!track) return { format: null, from: null };
+    if (!track) return NOTHING;
 
     const host = hqplayerZones.get(zone.display_name);
     if (host) {
@@ -79,25 +90,9 @@ function createRoonSourceFormat({ getZone, hqplayerZones, control, lyrionRows, t
       if (source?.rate) return { format: formatText({ codec: MIME_CODECS[source.mime] || "", rateHz: source.rate, bits: source.bits }), from: "hqplayer" };
     }
 
-    const key = JSON.stringify([track.title, track.artist, track.album, track.lengthSeconds]);
-    if (cache.has(key)) return cache.get(key);
-
-    let result = { format: null, from: null };
-    const rows = await lyrionRows(track).catch(() => null);
-    const library = rows ? libraryFormat(libraryMatches(track, rows)) : null;
-    if (library) {
-      result = { format: library, from: "library" };
-    } else {
-      let quality = null, failed = false;
-      try { quality = await tidalQuality({ title: track.title, artist: track.artist, album: track.album, durationMs: track.lengthSeconds * 1000 }); }
-      catch { failed = true; }
-      const tidal = tidalFormat(quality);
-      if (tidal) result = { format: tidal, from: "tidal" };
-      if (failed) return result;
-    }
-    if (rows) cache.set(key, result);
-    if (cache.size > 200) cache.delete(cache.keys().next().value);
-    return result;
+    const paths = await signalPath(zone.display_name).catch(() => null);
+    const path = (paths?.zones || []).find(entry => entry.zone === zone.display_name);
+    return path ? roonPathFormat(path) : NOTHING;
   };
 }
 
@@ -114,4 +109,4 @@ function lyrionLibraryRows(client) {
   };
 }
 
-module.exports = { createRoonSourceFormat, lyrionLibraryRows, libraryMatches, libraryFormat, libraryTrackId, nowPlayingTrack, tidalFormat, formatText };
+module.exports = { createRoonSourceFormat, lyrionLibraryRows, libraryMatches, libraryTrackId, nowPlayingTrack, formatText };

@@ -2,7 +2,7 @@
 
 const READ_TOOLS = new Set([
   "roon_library", "roon_focus", "roon_search", "roon_album", "roon_review", "roon_versions",
-  "roon_top", "roon_history", "roon_similar", "roon_daily_picks", "roon_new_for_you", "roon_track_files", "roon_status", "roon_waveform"
+  "roon_top", "roon_history", "roon_similar", "roon_daily_picks", "roon_new_for_you", "roon_track_files", "roon_status", "roon_waveform", "roon_signal_path"
 ]);
 const PLAY_TOOLS = new Set(["roon_play"]);
 

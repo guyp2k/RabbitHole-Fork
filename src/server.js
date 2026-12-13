@@ -2956,7 +2956,7 @@ const roonHqplayerStatus = createRoonHqplayerRoute({ zones: roonHqplayerZones, c
 const lyrionApi = require("./lyrionApi").createLyrionApi({ roon, readJson, sendJson, catalogue:lyrionCatalogue, hqplayerLinks: config.hqplayer, playbackLinks: config.playbackLinks });
 const waveformPeaks = createWaveformPeaks({ ffmpegPath: process.env.FFMPEG_PATH || "ffmpeg", lmsBaseUrl: lyrionApi.client.baseUrl, cacheDir: path.join(__dirname, "..", "data", "waveforms") });
 const roonSourceFormat = createRoonSourceFormat({ getZone: (id) => roon.zones.get(id), hqplayerZones: roonHqplayerZones, control: roonHqplayerControl,
-  lyrionRows: lyrionLibraryRows(lyrionApi.client), tidalQuality: resolveCurrentTrackQuality });
+  signalPath: (zone) => deepRoon.call("roon_signal_path", { zone }) });
 const soundcloudApi = require("./soundcloudApi").createSoundCloudApi({readJson,sendJson,items:lyrionApi.client.items});
 const siriusxmAccount = new (require("./siriusxmAccount").SiriusXmAccount)();
 const siriusxmOnDemand = require("./siriusxmOnDemandApi").createSiriusXmOnDemandApi({lyrion:lyrionApi,readJson,sendJson});

@@ -87,7 +87,7 @@ test("a Lyrion player status becomes a card; only a numbered local library track
   assert.equal(card.waveform, "/api/lyrion/waveform?trackId=4512");
   assert.equal(card.upNext, "Tin Roof - June Harbor · 4 queued");
   assert.equal(tv.view(card).volumeText, "40");
-  assert.deepEqual(tv.formatChips(status.nowPlaying.details), ["FLAC · 96 kHz / 24-bit", "Track 3", "2021"]);
+  assert.deepEqual(tv.formatChips(status.nowPlaying.details, status.nowPlaying.source), ["FLAC · 96 kHz / 24-bit", "Local", "Track 3", "2021"]);
   const stream = tv.lyrionCard({ ...status, duration: 0, canSeek: false, nowPlaying: { ...status.nowPlaying, id: "-9422", source: "Radio / stream" } });
   assert.equal(stream.waveform, "");
   assert.equal(stream.live, true);
@@ -416,4 +416,30 @@ test("the TV fetches the waveform again for every new track in the same zone, an
   assert.match(page, /if \(!result\?\.peaks && triesLeft > 1\) return void setTimeout\(\(\) => \{ if \(waveKey === waveFor\) loadWave\(url, waveFor, triesLeft - 1\); \}, WAVE_RETRY_MS\);/);
   assert.match(read("waveformSeek.js"), /key, \(\) => roonKey, roon, ROON_TRIES\);/);
   assert.match(read("waveformSeek.js"), /if \(!data\?\.peaks && triesLeft > 1\) return void setTimeout\(\(\) => \{ if \(current\(\) === key\) void load\(url, key, current, target, triesLeft - 1\); \}, RETRY_MS\);/);
+});
+
+test("Lyrion's format chips name the codec, show the bitrate Lyrion reports and where the track comes from", () => {
+  assert.deepEqual(tv.formatChips({ format: "flc", sampleRate: 44100, bitDepth: 16, bitrate: "785kbps VBR" }, "Local"), ["FLAC · 44.1 kHz / 16-bit", "785 kbps VBR", "Local"]);
+  assert.deepEqual(tv.formatChips({ format: "MP3 Radio", bitrate: "256kbps CBR" }, "Radio / stream"), ["MP3 Radio", "256 kbps CBR", "Radio / stream"]);
+  assert.deepEqual(tv.formatChips({ format: "dsf", sampleRate: 2822400, bitDepth: 1 }, ""), ["DSD · 2.8224 MHz / 1-bit"]);
+  assert.deepEqual(tv.formatChips(null, "Local"), []);
+});
+
+test("Roon's signal path grade reads like Roon: Lossless and Enhanced are good, High and Low are lossy, and the steps follow", () => {
+  assert.deepEqual(tv.roonQuality({ quality: "lossless", processing: [], clipping: false }), { level: "ok", label: "Lossless", notes: ["Bit-Perfect to the Device", "No DSP", "No Volume Change"] });
+  assert.deepEqual(tv.roonQuality({ quality: "enhanced", processing: ["Sample Rate Conversion", "Volume"], clipping: true }), { level: "ok", label: "Enhanced", notes: ["Sample Rate Conversion", "Volume", "Clipping"] });
+  assert.deepEqual(tv.roonQuality({ quality: "high", processing: [] }), { level: "warn", label: "High Quality", notes: [] });
+  assert.deepEqual(tv.roonQuality({ quality: "low", processing: [] }), { level: "bad", label: "Low Quality", notes: [] });
+  assert.equal(tv.roonQuality({ quality: "inactive" }), null);
+  assert.equal(tv.roonQuality(null), null);
+});
+
+test("the TV page shows Roon's signal path chips, chain and grade, asks again when the zone starts playing, and Lyrion's own chips", () => {
+  const page = read("tv.js");
+  assert.match(page, /if \(state\.system === "roon"\) list\.push\(\.\.\.\(state\.source\?\.chips \|\| \(state\.source\?\.format \? \[state\.source\.format\] : \[\]\)\)\);/);
+  assert.match(page, /if \(state\.system === "lyrion"\) list\.push\(\.\.\.model\.formatChips\(state\.lyrionStatus\?\.nowPlaying\?\.details, state\.lyrionStatus\?\.nowPlaying\?\.source\)\);/);
+  assert.match(page, /else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, state\.source\?\.output\);/);
+  assert.match(page, /const grade = !\(h && h\.rate\) && state\.system === "roon" \? model\.roonQuality\(state\.source\) : null;/);
+  assert.match(page, /const sourceKey = card && state\.system === "roon" && card\.title \? `\$\{card\.id\}\|\$\{card\.trackKey\}\|\$\{card\.state === "playing"\}` : "";/);
+  assert.match(read("tv.css"), /\.tvSignal \.tvGrade::before \{/);
 });

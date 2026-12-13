@@ -13,7 +13,7 @@
     system: store.get("system", "roon") === "lyrion" ? "lyrion" : "roon",
     zones: [], roonConnected: false, players: [], lyrionSelected: "", lyrionStatus: null,
     card: null, receivedAt: Date.now(), lastEventAt: 0, seekHold: { key: "", until: 0 },
-    trackKey: "", format: "", hqplayer: null, focused: null, userMoved: false,
+    trackKey: "", source: null, hqplayer: null, focused: null, userMoved: false,
     view: store.get("view", "now") === "browse" ? "browse" : "now"
   };
 
@@ -71,13 +71,19 @@
     const box = $("tvSignal");
     const nodes = [];
     const add = (text, level) => {
-      if (!text) return;
+      if (!text) return null;
       if (nodes.length) nodes.push(" · ");
       const span = document.createElement("span");
       span.textContent = text;
       if (level) span.dataset.level = level;
       nodes.push(span);
+      return span;
     };
+    const grade = !(h && h.rate) && state.system === "roon" ? model.roonQuality(state.source) : null;
+    if (grade) {
+      add(grade.label, grade.level).className = "tvGrade";
+      grade.notes.forEach((note) => add(note, note === "Clipping" ? "bad" : ""));
+    }
     if (h && h.rate) {
       add(h.filter);
       add(h.shaper);
@@ -95,6 +101,7 @@
     const parts = [state.system === "roon" ? "Roon" : "Lyrion", card.room];
     const output = h && h.rate ? hqplayerRows(h)[0]?.[1].split(" · ")[0] : "";
     if (output) parts.push("HQPlayer", output);
+    else if (state.system === "roon") parts.push(state.source?.device, state.source?.output);
     const nodes = [];
     parts.filter(Boolean).forEach((part, index) => {
       if (index) { const arrow = document.createElement("i"); arrow.textContent = "→"; nodes.push(arrow); }
@@ -106,8 +113,8 @@
 
   function chips(card) {
     const list = [];
-    if (state.system === "roon" && state.format) list.push(state.format);
-    if (state.system === "lyrion") list.push(...model.formatChips(state.lyrionStatus?.nowPlaying?.details));
+    if (state.system === "roon") list.push(...(state.source?.chips || (state.source?.format ? [state.source.format] : [])));
+    if (state.system === "lyrion") list.push(...model.formatChips(state.lyrionStatus?.nowPlaying?.details, state.lyrionStatus?.nowPlaying?.source));
     $("tvChips").replaceChildren(...list.map((text) => { const span = document.createElement("span"); span.textContent = text; return span; }));
   }
 
@@ -222,7 +229,6 @@
     if (key === state.trackKey) return;
     if (model.trackSwap(state.trackKey, key)) swapAnimation();
     state.trackKey = key;
-    state.format = "";
     const nextWave = card?.waveform || "";
     const nextKey = nextWave ? `${key}|${nextWave}` : "";
     if (nextKey !== waveKey) {
@@ -231,12 +237,20 @@
       $("tvWaveNote").textContent = "";
       if (nextWave) loadWave(nextWave, nextKey, WAVE_TRIES);
     }
-    if (card && state.system === "roon" && card.title) {
-      getJson(`/api/roon/source-format?zone_id=${encodeURIComponent(card.id)}`)
-        .then((result) => { if (state.trackKey === key && result?.format) { state.format = result.format; render(); } })
-        .catch(() => {});
-    }
     refreshHqplayer();
+  }
+
+  let shownSource = "";
+  function sourceChanged() {
+    const card = state.card;
+    const sourceKey = card && state.system === "roon" && card.title ? `${card.id}|${card.trackKey}|${card.state === "playing"}` : "";
+    if (sourceKey === shownSource) return;
+    shownSource = sourceKey;
+    state.source = null;
+    if (!sourceKey) return;
+    getJson(`/api/roon/source-format?zone_id=${encodeURIComponent(card.id)}`)
+      .then((result) => { if (shownSource === sourceKey && result?.format) { state.source = result; render(); } })
+      .catch(() => {});
   }
 
   let hqRequest = 0;
@@ -262,6 +276,7 @@
     state.card = model.roonCard(zone);
     state.receivedAt = Date.now();
     trackChanged();
+    sourceChanged();
     render();
   }
 

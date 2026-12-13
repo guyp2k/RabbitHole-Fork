@@ -1595,7 +1595,7 @@ function metadataTagBadgesForTrack(track = {}, excludedKeys = new Set()) {
   return out.slice(0, 5);
 }
 
-const NOW_FORMAT_NOTES = { hqplayer: "HQPlayer input", library: "Library file", tidal: "TIDAL catalogue" };
+const NOW_FORMAT_NOTES = { hqplayer: "HQPlayer input", roon: "Roon Signal Path" };
 
 function nowSourceQualityHtml(info = null, track = null, format = null) {
   const duration = formatTrackDuration(track?.durationMs);
