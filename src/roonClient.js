@@ -78,6 +78,34 @@ function ensureConnectionDiagnostics(client) {
 }
 
 const ROON_RPC_TIMEOUT_MS = 15000;
+const ZONE_RETURN_MS = 20000;
+const ZONE_RETURN_POLL_MS = 250;
+const zoneLost = (text) => /^Unknown zone:|ZoneNotFound/i.test(String(text || ""));
+
+async function waitForZone(client, zoneId) {
+  const deadline = Date.now() + (client.zoneReturnMs ?? ZONE_RETURN_MS);
+  while (Date.now() < deadline) {
+    if (client.zones?.has(zoneId)) return true;
+    await new Promise((resolve) => setTimeout(resolve, client.zoneReturnPollMs ?? ZONE_RETURN_POLL_MS));
+  }
+  return client.zones?.has(zoneId) === true;
+}
+
+async function searchActionKeepingZone(client, track, zoneId, mode, searchOptions, zoneName) {
+  const missing = () => client.zones instanceof Map && !client.zones.has(zoneId);
+  let result;
+  try {
+    result = await client.performSearchAction(track, zoneId, mode, searchOptions);
+  } catch (error) {
+    if (!zoneLost(error.message) && !missing()) throw error;
+  }
+  if (result && (result.success || (!zoneLost(result.reason) && !missing()))) return result;
+  if (!(await waitForZone(client, zoneId))) {
+    const seconds = (client.zoneReturnMs ?? ZONE_RETURN_MS) / 1000;
+    throw Object.assign(new Error(`${zoneName} left Roon and did not come back within ${seconds} seconds.`), { code: "ZONE_GONE" });
+  }
+  return client.performSearchAction(track, zoneId, mode, searchOptions);
+}
 
 function awaitRoonReply(register) {
   return new Promise((resolve, reject) => {
@@ -3751,6 +3779,7 @@ class RoonClient extends EventEmitter {
     };
 
     const zone = this.getZone(zoneId);
+    const zoneName = zone.display_name || "The Roon zone";
     if (zone.settings?.shuffle) {
       await this.changeSettings(zoneId, { shuffle: false });
       shuffleDisabled = true;
@@ -3763,7 +3792,7 @@ class RoonClient extends EventEmitter {
       try {
         options.onQueueStart?.(track, index);
         const lookupStarted = Date.now();
-        const result = await this.performSearchAction(track, zoneId, mode, searchOptions);
+        const result = await searchActionKeepingZone(this, track, zoneId, mode, searchOptions, zoneName);
         result.elapsedMs = Date.now() - lookupStarted;
         if (result.success) {
           if (mode === "queue" && /add\s+next/i.test(result.action || "")) addNextUsed = true;
@@ -3812,6 +3841,13 @@ class RoonClient extends EventEmitter {
           options.onQueueResult?.(index, false);
         }
       } catch (error) {
+        if (error.code === "ZONE_GONE") {
+          for (const [rest, left] of requested.slice(index).entries()) {
+            failed.push({ index: index + rest, track: left.track, isAlternate: left.isAlternate, reason: error.message, failureType: "zone_gone" });
+            options.onQueueResult?.(index + rest, false);
+          }
+          break;
+        }
         failed.push({ index, track, reason: error.message });
         options.onQueueResult?.(index, false);
       }
