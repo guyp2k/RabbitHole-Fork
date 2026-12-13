@@ -1,7 +1,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { DeepRoonClient, READ_TOOLS } = require("../src/deepRoonClient");
+const fs = require("node:fs");
+const path = require("node:path");
+const { DeepRoonClient, READ_TOOLS, PLAY_TOOLS } = require("../src/deepRoonClient");
 
 function fakeServer({ expireFirstCall = false } = {}) {
   const calls = [];
@@ -24,14 +26,32 @@ function fakeServer({ expireFirstCall = false } = {}) {
   return { calls, fetchImpl };
 }
 
-test("a tool outside the read-only allowlist is refused before any request leaves Rabbit Hole", async () => {
+test("every Deep Roon write tool except playing an album is refused before any request leaves Rabbit Hole", async () => {
   const server = fakeServer();
   const client = new DeepRoonClient({ url: "http://deep-roon.test/mcp", fetchImpl: server.fetchImpl });
-  for (const name of ["roon_play", "roon_tag_albums", "roon_favorite", "roon_library_add", "roon_volume", "roon_queue_clear"]) {
-    await assert.rejects(client.call(name, {}), /not on Rabbit Hole's read-only allowlist/);
+  for (const name of ["roon_play_tracks", "roon_play_playlist", "roon_tag_albums", "roon_favorite", "roon_library_add", "roon_volume", "roon_queue_clear", "roon_control"]) {
+    await assert.rejects(client.call(name, {}), /not on Rabbit Hole's allowlist/);
   }
   assert.equal(server.calls.length, 0);
   assert.equal([...READ_TOOLS].some((name) => /play|tag_|favorite|_set|_add|_delete|_create|volume|queue|control|transfer|group|standby|sleep|seek|reset/.test(name)), false);
+});
+
+test("roon_play is the only Deep Roon write tool Rabbit Hole may call, and it reaches the server", async () => {
+  assert.deepEqual([...PLAY_TOOLS], ["roon_play"]);
+  const server = fakeServer();
+  const client = new DeepRoonClient({ url: "http://deep-roon.test/mcp", fetchImpl: server.fetchImpl });
+  await client.call("roon_play", { key: "928559", zone: "Den", mode: "now" });
+  assert.equal(server.calls.some((call) => call.body.params?.name === "roon_play"), true);
+});
+
+test("every Deep Roon tool Rabbit Hole's code calls is one the client allows", () => {
+  const src = path.join(__dirname, "..", "src");
+  const called = new Set();
+  for (const file of fs.readdirSync(src).filter((name) => name.endsWith(".js"))) {
+    for (const match of fs.readFileSync(path.join(src, file), "utf8").matchAll(/deepRoon\.call\("([a-z_]+)"/g)) called.add(match[1]);
+  }
+  assert.ok(called.has("roon_play") && called.has("roon_album"));
+  assert.deepEqual([...called].filter((name) => !READ_TOOLS.has(name) && !PLAY_TOOLS.has(name)), []);
 });
 
 test("a read tool returns the JSON the server sent as text content", async () => {

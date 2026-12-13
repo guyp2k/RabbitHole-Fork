@@ -29,16 +29,18 @@ the TIDAL library and so on). That needs Deep Roon's storage-location change,
 [deep-roon-mcp#6](https://github.com/renebouwmeester/deep-roon-mcp/pull/6); without it the
 list shows only Local and TIDAL.
 
-## Read only, by design
+## Read only, with one exception
 
-Rabbit Hole only calls Deep Roon's read tools: `roon_library`, `roon_focus`, `roon_search`,
+Rabbit Hole calls Deep Roon's read tools: `roon_library`, `roon_focus`, `roon_search`,
 `roon_album`, `roon_review`, `roon_versions`, `roon_top`, `roon_history`, `roon_similar`,
-`roon_daily_picks`, `roon_new_for_you`, `roon_track_files` and `roon_status`
-(`READ_TOOLS` in `src/deepRoonClient.js`). Any other tool is refused inside Rabbit Hole before
-a request is sent, so Deep Roon's playback, queue, playlist, tag and settings tools are never
-used. Starting music stays with Rabbit Hole's own Roon extension. Playing an album finds it in
-Roon by its exact title and artist; when two albums share both, Rabbit Hole says so instead of
-guessing. Starting an album or radio pauses a playing Lyrion player first.
+`roon_daily_picks`, `roon_new_for_you`, `roon_track_files`, `roon_status` and `roon_waveform`
+(`READ_TOOLS` in `src/deepRoonClient.js`), plus one playback tool, `roon_play` (`PLAY_TOOLS`).
+Any other tool is refused inside Rabbit Hole before a request is sent, so Deep Roon's queue,
+playlist, tag, volume and settings tools are never used. Playing an album normally goes through
+Rabbit Hole's own Roon extension, which finds it in Roon by its exact title and artist. When two
+library albums share both (a CD and an SACD copy, say), Roon's extension cannot tell them apart,
+so play, next and queue use `roon_play` with the exact album key picked; radio on such an album
+is refused. Starting an album or radio pauses a playing Lyrion player first.
 
 ## Set it up
 
