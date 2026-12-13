@@ -491,8 +491,13 @@
     return window.tvBrowse?.searchFor(text) || false;
   }
 
+  function voicePlay(text) {
+    if (state.view !== "browse") setView("browse");
+    return window.tvBrowse?.playFor(text) || false;
+  }
+
   const events = new EventSource("/api/events?compact=1&tv=1");
-  events.addEventListener("voice", (event) => { try { voiceSearch(JSON.parse(event.data).query); } catch {} });
+  events.addEventListener("voice", (event) => { try { const voice = JSON.parse(event.data); if (voice.action === "play") voicePlay(voice.query); else voiceSearch(voice.query); } catch {} });
   events.onmessage = (event) => { try { applyRoon(JSON.parse(event.data)); } catch { say("Rabbit Hole sent an unreadable update."); } };
   events.onerror = () => { if (Date.now() - state.lastEventAt > 8000) getJson("/api/status/live").then(applyRoon).catch(() => {}); };
 

@@ -259,6 +259,22 @@
     }, TYPE_PAUSE_MS);
   }
 
+  async function playFor(text) {
+    const target = app.target();
+    if (!searchFor(text)) return false;
+    if (system() !== "roon" || !target.zoneId) return status("Voice play works with a Roon zone. Showing the search instead.");
+    try {
+      const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ text, sort: "artist" })}`);
+      const album = model.bestAlbum(result.albums, text);
+      if (!album) return status(`Nothing in your library matches "${text}".`);
+      await app.postJson("/api/roon-library/play", { key: album.key, zoneId: target.zoneId, action: "play" });
+      status(`Playing: ${album.title}`);
+    } catch (error) {
+      status(error.message || "Rabbit Hole could not play that.");
+    }
+    return true;
+  }
+
   function openSearch() {
     browse.section[system()] = "search";
     store.set(`browse.${system()}`, "search");
@@ -461,6 +477,6 @@
   });
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
-  window.tvBrowse = { openSearch, searchFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
+  window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
   if (app.state.view === "browse") { show(); app.render(); }
 })();

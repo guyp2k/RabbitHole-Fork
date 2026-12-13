@@ -14,10 +14,18 @@ test("spoken text goes only to the Rabbit Hole TV page open on the named TV, as 
   const br = client(), den = client({ address: "192.168.60.66" }), browser = client({ tv: false });
   const clients = new Set([br, den, browser]);
   const result = createTvVoice({ clients }).deliver({ query: "  pink   floyd ", tv: "192.168.60.23" });
-  assert.deepEqual(result, { status: 200, body: { query: "pink floyd", tv: "192.168.60.23", delivered: 1 } });
-  assert.deepEqual(br.written, ['event: voice\ndata: {"query":"pink floyd"}\n\n']);
+  assert.deepEqual(result, { status: 200, body: { query: "pink floyd", tv: "192.168.60.23", action: "search", delivered: 1 } });
+  assert.deepEqual(br.written, ['event: voice\ndata: {"query":"pink floyd","action":"search"}\n\n']);
   assert.deepEqual(den.written, []);
   assert.deepEqual(browser.written, []);
+});
+
+test("a play request is sent to the TV page as a voice event with action play, and anything else is a search", () => {
+  const tv = client();
+  const voice = createTvVoice({ clients: new Set([tv]) });
+  assert.deepEqual(voice.deliver({ query: "wish you were here", tv: "192.168.60.23", action: "play" }).body, { query: "wish you were here", tv: "192.168.60.23", action: "play", delivered: 1 });
+  assert.equal(voice.deliver({ query: "low", tv: "192.168.60.23", action: "delete everything" }).body.action, "search");
+  assert.deepEqual(tv.written, ['event: voice\ndata: {"query":"wish you were here","action":"play"}\n\n', 'event: voice\ndata: {"query":"low","action":"search"}\n\n']);
 });
 
 test("a TV with no Rabbit Hole page open is reported as not found so the caller can say so", () => {
@@ -61,5 +69,5 @@ test("the server wires the voice route and the TV page listens for voice events 
   assert.match(server, /req\.method === "POST" && pathname === "\/api\/tv\/voice"\) \{\s*const result = tvVoice\.deliver\(body\);\s*return sendJson\(res, result\.status, result\.body\);/);
   const page = fs.readFileSync(path.join(__dirname, "..", "public", "tv.js"), "utf8");
   assert.match(page, /new EventSource\("\/api\/events\?compact=1&tv=1"\)/);
-  assert.match(page, /events\.addEventListener\("voice", \(event\) => \{ try \{ voiceSearch\(JSON\.parse\(event\.data\)\.query\); \} catch \{\} \}\);/);
+  assert.match(page, /events\.addEventListener\("voice", \(event\) => \{ try \{ const voice = JSON\.parse\(event\.data\); if \(voice\.action === "play"\) voicePlay\(voice\.query\); else voiceSearch\(voice\.query\); \} catch \{\} \}\);/);
 });

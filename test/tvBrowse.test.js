@@ -299,3 +299,25 @@ test("the Search screen shows the keyboard, each key types into the search box a
   assert.match(source, /function searchSoon\(\) \{\s*clearTimeout\(typing\);\s*typing = setTimeout\(\(\) => \{\s*const query = \$\("tvSearch"\)\.value\.trim\(\);\s*if \(query === browse\.query\) return;\s*browse\.query = query;\s*void load\(\);\s*\}, TYPE_PAUSE_MS\);/);
   assert.match(read("tv.css"), /\.tvBrowseTools\.tvKeyboard \{[^}]*grid-template-columns: repeat\(13, /);
 });
+
+test("voice play picks the album whose title matches the words, then one whose title contains them, then the artist, else nothing", () => {
+  const albums = [
+    { key: "1", title: "The Dark Side of the Moon", artist: "Pink Floyd" },
+    { key: "2", title: "Wish You Were Here (Live)", artist: "Pink Floyd" },
+    { key: "3", title: "Wish You Were Here", artist: "Pink Floyd" },
+    { key: "4", title: "Animals", artist: "Pink Floyd" }
+  ];
+  assert.equal(browse.bestAlbum(albums, "wish you were here").key, "3");
+  assert.equal(browse.bestAlbum(albums.filter((a) => a.key !== "3"), "Wish You Were Here").key, "2");
+  assert.equal(browse.bestAlbum(albums, "pink floyd").key, "1");
+  assert.equal(browse.bestAlbum([{ key: "9", title: "Low", artist: "David Bowie" }], "something else"), null);
+  assert.equal(browse.bestAlbum([], "low"), null);
+});
+
+test("voice play searches the Roon library, plays the best album on this TV's zone and shows the search, falling back to a search when it cannot play", () => {
+  const source = read("tvBrowse.js");
+  assert.match(source, /async function playFor\(text\) \{[\s\S]{0,200}if \(!searchFor\(text\)\) return false;\s*if \(system\(\) !== "roon" \|\| !target\.zoneId\) return status\("Voice play works with a Roon zone\. Showing the search instead\."\);/);
+  assert.match(source, /const album = model\.bestAlbum\(result\.albums, text\);\s*if \(!album\) return status\(`Nothing in your library matches "\$\{text\}"\.`\);\s*await app\.postJson\("\/api\/roon-library\/play", \{ key: album\.key, zoneId: target\.zoneId, action: "play" \}\);\s*status\(`Playing: \$\{album\.title\}`\);/);
+  assert.match(source, /window\.tvBrowse = \{ openSearch, searchFor, playFor,/);
+  assert.match(read("tv.js"), /function voicePlay\(text\) \{\s*if \(state\.view !== "browse"\) setView\("browse"\);\s*return window\.tvBrowse\?\.playFor\(text\) \|\| false;/);
+});
