@@ -155,7 +155,12 @@ function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = 
         const found = await deepRoon.call("roon_album", { key });
         const title = found.album?.title || "";
         const artists = [...new Set([found.album?.artist, ...(found.artists || []).map((a) => a.name)].filter(Boolean))];
-        const result = await roon.playLibraryAlbum({ title, artists }, String(body.zoneId), action);
+        const exact = async (wanted, zone) => {
+          const played = await deepRoon.call("roon_play", { key, zone, mode: { play: "now", next: "next", queue: "queue" }[wanted] });
+          if (wanted === "play" && played.started === false) return { success: false, reason: `Roon did not start ${title} on ${zone}.` };
+          return { success: true, action: wanted, match: { title, subtitle: found.album?.artist || "" } };
+        };
+        const result = await roon.playLibraryAlbum({ title, artists, exact }, String(body.zoneId), action);
         return result.success ? sendJson(res, 200, result) : sendJson(res, 409, { error: result.reason || "Roon did not play the album." });
       }
       return sendJson(res, 404, { error: "Unknown Roon Library endpoint." });

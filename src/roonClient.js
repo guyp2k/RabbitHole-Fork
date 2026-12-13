@@ -2341,7 +2341,7 @@ class RoonClient extends EventEmitter {
     };
   }
 
-  async playLibraryAlbum({ title = "", artists = [] } = {}, zoneId, action = "play") {
+  async playLibraryAlbum({ title = "", artists = [], exact = null } = {}, zoneId, action = "play") {
     const wanted = { play: /^play now$/i, next: /^add next$/i, queue: /^(?:queue|add to queue)$/i, radio: /^start radio$/i }[action];
     if (!wanted) throw new Error(`Unknown album action: ${action}`);
     let zoneOrOutputId;
@@ -2369,6 +2369,7 @@ class RoonClient extends EventEmitter {
       offset += items.length;
     }
     if (!matches.length) return { success: false, reason: `"${title}" is not in your Roon library under that title and artist.` };
+    if (matches.length > 1 && exact && action !== "radio") return exact(action, this.getZone(zoneId).display_name);
     if (matches.length > 1) return { success: false, reason: `${matches.length} albums in your Roon library are called "${title}" by the same artist; open it in Roon to pick one.` };
     const opened = await browse({ item_key: matches[0].item_key });
     if (isErrorMessage(opened) || opened.action === "message") return { success: false, reason: opened.message || "Roon would not open that album." };
