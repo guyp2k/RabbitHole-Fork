@@ -471,7 +471,6 @@
       goBack();
       return;
     }
-    if (event.target?.id === "tvSearch" && (event.key === "Enter" || event.keyCode === 13 || event.keyCode === 66)) return;
     if (event.key === "Enter" || event.keyCode === 23 || event.keyCode === 13) {
       event.preventDefault();
       if (!state.focused || !focusable(state.focused)) return focus(defaultFocus());
