@@ -64,7 +64,13 @@
     const tools = $("tvBrowseTools");
     const level = browse.stack.at(-1);
     $("tvSearchForm").hidden = section() !== "search" || !!level;
+    const keyboard = section() === "search" && !level;
+    tools.classList.toggle("tvKeyboard", keyboard);
     if (level) { tools.replaceChildren(); return; }
+    if (keyboard) {
+      tools.replaceChildren(...model.KEYBOARD.map((key) => el("button", { type: "button", className: key.length > 1 ? "tvKey tvKeyWide" : "tvKey", textContent: model.keyLabel(key), dataset: { tvFocus: "", tvKey: key, tvTool: `key-${key}` } })));
+      return;
+    }
     if (system() === "roon" && section() === "albums") {
       tools.replaceChildren(
         el("button", { type: "button", className: "tvChip", textContent: model.libraryLabel(browse.library), dataset: { tvFocus: "", tvLibrary: "", tvTool: "library" } }),
@@ -240,6 +246,19 @@
     return true;
   }
 
+  const TYPE_PAUSE_MS = 700;
+  let typing = null;
+
+  function searchSoon() {
+    clearTimeout(typing);
+    typing = setTimeout(() => {
+      const query = $("tvSearch").value.trim();
+      if (query === browse.query) return;
+      browse.query = query;
+      void load();
+    }, TYPE_PAUSE_MS);
+  }
+
   function openSearch() {
     browse.section[system()] = "search";
     store.set(`browse.${system()}`, "search");
@@ -399,6 +418,11 @@
       return true;
     }
     if (element.id === "tvSearch") { element.focus(); return true; }
+    if (element.dataset.tvKey !== undefined) {
+      $("tvSearch").value = model.typeKey($("tvSearch").value, element.dataset.tvKey);
+      searchSoon();
+      return true;
+    }
     return false;
   }
 
