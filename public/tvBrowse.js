@@ -11,6 +11,7 @@
     section: { roon: store.get("browse.roon", "albums"), lyrion: store.get("browse.lyrion", "home") },
     sort: store.get("browse.sort", "added"),
     filters: [],
+    library: store.get("browse.library", ""),
     query: "",
     stack: [],
     tiles: [],
@@ -24,7 +25,7 @@
   const system = () => app.state.system;
   const rails = () => model.RAILS[system()];
   const section = () => (rails().some((rail) => rail.id === browse.section[system()]) ? browse.section[system()] : rails()[1].id);
-  const contextKey = () => JSON.stringify([system(), section(), app.state.card?.id || "", browse.sort, browse.filters, browse.query, browse.stack.map((level) => level.title)]);
+  const contextKey = () => JSON.stringify([system(), section(), app.state.card?.id || "", browse.sort, browse.filters, browse.library, browse.query, browse.stack.map((level) => level.title)]);
 
   function el(tag, props = {}, children = []) {
     const node = document.createElement(tag);
@@ -66,6 +67,7 @@
     if (level) { tools.replaceChildren(); return; }
     if (system() === "roon" && section() === "albums") {
       tools.replaceChildren(
+        el("button", { type: "button", className: "tvChip", textContent: model.libraryLabel(browse.library), dataset: { tvFocus: "", tvLibrary: "", tvTool: "library" } }),
         ...model.ALBUM_FILTERS.map((filter) => el("button", { type: "button", className: "tvChip", textContent: filter.label, dataset: { tvFocus: "", tvFilter: filter.id, tvTool: filter.id }, "aria-pressed": String(browse.filters.includes(filter.id)) })),
         el("button", { type: "button", className: "tvChip", textContent: model.sortLabel(browse.sort), dataset: { tvFocus: "", tvSort: "", tvTool: "sort" } })
       );
@@ -138,7 +140,7 @@
         return { sections: model.roonAlbumSections(result), total: result.total, offset };
       }
       if (name === "albums") {
-        const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ sort: browse.sort, filters: browse.filters, offset })}`);
+        const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ sort: browse.sort, filters: browse.filters, library: browse.library, offset })}`);
         return { sections: model.roonAlbumSections(result), total: result.total, offset, message: result.total ? `${result.total.toLocaleString()} albums` : "No albums match." };
       }
       if (["recent", "top", "picks"].includes(name)) return { sections: model.roonAlbumSections(await app.getJson(`/api/roon-library/view/${name}`)) };
@@ -246,6 +248,14 @@
     }
   }
 
+  async function openLibraries(returnTo) {
+    try {
+      openMenu(model.libraryMenu(await app.getJson("/api/roon-library/focus"), browse.library), returnTo);
+    } catch (error) {
+      app.say(error.message || "Rabbit Hole could not load the Roon libraries.");
+    }
+  }
+
   function closeMenu() {
     const tile = browse.menuTile;
     const returnTo = browse.menuReturn;
@@ -271,6 +281,12 @@
       closeMenu();
       app.setIdleAfter(call.ms);
       return app.say(`Idle Screen: ${model.idleLabel(call.ms)}`);
+    }
+    if (call.kind === "library") {
+      closeMenu();
+      browse.library = call.name;
+      store.set("browse.library", browse.library);
+      return void load();
     }
     if (call.kind === "room") {
       closeMenu();
@@ -343,6 +359,7 @@
       if (element.dataset.tvRail === "search") requestAnimationFrame(() => app.focus($("tvSearch")));
       return true;
     }
+    if (element.dataset.tvLibrary !== undefined) { void openLibraries(element); return true; }
     if (element.dataset.tvFilter !== undefined) {
       const id = element.dataset.tvFilter;
       browse.filters = browse.filters.includes(id) ? browse.filters.filter((item) => item !== id) : [...browse.filters, id];

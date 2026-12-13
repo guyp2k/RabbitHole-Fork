@@ -34,7 +34,7 @@ The button next to Settings picks the Roon zone or Lyrion player. Each TV rememb
 | Section | What it shows |
 |---------|---------------|
 | Search | Your Roon albums by title or artist, typed with the on-screen keyboard |
-| Albums | Your Roon library, sorted by Added, Artist, Title, Released, Most Played or Random, filtered by Favorites, Added 30 Days or Unplayed 90 Days |
+| Albums | Your Roon library, narrowed to one of your Roon storage libraries (Library chip, remembered on the TV), sorted by Added, Artist, Title, Released, Most Played or Random, filtered by Favorites, Added 30 Days or Unplayed 90 Days |
 | Recently Played, Most Played, Daily Picks | Rabbit Hole's album shelves |
 | Playlists | Your Roon playlists, each with the cover of its first track |
 | TIDAL | Your TIDAL mixes and playlists, with their covers |
