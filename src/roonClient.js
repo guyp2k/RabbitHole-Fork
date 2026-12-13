@@ -353,6 +353,42 @@ function stripVersionDescriptors(value) {
     .trim();
 }
 
+const MASTERING_WORDS = /\b(?:\d{4}|digital(?:ly)?|stereo|mono|re-?master(?:ed|ing)?|version|edition|album|lp)\b/gi;
+
+function isMasteringLabel(part) {
+  const text = String(part || "").trim();
+  if (!/re-?master/i.test(text) && !/^(?:album|lp)\s+version$/i.test(text)) return false;
+  return !text.replace(MASTERING_WORDS, "").replace(/[\s.,;:/-]+/g, "");
+}
+
+function stripMasteringLabels(value) {
+  return String(value || "")
+    .replace(/\s*([[(])([^)\]]*)[)\]]/g, (whole, open, inner) => {
+      const parts = inner.split(/\s*(?:;|\/|\s-\s)\s*/).filter((part) => part.trim());
+      const kept = parts.filter((part) => !isMasteringLabel(part));
+      if (kept.length === parts.length) return whole;
+      return kept.length ? ` ${open}${kept.join(" / ")}${open === "(" ? ")" : "]"}` : "";
+    })
+    .replace(/\s+-\s+([^-]+)$/, (whole, tail) => (isMasteringLabel(tail) ? "" : whole))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function withoutAlbumPrefix(title, album) {
+  const text = String(title || "");
+  let depth = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === "(" || text[i] === "[") depth += 1;
+    else if ((text[i] === ")" || text[i] === "]") && depth) depth -= 1;
+    else if (!depth && text.startsWith(" - ", i)) {
+      const unbracketed = (value) => normalizeLookupText(String(value).replace(/\s*[[(][^)\]]*[)\]]/g, ""));
+      const prefix = unbracketed(text.slice(0, i));
+      return prefix && prefix === unbracketed(album) ? text.slice(i + 3).trim() : text;
+    }
+  }
+  return text;
+}
+
 function stripGuestCredits(value) {
   return String(value || "")
     .replace(/\s*[\[(]\s*(?:feat\.?|ft\.?|featuring|with)\s+[^)\]]+[\])]/gi, " ")
@@ -375,7 +411,8 @@ function lookupTrack(track = {}) {
 
 function createRoonSearchQueries(track = {}, options = {}) {
   const lookup = lookupTrack(track);
-  const title = cleanLookupText(lookup.title);
+  const title = cleanLookupText(withoutAlbumPrefix(lookup.title, lookup.album));
+  const masterlessTitle = cleanLookupText(stripMasteringLabels(title));
   const safeTitle = cleanLookupText(stripSafeTitleSuffixes(title));
   const versionlessTitle = cleanLookupText(stripVersionDescriptors(title));
   const normalizedRemixTitle = cleanLookupText(normalizeRemixDescriptors(title));
@@ -386,6 +423,7 @@ function createRoonSearchQueries(track = {}, options = {}) {
   const artists = splitLookupArtistAliases(lookup.artist).slice(0, 4);
   const titles = Array.from(new Set([
     title,
+    masterlessTitle,
     safeTitle,
     normalizedRemixTitle,
     versionlessTitle,
@@ -418,6 +456,10 @@ function createRoonSearchQueries(track = {}, options = {}) {
     searches.push(`${title} ${primaryArtist}`);
     searches.push(`${primaryArtist} - ${title}`);
     searches.push(`${title} - ${primaryArtist}`);
+  }
+  if (primaryArtist && masterlessTitle && masterlessTitle !== title) {
+    searches.push(`${primaryArtist} ${masterlessTitle}`);
+    searches.push(`${masterlessTitle} ${primaryArtist}`);
   }
   if (primaryArtist && safeTitle && safeTitle !== title) {
     searches.push(`${primaryArtist} ${safeTitle}`);
@@ -952,6 +994,8 @@ function titleVariants(value) {
   const normalized = normalizeLookupText(value);
   const stripped = normalizeLookupText(stripSafeTitleSuffixes(value));
   const remixNormalized = normalizeLookupText(normalizeRemixDescriptors(value));
+  const masterless = normalizeLookupText(stripMasteringLabels(value));
+  if (masterless) variants.add(masterless);
   if (normalized) variants.add(normalized);
   if (stripped) variants.add(stripped);
   if (remixNormalized) variants.add(remixNormalized);
@@ -960,7 +1004,7 @@ function titleVariants(value) {
 
 function titleMatchesExactly(track, item) {
   const lookup = lookupTrack(track);
-  const targetVariants = titleVariants(lookup.title);
+  const targetVariants = new Set([...titleVariants(lookup.title), ...titleVariants(withoutAlbumPrefix(lookup.title, lookup.album))]);
   const actualVariants = titleVariants(item?.title);
   if ([...targetVariants].some((variant) => actualVariants.has(variant))) return true;
 
@@ -1017,12 +1061,12 @@ function artistMatchInfo(track, item) {
   const subtitle = normalizeLookupText(item?.subtitle);
   if (!artists.length || !subtitle) return { matched: 0, total: artists.length, ratio: 0 };
 
-  const matched = artists.filter((artist) => (
+  const matched = artists.filter((full) => [full, full.replace(/^the /, "")].some((artist) => (
     subtitle === artist ||
     subtitle.includes(` ${artist} `) ||
     subtitle.startsWith(`${artist} `) ||
     subtitle.endsWith(` ${artist}`)
-  )).length;
+  ))).length;
 
   return { matched, total: artists.length, ratio: matched / artists.length };
 }
@@ -1055,7 +1099,7 @@ function matchScore(track, item, options = {}) {
   const itemExtended = titleHasExtendedMix(item?.title);
 
   let score = 0;
-  if (titleExact) score += 12;
+  if (titleExact) score += title && itemTitle === title ? 13 : 12;
   else if (artistVersionTitle) score += 10;
   else if (sameBase) score += 5;
   else if (title && itemTitle.includes(title)) score += 2;
