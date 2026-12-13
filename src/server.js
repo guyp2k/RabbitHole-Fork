@@ -775,6 +775,7 @@ const {
   yearRangeUtil
 });
 const clients = new Set();
+const tvVoice = require("./tvVoice").createTvVoice({ clients });
 const STATE_UPDATE_DEBOUNCE_MS = 1000;
 const EVENT_STREAM_HEARTBEAT_MS = Math.max(5000, Number(process.env.EVENT_STREAM_HEARTBEAT_MS || 15000));
 let broadcastTimer = null;
@@ -1417,6 +1418,7 @@ async function handleApi(req, res, url) {
     }));
     res.statusCompact = url.searchParams.get("compact") === "1";
     const { app, ...playback } = eventPayload(stored);
+    tvVoice.watch(res, req, url);
     clients.add(res);
     res.write("data: ");
     for (const chunk of statusChunks(playback, app, stored, res.statusCompact)) res.write(chunk);
@@ -2264,6 +2266,10 @@ async function handleApi(req, res, url) {
   if (req.method !== "POST") return sendJson(res, 405, { error: "Method not allowed" });
 
   let body = await readJson(req);
+  if (req.method === "POST" && pathname === "/api/tv/voice") {
+    const result = tvVoice.deliver(body);
+    return sendJson(res, result.status, result.body);
+  }
   if (pathname === "/api/model/mode") {
     if (!modelRouter) return sendJson(res, 503, { error: "Model router is not initialized." });
     if (body.mode) modelRouter.setMode(body.mode);

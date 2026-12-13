@@ -228,6 +228,18 @@
     openMenu(model.queueMenu(tiles, source.total), returnTo);
   }
 
+  function searchFor(text) {
+    const query = String(text || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!query) return false;
+    browse.section[system()] = "search";
+    store.set(`browse.${system()}`, "search");
+    browse.stack = [];
+    browse.query = query;
+    $("tvSearch").value = query;
+    void load().then(() => app.focus(defaultFocus() || $("tvSearch")));
+    return true;
+  }
+
   function openSearch() {
     browse.section[system()] = "search";
     store.set(`browse.${system()}`, "search");
@@ -425,6 +437,6 @@
   });
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
-  window.tvBrowse = { openSearch, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
+  window.tvBrowse = { openSearch, searchFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused };
   if (app.state.view === "browse") { show(); app.render(); }
 })();

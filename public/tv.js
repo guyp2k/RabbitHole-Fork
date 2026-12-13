@@ -486,7 +486,13 @@
     if (state.card?.state === "playing") render();
   }
 
-  const events = new EventSource("/api/events?compact=1");
+  function voiceSearch(text) {
+    if (state.view !== "browse") setView("browse");
+    return window.tvBrowse?.searchFor(text) || false;
+  }
+
+  const events = new EventSource("/api/events?compact=1&tv=1");
+  events.addEventListener("voice", (event) => { try { voiceSearch(JSON.parse(event.data).query); } catch {} });
   events.onmessage = (event) => { try { applyRoon(JSON.parse(event.data)); } catch { say("Rabbit Hole sent an unreadable update."); } };
   events.onerror = () => { if (Date.now() - state.lastEventAt > 8000) getJson("/api/status/live").then(applyRoon).catch(() => {}); };
 
@@ -547,6 +553,7 @@
       const zone = state.zones.find((item) => item.zone_id === state.card?.id);
       return { system: "roon", zone, total: Number(zone?.queue_items_remaining) || 0 };
     },
+    voiceSearch,
     target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" })
   };
 
