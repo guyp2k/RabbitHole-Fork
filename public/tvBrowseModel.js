@@ -273,33 +273,43 @@
   }
 
   const IDLE_CHOICES = [0, 60000, 180000, 300000, 600000, 900000];
+  const RETURN_CHOICES = [0, 60000, 150000, 300000, 600000];
 
   function idleLabel(ms) {
-    const minutes = Math.round(Number(ms) / 60000);
+    const minutes = Math.round(Number(ms) / 30000) / 2;
     if (!(minutes > 0)) return "Off";
     return `${minutes} ${minutes === 1 ? "Minute" : "Minutes"}`;
   }
 
-  function settingsMenu(idleAfter) {
+  function settingsMenu(idleAfter, returnAfter) {
     return {
       title: "Settings",
       subtitle: "",
       actions: [
         { id: "theme", label: "Theme", call: { kind: "settings-theme" } },
-        { id: "idle", label: `Idle Screen: ${idleLabel(idleAfter)}`, call: { kind: "settings-idle" } }
+        { id: "idle", label: `Idle Screen: ${idleLabel(idleAfter)}`, call: { kind: "settings-idle" } },
+        { id: "return", label: `Back to Now Playing: ${idleLabel(returnAfter)}`, call: { kind: "settings-return" } }
       ],
       focus: 0
     };
   }
 
-  function idleMenu(current) {
-    const index = IDLE_CHOICES.indexOf(Number(current));
+  function choiceMenu(title, subtitle, choices, current, kind) {
+    const index = choices.indexOf(Number(current));
     return {
-      title: "Idle Screen",
-      subtitle: "Album art, song, clock and weather after no remote presses",
-      actions: IDLE_CHOICES.map((ms, i) => ({ id: String(ms), label: `${idleLabel(ms)}${i === index ? " (Current)" : ""}`, call: { kind: "idle", ms } })),
+      title,
+      subtitle,
+      actions: choices.map((ms, i) => ({ id: String(ms), label: `${idleLabel(ms)}${i === index ? " (Current)" : ""}`, call: { kind, ms } })),
       focus: Math.max(0, index)
     };
+  }
+
+  function idleMenu(current) {
+    return choiceMenu("Idle Screen", "Album art, song, clock and weather after no remote presses", IDLE_CHOICES, current, "idle");
+  }
+
+  function returnMenu(current) {
+    return choiceMenu("Back to Now Playing", "Leave Browse and close menus after no remote presses", RETURN_CHOICES, current, "return");
   }
 
   function roomMenu(rooms = [], current = "", system = "roon") {
@@ -344,5 +354,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
+  return { RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
 });

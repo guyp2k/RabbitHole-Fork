@@ -72,6 +72,7 @@ The ⚙ button opens **Settings**:
 
 - **Theme**: the same themes as the web page. The logo in the corner opens this menu too.
 - **Idle Screen**: Off, 1, 3, 5, 10 or 15 minutes (default 3). After that long without a remote press on Now Playing, the screen shows only the album art, the song, a large clock and the weather. Any key brings the controls back. Each TV keeps its own setting.
+- **Back to Now Playing**: Off, 1, 2.5, 5 or 10 minutes (default 2.5). After that long without a remote press or a voice command, Browse and any open menu close and the TV goes back to Now Playing, so a TV left on Browse still reaches the idle screen. Browse remembers its section; the search text is cleared.
 
 ![Idle screen](screenshots/tv-idle.jpg)
 
