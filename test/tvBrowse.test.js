@@ -19,6 +19,41 @@ test("the album query carries search text, a known sort, the chosen filters and 
   assert.equal(new URLSearchParams(browse.albumQuery({ filters: ["added"] })).get("added_within_days"), "30");
 });
 
+test("the album query limits albums to the chosen Roon library and leaves it out for All Libraries", () => {
+  assert.equal(new URLSearchParams(browse.albumQuery({ library: "  SACD " })).get("storage"), "SACD");
+  assert.equal(new URLSearchParams(browse.albumQuery({ library: "" })).has("storage"), false);
+  assert.equal(new URLSearchParams(browse.albumQuery({ library: "x".repeat(200) })).get("storage").length, 80);
+});
+
+test("the library chip names the chosen library, or All Libraries when none is chosen", () => {
+  assert.equal(browse.libraryLabel("Hi-Res"), "Library: Hi-Res");
+  assert.equal(browse.libraryLabel(""), "Library: All");
+});
+
+test("the library menu lists All Libraries first, then every library Roon reports with its album count, and focuses the current one", () => {
+  const focus = { totalAlbums: 3279, libraries: [{ name: "Lossless", albums: 2224 }, { name: "SACD", albums: 121 }, { name: "", albums: 4 }, { name: "DTS", albums: 1 }] };
+  const menu = browse.libraryMenu(focus, "SACD");
+  assert.equal(menu.title, "Library");
+  assert.deepEqual(menu.actions.map((action) => action.label), ["All Libraries · 3,279 Albums", "Lossless · 2,224 Albums", "SACD · 121 Albums (Current)", "DTS · 1 Album"]);
+  assert.deepEqual(menu.actions.map((action) => action.call), [{ kind: "library", name: "" }, { kind: "library", name: "Lossless" }, { kind: "library", name: "SACD" }, { kind: "library", name: "DTS" }]);
+  assert.equal(menu.focus, 2);
+  const all = browse.libraryMenu(focus, "");
+  assert.equal(all.actions[0].label, "All Libraries · 3,279 Albums (Current)");
+  assert.equal(all.focus, 0);
+  const gone = browse.libraryMenu(focus, "Gone");
+  assert.equal(gone.focus, 0);
+  assert.equal(gone.actions.some((action) => action.label.endsWith("(Current)")), false);
+});
+
+test("the TV Albums toolbar has a library chip that opens the library menu and reloads the albums for the chosen library", () => {
+  const source = read("tvBrowse.js");
+  assert.match(source, /tvLibrary: "", tvTool: "library"/);
+  assert.match(source, /getJson\("\/api\/roon-library\/focus"\)/);
+  assert.match(source, /call\.kind === "library"\)[\s\S]{0,200}browse\.library = call\.name;[\s\S]{0,80}store\.set\("browse\.library", browse\.library\)[\s\S]{0,40}void load\(\)/);
+  assert.match(source, /albumQuery\(\{ sort: browse\.sort, filters: browse\.filters, library: browse\.library, offset \}\)/);
+  assert.match(source, /browse\.sort, browse\.filters, browse\.library, browse\.query/);
+});
+
 test("the sort chip cycles through every sort and back to the first", () => {
   const seen = [];
   let sort = "added";

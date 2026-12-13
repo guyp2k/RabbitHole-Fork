@@ -44,13 +44,31 @@
   const PLAYLIST_ACTIONS = [["replace", "Play Now"], ["next", "Play Next"], ["append", "Add to Queue"]];
   const LYRION_ACTIONS = [["play", "Play Now"], ["next", "Play Next"], ["add", "Add to Queue"]];
 
-  function albumQuery({ text = "", sort = "added", filters = [], offset = 0 } = {}) {
+  function albumQuery({ text = "", sort = "added", filters = [], library = "", offset = 0 } = {}) {
     const params = new URLSearchParams();
     if (clean(text)) params.set("text", clean(text).slice(0, 120));
     if (ALBUM_SORTS.some((item) => item.id === sort)) params.set("sort", sort);
     for (const filter of ALBUM_FILTERS) if (filters.includes(filter.id)) params.set(...filter.param);
+    if (clean(library)) params.set("storage", clean(library).slice(0, 80));
     if (Number.isInteger(offset) && offset > 0) params.set("offset", String(offset));
     return params.toString();
+  }
+
+  function libraryLabel(library) {
+    return `Library: ${clean(library) || "All"}`;
+  }
+
+  function libraryMenu(focus = {}, current = "") {
+    const albums = (count) => { const n = Number(count) || 0; return `${n.toLocaleString("en-US")} ${n === 1 ? "Album" : "Albums"}`; };
+    const libraries = (Array.isArray(focus.libraries) ? focus.libraries : []).filter((library) => clean(library?.name));
+    const choices = [{ name: "", label: `All Libraries · ${albums(focus.totalAlbums)}` }, ...libraries.map((library) => ({ name: clean(library.name), label: `${clean(library.name)} · ${albums(library.albums)}` }))];
+    const index = choices.findIndex((choice) => choice.name === clean(current));
+    return {
+      title: "Library",
+      subtitle: "",
+      actions: choices.map((choice, i) => ({ id: choice.name || "all", label: `${choice.label}${i === index ? " (Current)" : ""}`, call: { kind: "library", name: choice.name } })),
+      focus: Math.max(0, index)
+    };
   }
 
   function nextSort(sort) {
@@ -299,5 +317,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
+  return { RAILS, ALBUM_FILTERS, albumQuery, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, idleLabel, IDLE_CHOICES };
 });
