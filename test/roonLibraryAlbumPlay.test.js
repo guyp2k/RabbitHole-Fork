@@ -94,6 +94,21 @@ test("two library albums with the same title and artist are refused instead of g
   assert.deepEqual(opened, []);
 });
 
+test("two library albums with the same title and artist play the exact copy picked, by its key, on the zone's name, and radio is still refused", async () => {
+  for (const action of ["play", "next", "queue"]) {
+    const { client, pressed, opened } = libraryRoon(shelf);
+    const asked = [];
+    const result = await client.playLibraryAlbum({ title: "Rumours", artists: ["Fleetwood Mac"], exact: async (...args) => { asked.push(args); return { success: true, action }; } }, "zone-1", action);
+    assert.deepEqual(result, { success: true, action });
+    assert.deepEqual(asked, [[action, "HQPd"]]);
+    assert.deepEqual([pressed, opened], [[], []]);
+  }
+  const { client } = libraryRoon(shelf);
+  const radio = await client.playLibraryAlbum({ title: "Rumours", artists: ["Fleetwood Mac"], exact: async () => assert.fail("radio has no exact play") }, "zone-1", "radio");
+  assert.equal(radio.success, false);
+  assert.match(radio.reason, /2 albums in your Roon library are called "Rumours"/);
+});
+
 test("an album that is not in Roon's library is reported, never replaced by a near match", async () => {
   const { client, pressed } = libraryRoon(shelf);
   const result = await client.playLibraryAlbum({ title: "Silk Degrees (Remastered)", artists: ["Boz Scaggs"] }, "zone-1", "play");

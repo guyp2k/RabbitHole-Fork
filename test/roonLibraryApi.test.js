@@ -61,10 +61,10 @@ test("play takes the album's title and artists from Roon itself, not from what t
   const h = harness({
     body: { key: "1287727", zoneId: "zone-1", action: "queue", title: "Something Else", artists: ["Someone"] },
     deepRoon: { roon_album: ({ key }) => ({ album: { ...row, key }, artists: [{ key: "9", name: "Boz Scaggs" }, { key: "10", name: "Various Artists" }] }) },
-    roon: { playLibraryAlbum: async (album, zoneId, action) => { played.push({ album, zoneId, action }); return { success: true, action: "Queue" }; } }
+    roon: { playLibraryAlbum: async ({ exact, ...album }, zoneId, action) => { played.push({ album, zoneId, action, exact: typeof exact }); return { success: true, action: "Queue" }; } }
   });
   await h.post("/api/roon-library/play");
-  assert.deepEqual(played, [{ album: { title: "Silk Degrees", artists: ["Boz Scaggs", "Various Artists"] }, zoneId: "zone-1", action: "queue" }]);
+  assert.deepEqual(played, [{ album: { title: "Silk Degrees", artists: ["Boz Scaggs", "Various Artists"] }, zoneId: "zone-1", action: "queue", exact: "function" }]);
   assert.deepEqual(h.calls, [{ name: "roon_album", args: { key: "1287727" } }]);
   assert.equal(h.replies[0].status, 200);
 });
@@ -82,6 +82,25 @@ test("a refused or failed play is a 409 with Roon's reason, and an unknown actio
   await bad.post("/api/roon-library/play");
   assert.equal(bad.replies[0].status, 400);
   assert.deepEqual(bad.calls, []);
+});
+
+test("the route gives Roon a way to play the exact album key, which Deep Roon plays on the named zone and reports when Roon did not start it", async () => {
+  let exact;
+  const h = harness({
+    body: { key: "928559", zoneId: "zone-1", action: "play" },
+    deepRoon: { roon_album: () => ({ album: row, artists: [] }), roon_play: ({ mode }) => ({ started: mode !== "now" || h.started }) },
+    roon: { playLibraryAlbum: async (album) => { exact = album.exact; return album.exact("play", "Marantz AV10"); } }
+  });
+  h.started = true;
+  await h.post("/api/roon-library/play");
+  assert.deepEqual(h.calls[1], { name: "roon_play", args: { key: "928559", zone: "Marantz AV10", mode: "now" } });
+  assert.deepEqual(h.replies[0], { status: 200, payload: { success: true, action: "play", match: { title: "Silk Degrees", subtitle: "Boz Scaggs" } } });
+  for (const [action, mode] of [["next", "next"], ["queue", "queue"]]) {
+    await exact(action, "Den");
+    assert.deepEqual(h.calls.at(-1).args, { key: "928559", zone: "Den", mode });
+  }
+  h.started = false;
+  assert.deepEqual(await exact("play", "Den"), { success: false, reason: "Roon did not start Silk Degrees on Den." });
 });
 
 test("when Deep Roon is not set up the tab says so with a 503 instead of an empty library", async () => {
