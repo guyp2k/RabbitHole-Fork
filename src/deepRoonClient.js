@@ -4,6 +4,7 @@ const READ_TOOLS = new Set([
   "roon_library", "roon_focus", "roon_search", "roon_album", "roon_review", "roon_versions",
   "roon_top", "roon_history", "roon_similar", "roon_daily_picks", "roon_new_for_you", "roon_track_files", "roon_status", "roon_waveform"
 ]);
+const PLAY_TOOLS = new Set(["roon_play"]);
 
 function unavailable(message) {
   return Object.assign(new Error(message), { statusCode: 503 });
@@ -64,7 +65,7 @@ class DeepRoonClient {
   }
 
   async call(name, args = {}) {
-    if (!READ_TOOLS.has(name)) throw new Error(`Deep Roon tool ${name} is not on Rabbit Hole's read-only allowlist.`);
+    if (!READ_TOOLS.has(name) && !PLAY_TOOLS.has(name)) throw new Error(`Deep Roon tool ${name} is not on Rabbit Hole's allowlist.`);
     if (!this.enabled) throw unavailable("Deep Roon MCP is not configured: set DEEP_ROON_URL.");
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const sessionId = await this.session();
@@ -87,4 +88,4 @@ class DeepRoonClient {
   }
 }
 
-module.exports = { DeepRoonClient, READ_TOOLS };
+module.exports = { DeepRoonClient, READ_TOOLS, PLAY_TOOLS };
