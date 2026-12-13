@@ -43,6 +43,14 @@ class VoiceSearchTest {
     }
 
     @Test
+    fun googleTvVoiceInputIsChosenDirectlySoAndroidDoesNotAskWhichAppShouldListen() {
+        assertEquals("com.google.android.katniss", VoiceSearch.recognizerPackage(listOf("com.google.android.tts", "com.google.android.katniss")))
+        assertEquals("com.example.voice", VoiceSearch.recognizerPackage(listOf("com.google.android.tts", "com.example.voice")))
+        assertEquals("com.google.android.tts", VoiceSearch.recognizerPackage(listOf("com.google.android.tts")))
+        assertNull(VoiceSearch.recognizerPackage(emptyList()))
+    }
+
+    @Test
     fun startListensOnlyWhenTheBoxHasASpeechRecognizer() {
         var listened = 0
         VoiceSearch({ false }) { listened++ }.start()

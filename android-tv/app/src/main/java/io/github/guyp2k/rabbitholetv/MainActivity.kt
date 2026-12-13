@@ -102,10 +102,16 @@ class MainActivity : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
-    private fun voiceIntent(): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt))
-        .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+    private fun voiceIntent(): Intent {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt))
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        @Suppress("DEPRECATION")
+        val listeners = packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }
+        VoiceSearch.recognizerPackage(listeners)?.let { intent.setPackage(it) }
+        return intent
+    }
 
     private fun canListen(): Boolean = voiceIntent().resolveActivity(packageManager) != null
 

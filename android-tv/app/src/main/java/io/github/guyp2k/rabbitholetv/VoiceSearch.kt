@@ -14,6 +14,13 @@ class VoiceSearch(private val canListen: () -> Boolean, private val listen: () -
 
     companion object {
         private val KEYS = setOf(KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_F1)
+        private const val TV_VOICE = "com.google.android.katniss"
+        private const val TEXT_TO_SPEECH = "com.google.android.tts"
+
+        fun recognizerPackage(packages: List<String>): String? {
+            val listeners = packages.distinct()
+            return listeners.firstOrNull { it == TV_VOICE } ?: listeners.firstOrNull { it != TEXT_TO_SPEECH } ?: listeners.firstOrNull()
+        }
 
         fun isVoiceKey(keyCode: Int): Boolean = keyCode in KEYS
 
