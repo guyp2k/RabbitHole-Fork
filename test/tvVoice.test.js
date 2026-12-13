@@ -65,7 +65,7 @@ test("the event stream remembers whether it is a TV page and its IPv4 address, u
 
 test("the server wires the voice route and the TV page listens for voice events on its own TV stream", () => {
   const server = fs.readFileSync(path.join(__dirname, "..", "src", "server.js"), "utf8");
-  assert.match(server, /tvVoice\.watch\(res, req, url\);\s*clients\.add\(res\);/);
+  assert.match(server, /tvVoice\.watch\(res, req, url\);\n\s*(?:if \(res\.tvPage\) res\.write\(`event: build[^\n]*\n\s*)?clients\.add\(res\);/);
   assert.match(server, /req\.method === "POST" && pathname === "\/api\/tv\/voice"\) \{\s*const result = tvVoice\.deliver\(body\);\s*return sendJson\(res, result\.status, result\.body\);/);
   const page = fs.readFileSync(path.join(__dirname, "..", "public", "tv.js"), "utf8");
   assert.match(page, /new EventSource\("\/api\/events\?compact=1&tv=1"\)/);

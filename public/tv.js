@@ -512,6 +512,14 @@
   }
 
   const events = new EventSource("/api/events?compact=1&tv=1");
+  let pageBuild = "";
+  events.addEventListener("build", (event) => {
+    try {
+      const build = String(JSON.parse(event.data).build || "");
+      if (pageBuild && build && build !== pageBuild) reloadKeepingFocus(document.activeElement);
+      else if (build) pageBuild = build;
+    } catch {}
+  });
   events.addEventListener("voice", (event) => { try { const voice = JSON.parse(event.data); if (voice.action === "play") voicePlay(voice.query); else voiceSearch(voice.query); } catch {} });
   events.onmessage = (event) => { try { applyRoon(JSON.parse(event.data)); } catch { say("Rabbit Hole sent an unreadable update."); } };
   events.onerror = () => { if (Date.now() - state.lastEventAt > 8000) getJson("/api/status/live").then(applyRoon).catch(() => {}); };
