@@ -33,6 +33,7 @@ class VoiceSearch(private val canListen: () -> Boolean, private val listen: () -
                     c == '"' -> out.append("\\\"")
                     c == '\\' -> out.append("\\\\")
                     c == '<' -> out.append("\\u003c")
+                    c == '>' -> out.append("\\u003e")
                     c.code < 0x20 || c == '\u2028' || c == '\u2029' -> out.append(String.format("\\u%04x", c.code))
                     else -> out.append(c)
                 }
