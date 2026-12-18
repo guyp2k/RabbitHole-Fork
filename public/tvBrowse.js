@@ -119,7 +119,7 @@
 
   function renderGrid(sections, append = false) {
     const grid = $("tvGrid");
-    if (!append) { grid.replaceChildren(); browse.tiles = []; grid.scrollTop = 0; }
+    if (!append) { grid.replaceChildren(); browse.tiles = []; grid.scrollTop = 0; showSectionLabel(); }
     let box = append && grid.lastElementChild?.classList.contains("tvGridSection") ? grid.lastElementChild : grid;
     for (const part of sections) {
       if (!append) box = part.title ? grid.appendChild(el("section", { className: "tvGridSection" }, [el("h3", { className: "tvGridHeading", textContent: part.title })])) : grid;
@@ -133,6 +133,16 @@
         ]));
       }
     }
+  }
+
+  function showSectionLabel() {
+    const grid = $("tvGrid");
+    const top = grid.getBoundingClientRect().top;
+    let current = null;
+    for (const part of grid.querySelectorAll(".tvGridSection")) if (part.firstElementChild.getBoundingClientRect().bottom <= top + 1) current = part;
+    const label = $("tvSectionLabel");
+    label.hidden = !current;
+    label.textContent = current ? current.firstElementChild.textContent : "";
   }
 
   async function fetchSections(offset = 0) {
@@ -497,6 +507,7 @@
 
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
+  $("tvGrid").addEventListener("scroll", showSectionLabel, { passive: true });
   window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused, leave };
   if (app.state.view === "browse") { show(); app.render(); }
 })();
