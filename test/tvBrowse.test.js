@@ -350,11 +350,25 @@ test("voice play uses the same corrected search, the library first, then TIDAL, 
   assert.match(read("tv.js"), /function voicePlay\(text\) \{\s*if \(state\.view !== "browse"\) setView\("browse"\);\s*return window\.tvBrowse\?\.playFor\(text\) \|\| false;/);
 });
 
-test("a section heading stays pinned at the top of the results while its section scrolls, and a focused tile is scrolled clear of it", () => {
+test("a section heading is a light rounded pill the width of its text that stays pinned at the top while its section scrolls, and a focused tile is scrolled clear of it", () => {
   const css = read("tv.css");
   const heading = css.match(/\.tvGridHeading \{([^}]*)\}/)[1];
-  assert.match(heading, /position: sticky; top: -1\.2vw; z-index: 2;/);
-  assert.match(heading, /background: rgba\(8, 7, 15, 0\.86\);/);
+  assert.match(heading, /justify-self: start; position: sticky; top: 0; z-index: 2;/);
+  assert.match(heading, /border-radius: 999px;/);
+  assert.match(heading, /color: #fff; background: rgba\(216, 177, 255, 0\.22\);/);
+  assert.equal(/rgba\(8, 7, 15|rgba\(22, 18, 34/.test(heading), false);
   assert.match(css.match(/\.tvGrid \{([^}]*)\}/)[1], /overflow: auto;[^}]*scroll-padding-top: 3\.2em;/);
-  assert.match(read("tv.html"), /\/tv\.css\?v=13"/);
+  assert.match(read("tv.html"), /\/tv\.css\?v=14"/);
+});
+
+test("each titled section is its own grid box, so a section's heading leaves the top when the next section's heading arrives", () => {
+  const source = read("tvBrowse.js");
+  assert.match(source, /let box = append && grid\.lastElementChild\?\.classList\.contains\("tvGridSection"\) \? grid\.lastElementChild : grid;/);
+  assert.match(source, /if \(!append\) box = part\.title \? grid\.appendChild\(el\("section", \{ className: "tvGridSection" \}, \[el\("h3", \{ className: "tvGridHeading", textContent: part\.title \}\)\]\)\) : grid;/);
+  assert.match(source, /box\.append\(el\("button", \{ type: "button", className: "tvTile"/);
+  assert.equal(/grid\.append\(el\("h3"/.test(source), false);
+  const css = read("tv.css");
+  assert.equal(css.match(/\.tvGridSection \{([^}]*)\}/)[1].trim(), css.match(/\.tvGrid \{[^}]*?(grid-template-columns: [^;]+;)/)[1] === "grid-template-columns: repeat(6, minmax(0, 1fr));"
+    ? "grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3vh 1.6vw; align-content: start;" : "columns differ from .tvGrid");
+  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=17"/);
 });
