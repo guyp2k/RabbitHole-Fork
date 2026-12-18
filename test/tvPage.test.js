@@ -486,3 +486,10 @@ test("the TV page shows Roon's signal path chips, chain and grade, asks again wh
   assert.match(page, /const sourceKey = card && state\.system === "roon" && card\.title \? `\$\{card\.id\}\|\$\{card\.trackKey\}\|\$\{card\.state === "playing"\}` : "";/);
   assert.match(read("tv.css"), /\.tvSignal \.tvGrade::before \{/);
 });
+
+test("on a Roon zone the signal chain starts with where Roon says the track comes from, and leaves it out when Roon did not say", () => {
+  const source = read("tv.js");
+  assert.match(source, /const parts = \[state\.system === "roon" \? state\.source\?\.content : "", state\.system === "roon" \? "Roon" : "Lyrion", card\.room\];/);
+  assert.match(source, /parts\.filter\(Boolean\)\.forEach/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=20"/);
+});

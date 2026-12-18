@@ -57,19 +57,26 @@ function channelsText(channels) {
   return count > 2 ? `${count} Channels` : "";
 }
 
+function contentOf(path) {
+  const source = (Array.isArray(path?.steps) ? path.steps : []).find(step => step.step === "Source");
+  const raw = String(source?.ContentSource || "").trim();
+  return CONTENT[raw.toLowerCase()] || raw;
+}
+
 function roonPathFormat(path) {
   const steps = Array.isArray(path?.steps) ? path.steps : [];
   const source = steps.find(step => step.step === "Source");
   if (!source) return NOTHING;
   const head = formatText({ codec: String(source.Format || "").toUpperCase(), rateHz: source.SampleRate, bits: source.BitsPerSample });
   const bitrate = Number(source.BitRate) > 0 ? `${Number(source.BitRate)} kbps` : "";
-  const content = CONTENT[String(source.ContentSource || "").toLowerCase()] || String(source.ContentSource || "");
+  const content = contentOf(path);
   const device = steps.find(step => step.Device);
   const output = steps.find(step => step.step === "Output");
   return {
     format: [head, bitrate].filter(Boolean).join(" · ") || null,
     from: "roon",
-    chips: [head, channelsText(source.Channels), bitrate, content].filter(Boolean),
+    chips: [head, channelsText(source.Channels), bitrate].filter(Boolean),
+    content,
     quality: String(path.quality || ""),
     device: String(device?.Device || ""),
     output: String(output?.OutputType || ""),
@@ -84,14 +91,19 @@ function createRoonSourceFormat({ getZone, hqplayerZones, control, signalPath })
     const track = nowPlayingTrack(zone);
     if (!track) return NOTHING;
 
+    const pathFor = signalPath(zone.display_name)
+      .then(paths => (paths?.zones || []).find(entry => entry.zone === zone.display_name) || null)
+      .catch(() => null);
     const host = hqplayerZones.get(zone.display_name);
     if (host) {
       const source = (await control.status(host).catch(() => null))?.source;
-      if (source?.rate) return { format: formatText({ codec: MIME_CODECS[source.mime] || "", rateHz: source.rate, bits: source.bits }), from: "hqplayer" };
+      if (source?.rate) {
+        const content = contentOf(await pathFor);
+        return { format: formatText({ codec: MIME_CODECS[source.mime] || "", rateHz: source.rate, bits: source.bits }), from: "hqplayer", ...(content ? { content } : {}) };
+      }
     }
 
-    const paths = await signalPath(zone.display_name).catch(() => null);
-    const path = (paths?.zones || []).find(entry => entry.zone === zone.display_name);
+    const path = await pathFor;
     return path ? roonPathFormat(path) : NOTHING;
   };
 }
