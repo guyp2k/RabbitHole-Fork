@@ -480,7 +480,16 @@
     return $("tvRail").querySelector('[aria-current="true"]') || $("tvGrid").querySelector("[data-tv-tile]");
   }
 
+  function showHeadingFor(element) {
+    const heading = element.closest(".tvGridSection")?.firstElementChild;
+    const first = heading?.nextElementSibling;
+    if (!first || element.getBoundingClientRect().top - first.getBoundingClientRect().top > 1) return;
+    const above = heading.getBoundingClientRect().top - $("tvGrid").getBoundingClientRect().top;
+    if (above < 0) $("tvGrid").scrollTop += above;
+  }
+
   function focused(element) {
+    if (element?.dataset.tvTile !== undefined) showHeadingFor(element);
     if (element?.dataset.tvTile === undefined || !browse.more || browse.loading) return;
     if (Number(element.dataset.tvTile) >= browse.tiles.length - 12) void load({ append: true });
   }
