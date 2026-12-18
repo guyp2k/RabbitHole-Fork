@@ -29,22 +29,30 @@ function harness({ zones = [zone("HQPd"), zone("DMP-A10")], hqp = new Map([["HQP
   return { resolve, calls };
 }
 
-test("an HQPlayer zone shows the rate and bit depth HQPlayer is receiving, without asking Roon's signal path", async () => {
-  const { resolve, calls } = harness();
-  assert.deepEqual(await resolve("z-HQPd"), { format: "44.1 kHz / 16-bit", from: "hqplayer" });
+test("an HQPlayer zone shows the rate and bit depth HQPlayer is receiving, and where Roon says the track comes from", async () => {
+  const { resolve, calls } = harness({ path: { ...dmpPath, zone: "HQPd" } });
+  assert.deepEqual(await resolve("z-HQPd"), { format: "44.1 kHz / 16-bit", from: "hqplayer", content: "Library" });
   assert.deepEqual(calls.hqp, ["192.168.60.76"]);
-  assert.equal(calls.roon.length, 0);
+  assert.deepEqual(calls.roon, ["HQPd"]);
+  const tidal = { ...dmpPath, zone: "HQPd", steps: [{ ...dmpPath.steps[0], ContentSource: "tidal" }, ...dmpPath.steps.slice(1)] };
+  assert.equal((await harness({ path: tidal }).resolve("z-HQPd")).content, "TIDAL");
+});
+
+test("an HQPlayer zone still shows HQPlayer's format with no source when Roon's signal path does not answer, rather than a guessed source", async () => {
+  for (const path of [new Error("Deep Roon down"), null, { ...dmpPath, zone: "HQPd", steps: [] }]) {
+    assert.deepEqual(await harness({ path }).resolve("z-HQPd"), { format: "44.1 kHz / 16-bit", from: "hqplayer" });
+  }
 });
 
 test("an HQPlayer DSD input is shown in MHz at 1-bit and a file codec is named from its MIME type", async () => {
   assert.equal((await harness({ source: { rate: 2822400, bits: 1, mime: "audio/x-dsf" } }).resolve("z-HQPd")).format, "DSD · 2.8224 MHz / 1-bit");
 });
 
-test("a Roon zone shows what Roon's own signal path says: file format, channels, bitrate, source, grade, device and output", async () => {
+test("a Roon zone shows what Roon's own signal path says: file format, channels and bitrate as chips, the source on its own, grade, device and output", async () => {
   const { resolve, calls } = harness();
   assert.deepEqual(await resolve("z-DMP-A10"), {
     format: "FLAC · 44.1 kHz / 16-bit · 794 kbps", from: "roon",
-    chips: ["FLAC · 44.1 kHz / 16-bit", "Stereo", "794 kbps", "Library"],
+    chips: ["FLAC · 44.1 kHz / 16-bit", "Stereo", "794 kbps"], content: "Library",
     quality: "lossless", device: "Eversolo DMP-A10", output: "Analog", processing: [], clipping: false
   });
   assert.deepEqual(calls.roon, ["DMP-A10"]);
@@ -59,7 +67,8 @@ test("steps between the file and the device are listed by name in order, and cli
     { step: "Output", quality: "enhanced", OutputType: "HDMI" }
   ] };
   const result = await harness({ path }).resolve("z-DMP-A10");
-  assert.deepEqual(result.chips, ["DSF · 2.8224 MHz / 1-bit", "6 Channels", "Qobuz"]);
+  assert.deepEqual(result.chips, ["DSF · 2.8224 MHz / 1-bit", "6 Channels"]);
+  assert.equal(result.content, "Qobuz");
   assert.equal(result.format, "DSF · 2.8224 MHz / 1-bit");
   assert.deepEqual([result.quality, result.device, result.output, result.processing, result.clipping], ["enhanced", "Marantz AV10", "HDMI", ["Sample Rate Conversion", "Volume"], true]);
 });
