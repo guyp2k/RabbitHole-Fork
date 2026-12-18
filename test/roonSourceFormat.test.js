@@ -53,7 +53,7 @@ test("a Roon zone shows what Roon's own signal path says: file format, channels 
   assert.deepEqual(await resolve("z-DMP-A10"), {
     format: "FLAC · 44.1 kHz / 16-bit · 794 kbps", from: "roon",
     chips: ["FLAC · 44.1 kHz / 16-bit", "Stereo", "794 kbps"], content: "Library",
-    quality: "lossless", device: "Eversolo DMP-A10", output: "Analog", processing: [], clipping: false
+    quality: "lossless", device: "Eversolo DMP-A10", output: "Analog", deviceRate: { rate: 44100, dsd: false }, processing: [], clipping: false
   });
   assert.deepEqual(calls.roon, ["DMP-A10"]);
 });
@@ -189,4 +189,13 @@ test("the Roon waveform route never names Lyrion", () => {
   const module = fs.readFileSync(path.join(__dirname, "..", "src", "roonWaveform.js"), "utf8");
   assert.doesNotMatch(route, /Lyrion|LMS/);
   assert.doesNotMatch(module.match(/const NOTHING_PLAYING = .*\n.*\n/)[0], /Lyrion|LMS|library/i);
+});
+
+test("a Roon path tells the TV the rate reaching the device only when Roon converts nothing on the way: the file's own rate, DSD marked, and nothing once a rate or DSD/PCM conversion step is in the path", async () => {
+  const src = dmpPath.steps[0], tail = dmpPath.steps.slice(1);
+  const rateOf = async (steps) => (await harness({ path: { ...dmpPath, steps } }).resolve("z-DMP-A10")).deviceRate;
+  assert.deepEqual(await rateOf([{ ...src, SampleRate: 96000, BitsPerSample: 24 }, ...tail]), { rate: 96000, dsd: false });
+  assert.deepEqual(await rateOf([{ ...src, Format: "Dsf", SampleRate: 5644800, BitsPerSample: 1 }, ...tail]), { rate: 5644800, dsd: true });
+  assert.deepEqual(await rateOf([src, { step: "Volume", quality: "enhanced" }, ...tail]), { rate: 44100, dsd: false });
+  for (const step of ["SampleRateConversion", "DsdToPcm", "PcmToDsd"]) assert.equal(await rateOf([src, { step, quality: "enhanced" }, ...tail]), undefined, step);
 });

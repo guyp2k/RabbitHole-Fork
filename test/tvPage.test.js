@@ -490,18 +490,46 @@ test("the TV page shows Roon's signal path chips, chain and grade, asks again wh
 test("on a Roon zone the signal chain starts with where Roon says the track comes from, and leaves it out when Roon did not say", () => {
   const source = read("tv.js");
   assert.match(source, /const parts = \[state\.system === "roon" \? state\.source\?\.content : "", state\.system === "roon" \? "Roon" : "Lyrion", card\.room\];/);
-  assert.match(source, /parts\.filter\(Boolean\)\.forEach/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=21"/);
+  assert.match(source, /shown = parts\.filter\(Boolean\)/);
+  assert.match(source, /shown\.forEach\(\(part, index\) =>/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=22"/);
 });
 
 test("Up and Down from a result move through the result rows first, scrolled out of view or not, and only leave the results from the top or bottom row", () => {
   const source = read("tv.js");
   assert.match(source, /const grid = \(direction === "up" \|\| direction === "down"\) && from\.closest\("#tvGrid"\);/);
   assert.match(source, /const best = \(grid && pick\(\[\.\.\.grid\.querySelectorAll\("\[data-tv-focus\]"\)\]\.filter\(focusable\)\)\) \|\| pick\(candidates\(\)\);/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=21"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=22"/);
   const tile = (x, y) => ({ rect: { left: x, top: y, width: 200, height: 200 } });
   const from = { left: 400, top: 640, width: 200, height: 200 };
   const above = tile(400, 330), key = tile(400, 420);
   assert.equal(tv.nextFocus(from, [above, key], "up"), key);
   assert.equal(tv.nextFocus(from, [above], "up"), above);
+});
+
+test("the last chip of the chain lights like a DAC LED on every player: PCM up to 48 kHz yellow, higher PCM white, DSD64 and DSD128 cyan, DSD256 and up red, and stays dark when the rate is not known", () => {
+  const led = (rate, dsd) => tv.rateLed({ rate, dsd });
+  assert.equal(led(44100, false), "yellow");
+  assert.equal(led(48000, false), "yellow");
+  assert.equal(led(88200, false), "white");
+  assert.equal(led(768000, false), "white");
+  assert.equal(led(2822400, true), "cyan");
+  assert.equal(led(6144000, true), "cyan");
+  assert.equal(led(11289600, true), "red");
+  assert.equal(led(22579200, true), "red");
+  assert.equal(led(3000000, true), "");
+  assert.equal(tv.rateLed(), "");
+  assert.equal(tv.deviceLed("roon", { rate: 22579200, mode: "SDM" }, null, null), "red");
+  assert.equal(tv.deviceLed("lyrion", { rate: 352800, mode: "PCM" }, null, { sampleRate: "44100" }), "white");
+  assert.equal(tv.deviceLed("roon", null, { deviceRate: { rate: 96000, dsd: false } }, null), "white");
+  assert.equal(tv.deviceLed("roon", null, { chips: ["FLAC"] }, null), "");
+  assert.equal(tv.deviceLed("lyrion", null, null, { sampleRate: "44100", format: "flc" }), "yellow");
+  assert.equal(tv.deviceLed("lyrion", null, null, { sampleRate: "5644800", format: "dsf" }), "cyan");
+  assert.equal(tv.deviceLed("lyrion", null, null, {}), "");
+  const source = read("tv.js");
+  assert.match(source, /led = model\.deviceLed\(state\.system, h, state\.source, state\.lyrionStatus\?\.nowPlaying\?\.details\)/);
+  assert.match(source, /if \(led && index === shown\.length - 1\) bold\.dataset\.led = led;/);
+  const css = read("tv.css");
+  for (const [name, color] of [["yellow", "#ffd84a"], ["white", "#ffffff"], ["cyan", "#3fe0ff"], ["red", "#ff4a4a"]]) assert.ok(css.includes(`.tvChain b[data-led="${name}"] { --led: ${color}; }`), name);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=10"[\s\S]*\/tv\.js\?v=22"/);
 });

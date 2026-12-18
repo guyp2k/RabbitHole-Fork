@@ -102,10 +102,12 @@
     const output = h && h.rate ? hqplayerRows(h)[0]?.[1].split(" · ")[0] : "";
     if (output) parts.push("HQPlayer", output);
     else if (state.system === "roon") parts.push(state.source?.device, state.source?.output);
-    const nodes = [];
-    parts.filter(Boolean).forEach((part, index) => {
+    const nodes = [], shown = parts.filter(Boolean), led = model.deviceLed(state.system, h, state.source, state.lyrionStatus?.nowPlaying?.details);
+    shown.forEach((part, index) => {
       if (index) { const arrow = document.createElement("i"); arrow.textContent = "→"; nodes.push(arrow); }
-      const bold = document.createElement("b"); bold.textContent = part; nodes.push(bold);
+      const bold = document.createElement("b"); bold.textContent = part;
+      if (led && index === shown.length - 1) bold.dataset.led = led;
+      nodes.push(bold);
     });
     box.replaceChildren(...nodes);
     box.hidden = false;

@@ -63,6 +63,12 @@ function contentOf(path) {
   return CONTENT[raw.toLowerCase()] || raw;
 }
 
+function deviceRate(source, steps) {
+  const rate = Number(source.SampleRate) || 0;
+  if (!rate || steps.some(step => /rate|dsd|pcm|resampl|conver/i.test(String(step.step || "")) && step.step !== "Source")) return {};
+  return { deviceRate: { rate, dsd: Number(source.BitsPerSample) === 1 || /^(dsf|dff|dsd)$/i.test(String(source.Format || "")) } };
+}
+
 function roonPathFormat(path) {
   const steps = Array.isArray(path?.steps) ? path.steps : [];
   const source = steps.find(step => step.step === "Source");
@@ -80,6 +86,7 @@ function roonPathFormat(path) {
     quality: String(path.quality || ""),
     device: String(device?.Device || ""),
     output: String(output?.OutputType || ""),
+    ...deviceRate(source, steps),
     processing: steps.filter(step => step !== source && step !== output && !step.Device).map(step => stepName(step.step)).filter(Boolean),
     clipping: path.clipping === true
   };
