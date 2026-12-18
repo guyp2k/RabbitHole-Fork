@@ -163,11 +163,25 @@
     return rate <= 48000 ? "yellow" : "white";
   }
 
+  function deviceRate(system, h, source, lyrion) {
+    if (h && h.rate) return { rate: Number(h.rate), dsd: /dsd|sdm/i.test(h.mode || "") };
+    if (system === "roon") return Number(source?.deviceRate?.rate) > 0 ? { rate: Number(source.deviceRate.rate), dsd: !!source.deviceRate.dsd } : null;
+    if (system === "lyrion") return Number(lyrion?.sampleRate) > 0 ? { rate: Number(lyrion.sampleRate), dsd: /^(dsf|dff|dsd)$/i.test(clean(lyrion?.format)) } : null;
+    return null;
+  }
+
   function deviceLed(system, h, source, lyrion) {
-    if (h && h.rate) return rateLed({ rate: h.rate, dsd: /dsd|sdm/i.test(h.mode || "") });
-    if (system === "roon") return rateLed(source?.deviceRate || {});
-    if (system === "lyrion") return rateLed({ rate: lyrion?.sampleRate, dsd: /^(dsf|dff|dsd)$/i.test(clean(lyrion?.format)) });
-    return "";
+    return rateLed(deviceRate(system, h, source, lyrion) || {});
+  }
+
+  function rateLabel({ rate, dsd } = {}) {
+    rate = Number(rate) || 0;
+    if (!rate) return "";
+    if (dsd) {
+      const multiple = rate % 44100 === 0 ? rate / 44100 : rate % 48000 === 0 ? rate / 48000 : 0;
+      return multiple ? `DSD${multiple}` : "DSD";
+    }
+    return rate >= 1e6 ? `${+(rate / 1e6).toFixed(4)} MHz` : `${+(rate / 1000).toFixed(1)} kHz`;
   }
 
   function roonQuality(source) {
@@ -316,5 +330,5 @@
     return menu ? `[${menu}]` : "";
   }
 
-  return { focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  return { focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });
