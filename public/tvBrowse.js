@@ -120,12 +120,13 @@
   function renderGrid(sections, append = false) {
     const grid = $("tvGrid");
     if (!append) { grid.replaceChildren(); browse.tiles = []; grid.scrollTop = 0; }
+    let box = append && grid.lastElementChild?.classList.contains("tvGridSection") ? grid.lastElementChild : grid;
     for (const part of sections) {
-      if (part.title && !append) grid.append(el("h3", { className: "tvGridHeading", textContent: part.title }));
+      if (!append) box = part.title ? grid.appendChild(el("section", { className: "tvGridSection" }, [el("h3", { className: "tvGridHeading", textContent: part.title })])) : grid;
       for (const tile of part.tiles) {
         const index = browse.tiles.push(tile) - 1;
         const art = tile.art ? el("img", { src: tile.art, alt: "", loading: "lazy", decoding: "async" }) : el("span", { className: "tvTileBlank", textContent: (tile.title || "?").slice(0, 1) });
-        grid.append(el("button", { type: "button", className: "tvTile", dataset: { tvFocus: "", tvTile: String(index) }, "aria-label": [tile.title, tile.subtitle].filter(Boolean).join(", ") }, [
+        box.append(el("button", { type: "button", className: "tvTile", dataset: { tvFocus: "", tvTile: String(index) }, "aria-label": [tile.title, tile.subtitle].filter(Boolean).join(", ") }, [
           el("span", { className: "tvTileArt" }, [art]),
           el("span", { className: "tvTileTitle", textContent: tile.title }),
           el("span", { className: "tvTileSub", textContent: tile.note || tile.subtitle })
