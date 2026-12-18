@@ -36,7 +36,7 @@ The button next to Settings picks the Roon zone or Lyrion player. Each TV rememb
 
 | Section | What it shows |
 |---------|---------------|
-| Search | Your Roon albums by title or artist. Type with the D-pad keyboard on screen (results update when you pause), the TV's own keyboard, or say "search ..." into a remote whose mic goes to Home Assistant |
+| Search | Albums by title or artist: your Roon library first, then From TIDAL (up to 24 albums you do not already own). Type with the D-pad keyboard on screen (results update when you pause), the TV's own keyboard, or say "search ..." into a remote whose mic goes to Home Assistant |
 | Albums | Your Roon library, narrowed to one of your Roon storage libraries (Library chip, remembered on the TV), sorted by Added, Artist, Title, Released, Most Played or Random, filtered by Favorites, Added 30 Days or Unplayed 90 Days |
 | Recently Played, Most Played, Daily Picks | Rabbit Hole's album shelves |
 | Playlists | Your Roon playlists, each with the cover of its first track |
@@ -51,6 +51,8 @@ Lyrion has Search (every Lyrion source), Home, Sources and Queue.
 ![Search with the on-screen keyboard: "mira" typed, two albums found](screenshots/tv-search.jpg)
 
 Press **Down** from the search box to reach the keyboard: A to Z, 0 to 9, Space, Delete and Clear. Each **OK** types a key, and the results update once you stop typing. You can also search by voice (see [Voice](#voice)).
+
+A TIDAL album offers Play Now, Play Next and Add to Queue. Start Radio is for library albums only. A search shows the first 60 library matches; type more words to narrow it. If TIDAL does not answer, the screen says so and shows your library only.
 
 ### Library
 
@@ -87,7 +89,7 @@ The same screen drives Lyrion players: Now Playing, the queue, Browse (Search, H
 Any remote or speaker whose mic goes to Home Assistant Assist can drive the TV:
 
 - **Search** opens Browse → Search on that TV with your words.
-- **Play** finds the best matching album in your Roon library (exact title first, then a title containing the words, then the artist), plays it on the zone the TV shows, and shows the search behind it. If you own two copies with the same title and artist (a CD and an SACD, say), the first match plays.
+- **Play** finds the best matching album in your Roon library (exact title first, then a title containing the words, then the artist), or on TIDAL when nothing in the library matches, plays it on the zone the TV shows, and shows the search behind it. If you own two copies with the same title and artist (a CD and an SACD, say), the first match plays.
 
 Home Assistant sends the words to Rabbit Hole:
 
