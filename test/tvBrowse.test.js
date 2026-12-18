@@ -349,3 +349,12 @@ test("voice play uses the same corrected search, the library first, then TIDAL, 
   assert.match(source, /window\.tvBrowse = \{ openSearch, searchFor, playFor,/);
   assert.match(read("tv.js"), /function voicePlay\(text\) \{\s*if \(state\.view !== "browse"\) setView\("browse"\);\s*return window\.tvBrowse\?\.playFor\(text\) \|\| false;/);
 });
+
+test("a section heading stays pinned at the top of the results while its section scrolls, and a focused tile is scrolled clear of it", () => {
+  const css = read("tv.css");
+  const heading = css.match(/\.tvGridHeading \{([^}]*)\}/)[1];
+  assert.match(heading, /position: sticky; top: -1\.2vw; z-index: 2;/);
+  assert.match(heading, /background: rgba\(8, 7, 15, 0\.86\);/);
+  assert.match(css.match(/\.tvGrid \{([^}]*)\}/)[1], /overflow: auto;[^}]*scroll-padding-top: 3\.2em;/);
+  assert.match(read("tv.html"), /\/tv\.css\?v=13"/);
+});
