@@ -139,16 +139,20 @@ function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = 
   }
 
   async function search(text) {
-    const result = await deepRoon.call("roon_search", { query: text, kind: "album", limit: 60 });
+    const result = await deepRoon.call("roon_search", { query: text, kind: "album", limit: 100 });
+    const words = letters(text).split(" ").filter(Boolean);
+    const has = (value, word) => ` ${letters(value)} `.includes(` ${word} `);
     const bySource = new Map();
     for (const row of result.rows || []) {
       const source = String(row.source || "").trim();
       if (!source || source === "library" || row.in_library || !/^\d+$/.test(String(row.key || ""))) continue;
-      const albums = bySource.get(source) || [];
-      if (albums.length < STREAM_PER_SOURCE) albums.push({ ...album(row), stream: true });
-      bySource.set(source, albums);
+      if (!words.length || !words.every((word) => has(`${row.artist || ""} ${row.title || ""}`, word))) continue;
+      const byArtist = words.every((word) => has(row.artist, word));
+      const list = bySource.get(source) || { byArtist: [], other: [] };
+      (byArtist ? list.byArtist : list.other).push({ ...album(row), stream: true });
+      bySource.set(source, list);
     }
-    return { sections: [...bySource].map(([source, albums]) => ({ title: `From ${source}`, albums })) };
+    return { sections: [...bySource].map(([source, list]) => ({ title: `From ${source}`, albums: [...list.byArtist, ...list.other].slice(0, STREAM_PER_SOURCE) })) };
   }
 
   async function image(res, id) {
