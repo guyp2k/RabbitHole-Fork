@@ -481,7 +481,7 @@ test("the TV page shows Roon's signal path chips, chain and grade, asks again wh
   const page = read("tv.js");
   assert.match(page, /if \(state\.system === "roon"\) list\.push\(\.\.\.\(state\.source\?\.chips \|\| \(state\.source\?\.format \? \[state\.source\.format\] : \[\]\)\)\);/);
   assert.match(page, /if \(state\.system === "lyrion"\) list\.push\(\.\.\.model\.formatChips\(state\.lyrionStatus\?\.nowPlaying\?\.details, state\.lyrionStatus\?\.nowPlaying\?\.source\)\);/);
-  assert.match(page, /else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, state\.source\?\.output\);/);
+  assert.match(page, /else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, rate \|\| state\.source\?\.output\);/);
   assert.match(page, /const grade = !\(h && h\.rate\) && state\.system === "roon" \? model\.roonQuality\(state\.source\) : null;/);
   assert.match(page, /const sourceKey = card && state\.system === "roon" && card\.title \? `\$\{card\.id\}\|\$\{card\.trackKey\}\|\$\{card\.state === "playing"\}` : "";/);
   assert.match(read("tv.css"), /\.tvSignal \.tvGrade::before \{/);
@@ -492,14 +492,14 @@ test("on a Roon zone the signal chain starts with where Roon says the track come
   assert.match(source, /const parts = \[state\.system === "roon" \? state\.source\?\.content : "", state\.system === "roon" \? "Roon" : "Lyrion", card\.room\];/);
   assert.match(source, /shown = parts\.filter\(Boolean\)/);
   assert.match(source, /shown\.forEach\(\(part, index\) =>/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=22"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=23"/);
 });
 
 test("Up and Down from a result move through the result rows first, scrolled out of view or not, and only leave the results from the top or bottom row", () => {
   const source = read("tv.js");
   assert.match(source, /const grid = \(direction === "up" \|\| direction === "down"\) && from\.closest\("#tvGrid"\);/);
   assert.match(source, /const best = \(grid && pick\(\[\.\.\.grid\.querySelectorAll\("\[data-tv-focus\]"\)\]\.filter\(focusable\)\)\) \|\| pick\(candidates\(\)\);/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=22"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=23"/);
   const tile = (x, y) => ({ rect: { left: x, top: y, width: 200, height: 200 } });
   const from = { left: 400, top: 640, width: 200, height: 200 };
   const above = tile(400, 330), key = tile(400, 420);
@@ -527,9 +527,26 @@ test("the last chip of the chain lights like a DAC LED on every player: PCM up t
   assert.equal(tv.deviceLed("lyrion", null, null, { sampleRate: "5644800", format: "dsf" }), "cyan");
   assert.equal(tv.deviceLed("lyrion", null, null, {}), "");
   const source = read("tv.js");
-  assert.match(source, /led = model\.deviceLed\(state\.system, h, state\.source, state\.lyrionStatus\?\.nowPlaying\?\.details\)/);
+  assert.match(source, /led = rate \? model\.deviceLed\(state\.system, h, state\.source, lyrion\) : ""/);
   assert.match(source, /if \(led && index === shown\.length - 1\) bold\.dataset\.led = led;/);
   const css = read("tv.css");
   for (const [name, color] of [["yellow", "#ffd84a"], ["white", "#ffffff"], ["cyan", "#3fe0ff"], ["red", "#ff4a4a"]]) assert.ok(css.includes(`.tvChain b[data-led="${name}"] { --led: ${color}; }`), name);
-  assert.match(read("tv.html"), /\/tvModel\.js\?v=10"[\s\S]*\/tv\.js\?v=22"/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=23"/);
+});
+
+test("the last chip of the chain names the rate reaching the device, not the output type: DSD64 and up by multiple, PCM in kHz, on HQPlayer, Roon and Lyrion, and Roon falls back to the output name only when the rate is not known", () => {
+  assert.equal(tv.rateLabel({ rate: 44100, dsd: false }), "44.1 kHz");
+  assert.equal(tv.rateLabel({ rate: 352800, dsd: false }), "352.8 kHz");
+  assert.equal(tv.rateLabel({ rate: 2822400, dsd: true }), "DSD64");
+  assert.equal(tv.rateLabel({ rate: 24576000, dsd: true }), "DSD512");
+  assert.equal(tv.rateLabel({}), "");
+  assert.deepEqual(tv.deviceRate("roon", { rate: 22579200, mode: "SDM" }, null, null), { rate: 22579200, dsd: true });
+  assert.deepEqual(tv.deviceRate("roon", null, { deviceRate: { rate: 44100, dsd: false }, output: "Analog" }, null), { rate: 44100, dsd: false });
+  assert.equal(tv.deviceRate("roon", null, { output: "Analog" }, null), null);
+  assert.deepEqual(tv.deviceRate("lyrion", null, null, { sampleRate: "96000", format: "flc" }), { rate: 96000, dsd: false });
+  assert.equal(tv.deviceRate("lyrion", null, null, {}), null);
+  const source = read("tv.js");
+  assert.match(source, /const rate = model\.rateLabel\(model\.deviceRate\(state\.system, h, state\.source, lyrion\) \|\| \{\}\);/);
+  assert.match(source, /if \(h && h\.rate\) parts\.push\("HQPlayer", rate\);\s*else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, rate \|\| state\.source\?\.output\);\s*else parts\.push\(rate\);/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=23"/);
 });

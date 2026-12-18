@@ -99,10 +99,12 @@
     const box = $("tvChain");
     if (!card || !card.title) { box.hidden = true; return; }
     const parts = [state.system === "roon" ? state.source?.content : "", state.system === "roon" ? "Roon" : "Lyrion", card.room];
-    const output = h && h.rate ? hqplayerRows(h)[0]?.[1].split(" · ")[0] : "";
-    if (output) parts.push("HQPlayer", output);
-    else if (state.system === "roon") parts.push(state.source?.device, state.source?.output);
-    const nodes = [], shown = parts.filter(Boolean), led = model.deviceLed(state.system, h, state.source, state.lyrionStatus?.nowPlaying?.details);
+    const lyrion = state.lyrionStatus?.nowPlaying?.details;
+    const rate = model.rateLabel(model.deviceRate(state.system, h, state.source, lyrion) || {});
+    if (h && h.rate) parts.push("HQPlayer", rate);
+    else if (state.system === "roon") parts.push(state.source?.device, rate || state.source?.output);
+    else parts.push(rate);
+    const nodes = [], shown = parts.filter(Boolean), led = rate ? model.deviceLed(state.system, h, state.source, lyrion) : "";
     shown.forEach((part, index) => {
       if (index) { const arrow = document.createElement("i"); arrow.textContent = "→"; nodes.push(arrow); }
       const bold = document.createElement("b"); bold.textContent = part;
