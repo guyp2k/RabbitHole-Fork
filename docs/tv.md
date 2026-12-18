@@ -36,7 +36,7 @@ The button next to Settings picks the Roon zone or Lyrion player. Each TV rememb
 
 | Section | What it shows |
 |---------|---------------|
-| Search | Albums by title or artist: your Roon library first, then From TIDAL (up to 24 albums you do not already own). Type with the D-pad keyboard on screen (results update when you pause), the TV's own keyboard, or say "search ..." into a remote whose mic goes to Home Assistant |
+| Search | Albums by title or artist: your Roon library first, then From TIDAL (up to 24 albums you do not already own whose artist or title has every word you searched as a whole word, that artist's own albums first). Type with the D-pad keyboard on screen (results update when you pause), the TV's own keyboard, or say "search ..." into a remote whose mic goes to Home Assistant |
 | Albums | Your Roon library, narrowed to one of your Roon storage libraries (Library chip, remembered on the TV), sorted by Added, Artist, Title, Released, Most Played or Random, filtered by Favorites, Added 30 Days or Unplayed 90 Days |
 | Recently Played, Most Played, Daily Picks | Rabbit Hole's album shelves |
 | Playlists | Your Roon playlists, each with the cover of its first track |
