@@ -240,14 +240,53 @@ test("search returns only streaming albums that are not in the library, grouped 
     streamRow("14", "Paper Boats", "Qobuz"),
     ...Array.from({ length: 30 }, (_, i) => streamRow(String(100 + i), `Single ${i}`, "TIDAL"))
   ];
-  const h = harness({ deepRoon: { roon_search: () => ({ rows }) } });
+  const h = harness({ deepRoon: { roon_library: () => ({ total: 1, rows: [row] }), roon_search: () => ({ rows }) } });
   await h.get("/api/roon-library/search?text=%20lanterns%20");
-  assert.deepEqual(h.calls, [{ name: "roon_search", args: { query: "lanterns", kind: "album", limit: 60 } }]);
-  const { sections } = h.replies[0].payload;
+  assert.deepEqual(h.calls, [
+    { name: "roon_library", args: { text: "lanterns", sort: "artist", limit: 60 } },
+    { name: "roon_search", args: { query: "lanterns", kind: "album", limit: 60 } }
+  ]);
+  const { query, searched, total, albums, sections } = h.replies[0].payload;
+  assert.deepEqual([query, searched, total, albums.map((a) => a.title)], ["lanterns", "lanterns", 1, ["Silk Degrees"]]);
   assert.deepEqual(sections.map((s) => [s.title, s.albums.length]), [["From TIDAL", 24], ["From Qobuz", 1]]);
   assert.deepEqual(sections[0].albums[0], { key: "13", title: "Harbour Lights", artist: "The Paper Lanterns", year: 2021, format: "", stars: null,
     image: "/api/roon-library/image/zzkeaaaa", stream: true });
   assert.equal(JSON.stringify(sections).includes("roon-core.test"), false);
+});
+
+test("a misheard artist name with no library match is corrected to the close artist Roon knows in the library, and both rows use that name", async () => {
+  const h = harness({ deepRoon: {
+    roon_library: (args) => (args.artist === "The Paper Lanterns" ? { total: 1, rows: [row] } : { total: 0, rows: [] }),
+    roon_search: (args) => (args.kind === "artist"
+      ? { rows: [{ kind: "artist", key: "7", name: "The Paper Lantern Choir", albums_in_library: 3 }, { kind: "artist", key: "8", name: "The Paper Lanterns", albums_in_library: 4 }] }
+      : { rows: [streamRow("13", "Harbour Lights", "TIDAL")] })
+  } });
+  await h.get("/api/roon-library/search?text=artist%20the%20paper%20lantrens");
+  assert.deepEqual(h.calls, [
+    { name: "roon_library", args: { text: "the paper lantrens", sort: "artist", limit: 60 } },
+    { name: "roon_search", args: { query: "the paper lantrens", kind: "artist", limit: 5 } },
+    { name: "roon_library", args: { artist: "The Paper Lanterns", sort: "artist", limit: 60 } },
+    { name: "roon_search", args: { query: "The Paper Lanterns", kind: "album", limit: 60 } }
+  ]);
+  const { query, searched, albums, sections } = h.replies[0].payload;
+  assert.deepEqual([query, searched, albums.length, sections[0].albums[0].title], ["the paper lantrens", "The Paper Lanterns", 1, "Harbour Lights"]);
+});
+
+test("a search word with no library match keeps the words as typed when Roon's closest artist is not close or not in the library", async () => {
+  for (const artists of [[{ name: "Harbour Master", albums_in_library: 9 }], [{ name: "Harbor Lights", albums_in_library: 0 }]]) {
+    const h = harness({ deepRoon: { roon_library: () => ({ total: 0, rows: [] }), roon_search: (args) => (args.kind === "artist" ? { rows: artists } : { rows: [] }) } });
+    await h.get("/api/roon-library/search?text=harbour%20lights");
+    assert.equal(h.calls.filter((c) => c.name === "roon_library").length, 1);
+    assert.equal(h.replies[0].payload.searched, "harbour lights");
+  }
+});
+
+test("when the streaming search fails the library albums still come back and sections is null, not an empty list", async () => {
+  const h = harness({ deepRoon: { roon_library: () => ({ total: 1, rows: [row] }), roon_search: () => { throw new Error("TIDAL down"); } } });
+  await h.get("/api/roon-library/search?text=silk");
+  assert.equal(h.replies[0].status, 200);
+  assert.equal(h.replies[0].payload.sections, null);
+  assert.equal(h.replies[0].payload.albums.length, 1);
 });
 
 test("search with no words is refused without calling Deep Roon", async () => {

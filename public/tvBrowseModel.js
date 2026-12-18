@@ -121,6 +121,13 @@
       || null;
   }
 
+  function searchMessage(found = {}, count = 0) {
+    const corrected = found.searched && found.searched !== found.query ? `Showing results for "${clean(found.searched)}".` : "";
+    if (!Array.isArray(found.sections)) return [corrected, "The TIDAL search did not answer, so only your library is searched."].filter(Boolean).join(" ");
+    if (!count) return `No album in your library or on TIDAL matches "${clean(found.searched || found.query)}".`;
+    return corrected;
+  }
+
   function roonAlbumSections(payload = {}) {
     if (Array.isArray(payload.albums)) return [{ title: "", tiles: payload.albums.map(albumTile) }];
     return (payload.sections || []).filter((section) => section.albums?.length).map((section) => ({ title: clean(section.title), tiles: section.albums.map(albumTile) }));
@@ -355,5 +362,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
+  return { RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
 });

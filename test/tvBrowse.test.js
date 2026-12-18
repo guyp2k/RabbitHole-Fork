@@ -328,17 +328,24 @@ test("voice play picks the album whose title matches the words, then one whose t
   assert.equal(browse.bestAlbum([], "low"), null);
 });
 
-test("a Roon search shows library albums first, then each streaming service's albums, and says when the streaming search did not answer", () => {
+test("a Roon search makes one call that brings library albums first, then each streaming service's albums", () => {
   const source = read("tvBrowse.js");
-  assert.match(source, /app\.getJson\(`\/api\/roon-library\/search\?text=\$\{encodeURIComponent\(browse\.query\)\}`\)\.catch\(\(\) => null\)/);
-  assert.match(source, /model\.roonAlbumSections\(\{ sections: \[\{ title: "In Your Library", albums: library\.albums \|\| \[\] \}, \.\.\.\(streamed\?\.sections \|\| \[\]\)\] \}\)/);
-  assert.match(source, /message: !streamed \? "The TIDAL search did not answer, so only your library is searched\." : count \? "" : `No album in your library or on TIDAL matches/);
+  assert.match(source, /const found = await app\.getJson\(`\/api\/roon-library\/search\?text=\$\{encodeURIComponent\(browse\.query\)\}`\);\s*const sections = model\.roonAlbumSections\(\{ sections: \[\{ title: "In Your Library", albums: found\.albums \|\| \[\] \}, \.\.\.\(found\.sections \|\| \[\]\)\] \}\);/);
+  assert.match(source, /return \{ sections, total: count, message: model\.searchMessage\(found, count\) \};/);
 });
 
-test("voice play searches the Roon library first, then TIDAL, plays the best album on this TV's zone and shows the search, falling back to a search when it cannot play", () => {
+test("the search line says which name it searched when Roon corrected it, and when the streaming search did not answer", () => {
+  assert.equal(browse.searchMessage({ query: "led zepplin", searched: "Led Zeppelin", sections: [] }, 5), 'Showing results for "Led Zeppelin".');
+  assert.equal(browse.searchMessage({ query: "low", searched: "low", sections: [] }, 5), "");
+  assert.equal(browse.searchMessage({ query: "low", searched: "low", sections: null }, 2), "The TIDAL search did not answer, so only your library is searched.");
+  assert.equal(browse.searchMessage({ query: "led zepplin", searched: "Led Zeppelin", sections: null }, 2), 'Showing results for "Led Zeppelin". The TIDAL search did not answer, so only your library is searched.');
+  assert.equal(browse.searchMessage({ query: "qqq", searched: "qqq", sections: [] }, 0), 'No album in your library or on TIDAL matches "qqq".');
+});
+
+test("voice play uses the same corrected search, the library first, then TIDAL, plays the best album on this TV's zone and shows the search, falling back to a search when it cannot play", () => {
   const source = read("tvBrowse.js");
   assert.match(source, /async function playFor\(text\) \{[\s\S]{0,200}if \(!searchFor\(text\)\) return false;\s*if \(system\(\) !== "roon" \|\| !target\.zoneId\) return status\("Voice play works with a Roon zone\. Showing the search instead\."\);/);
-  assert.match(source, /let album = model\.bestAlbum\(result\.albums, text\);\s*let from = "";\s*if \(!album\) \{\s*const streamed = await app\.getJson\(`\/api\/roon-library\/search\?text=\$\{encodeURIComponent\(text\)\}`\);\s*for \(const part of streamed\.sections \|\| \[\]\) \{\s*album = model\.bestAlbum\(part\.albums, text\);\s*if \(album\) \{ from = part\.title\.replace\(\/\^From \/, ""\); break; \}\s*\}\s*\}\s*if \(!album\) return status\(`Nothing in your library or on TIDAL matches "\$\{text\}"\.`\);\s*await app\.postJson\("\/api\/roon-library\/play", \{ key: album\.key, zoneId: target\.zoneId, action: "play" \}\);\s*status\(from \? `Playing from \$\{from\}: \$\{album\.title\}` : `Playing: \$\{album\.title\}`\);/);
+  assert.match(source, /const found = await app\.getJson\(`\/api\/roon-library\/search\?text=\$\{encodeURIComponent\(text\)\}`\);\s*let album = model\.bestAlbum\(found\.albums, found\.searched\);\s*let from = "";\s*for \(const part of album \? \[\] : found\.sections \|\| \[\]\) \{\s*album = model\.bestAlbum\(part\.albums, found\.searched\);\s*if \(album\) \{ from = part\.title\.replace\(\/\^From \/, ""\); break; \}\s*\}\s*if \(!album\) return status\(`Nothing in your library or on TIDAL matches "\$\{found\.searched\}"\.`\);\s*await app\.postJson\("\/api\/roon-library\/play", \{ key: album\.key, zoneId: target\.zoneId, action: "play" \}\);/);
   assert.match(source, /window\.tvBrowse = \{ openSearch, searchFor, playFor,/);
   assert.match(read("tv.js"), /function voicePlay\(text\) \{\s*if \(state\.view !== "browse"\) setView\("browse"\);\s*return window\.tvBrowse\?\.playFor\(text\) \|\| false;/);
 });
