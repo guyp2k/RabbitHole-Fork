@@ -491,5 +491,17 @@ test("on a Roon zone the signal chain starts with where Roon says the track come
   const source = read("tv.js");
   assert.match(source, /const parts = \[state\.system === "roon" \? state\.source\?\.content : "", state\.system === "roon" \? "Roon" : "Lyrion", card\.room\];/);
   assert.match(source, /parts\.filter\(Boolean\)\.forEach/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=20"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=21"/);
+});
+
+test("Up and Down from a result move through the result rows first, scrolled out of view or not, and only leave the results from the top or bottom row", () => {
+  const source = read("tv.js");
+  assert.match(source, /const grid = \(direction === "up" \|\| direction === "down"\) && from\.closest\("#tvGrid"\);/);
+  assert.match(source, /const best = \(grid && pick\(\[\.\.\.grid\.querySelectorAll\("\[data-tv-focus\]"\)\]\.filter\(focusable\)\)\) \|\| pick\(candidates\(\)\);/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=21"/);
+  const tile = (x, y) => ({ rect: { left: x, top: y, width: 200, height: 200 } });
+  const from = { left: 400, top: 640, width: 200, height: 200 };
+  const above = tile(400, 330), key = tile(400, 420);
+  assert.equal(tv.nextFocus(from, [above, key], "up"), key);
+  assert.equal(tv.nextFocus(from, [above], "up"), above);
 });

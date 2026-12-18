@@ -413,8 +413,12 @@
     const shortcut = direction === "up" ? $(from.closest("[data-tv-up]")?.dataset.tvUp || "") : null;
     if (shortcut && focusable(shortcut)) return focus(shortcut);
     const rect = from.getBoundingClientRect();
-    const list = candidates().map((element) => ({ element, rect: element.getBoundingClientRect() }));
-    const best = model.nextFocus({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, self: list.find((item) => item.element === from) }, list, direction, { reach: window.innerHeight * 0.4 });
+    const pick = (elements) => {
+      const list = elements.map((element) => ({ element, rect: element.getBoundingClientRect() }));
+      return model.nextFocus({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, self: list.find((item) => item.element === from) }, list, direction, { reach: window.innerHeight * 0.4 });
+    };
+    const grid = (direction === "up" || direction === "down") && from.closest("#tvGrid");
+    const best = (grid && pick([...grid.querySelectorAll("[data-tv-focus]")].filter(focusable))) || pick(candidates());
     if (best) focus(best.element);
   }
 
