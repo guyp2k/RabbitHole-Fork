@@ -110,6 +110,12 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvChips span { padding: 0.45em 0.85em; border-radius: 0.6em; background: var(--chip); color: rgba(245, 238, 252, 0.85); }
 .tvChain { margin: 0.4vh 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6vw; font-size: 1.08em; }
 .tvChain b { padding: 0.45em 0.85em; border-radius: 0.6em; background: rgba(216, 177, 255, 0.14); color: #fff; }
+.tvChain b[data-led] { box-shadow: inset 0 0 0 2px var(--led); }
+.tvChain b[data-led]::before { content: "●"; margin-right: 0.4em; color: var(--led); text-shadow: 0 0 0.5em var(--led); }
+.tvChain b[data-led="yellow"] { --led: #ffd84a; }
+.tvChain b[data-led="white"] { --led: #ffffff; }
+.tvChain b[data-led="cyan"] { --led: #3fe0ff; }
+.tvChain b[data-led="red"] { --led: #ff4a4a; }
 .tvChain i { font-style: normal; color: rgba(245, 238, 252, 0.4); }
 .tvSignal { margin: 0; color: var(--muted); }
 .tvSignal [data-level="ok"] { color: var(--ok); }

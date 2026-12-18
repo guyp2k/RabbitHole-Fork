@@ -153,6 +153,23 @@
 
   const GRADES = { lossless: ["ok", "Lossless"], enhanced: ["ok", "Enhanced"], high: ["warn", "High Quality"], low: ["bad", "Low Quality"] };
 
+  function rateLed({ rate, dsd } = {}) {
+    rate = Number(rate) || 0;
+    if (!rate) return "";
+    if (dsd) {
+      const multiple = rate % 44100 === 0 ? rate / 44100 : rate % 48000 === 0 ? rate / 48000 : 0;
+      return multiple < 64 ? "" : multiple <= 128 ? "cyan" : "red";
+    }
+    return rate <= 48000 ? "yellow" : "white";
+  }
+
+  function deviceLed(system, h, source, lyrion) {
+    if (h && h.rate) return rateLed({ rate: h.rate, dsd: /dsd|sdm/i.test(h.mode || "") });
+    if (system === "roon") return rateLed(source?.deviceRate || {});
+    if (system === "lyrion") return rateLed({ rate: lyrion?.sampleRate, dsd: /^(dsf|dff|dsd)$/i.test(clean(lyrion?.format)) });
+    return "";
+  }
+
   function roonQuality(source) {
     const grade = GRADES[clean(source?.quality).toLowerCase()];
     if (!grade) return null;
@@ -299,5 +316,5 @@
     return menu ? `[${menu}]` : "";
   }
 
-  return { focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  return { focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });

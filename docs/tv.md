@@ -11,6 +11,7 @@ All screenshots here use made-up artists, albums and rooms.
 - Album art, title, artist and album. The album art also fills the background, blurred, and the next track slides in when the song changes.
 - The source format. On Roon it comes from Roon's own signal path while the zone plays: format, sample rate and bit depth, channels and bitrate, the chain led by where Roon says the track comes from (Library, TIDAL, Qobuz → Roon → zone → device → output), and Roon's grade (Lossless, Enhanced, High Quality, Low Quality) with any processing steps and clipping. On Lyrion it comes from Lyrion's own track data: format, sample rate and bit depth, bitrate and source.
 - For HQPlayer zones, the signal path (source → Roon → zone → HQPlayer → output rate; the source comes from Roon's signal path, and is left out if Roon does not answer) with the filter, shaper, speed, GPU and clip count.
+- The last chip of the chain lights like a DAC LED for the rate reaching the device: yellow for PCM up to 48 kHz, white for higher PCM, cyan for DSD64 and DSD128, red for DSD256 and up. The rate is HQPlayer's output on HQPlayer zones, the file's rate on other Roon zones when Roon's signal path converts nothing (no LED when it resamples or converts DSD/PCM), and the file's rate Lyrion reports on Lyrion players.
 
 ![Now Playing on a Roon zone: format chips, the chain Roon, Study, AV Receiver, HDMI and a green Lossless grade](screenshots/tv-now-playing-roon.jpg)
 - **Up Next** shows the next track, how many are queued and the time left. Press **OK** on it to open the queue.
