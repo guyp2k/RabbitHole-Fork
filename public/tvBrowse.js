@@ -141,9 +141,14 @@
     const name = section();
     if (system() === "roon") {
       if (name === "search") {
-        if (!browse.query) return { sections: [], message: "Search your Roon albums by title or artist." };
-        const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ text: browse.query, sort: "artist", offset })}`);
-        return { sections: model.roonAlbumSections(result), total: result.total, offset };
+        if (!browse.query) return { sections: [], message: "Search your Roon library and TIDAL by album or artist." };
+        const [library, streamed] = await Promise.all([
+          app.getJson(`/api/roon-library/albums?${model.albumQuery({ text: browse.query, sort: "artist" })}`),
+          app.getJson(`/api/roon-library/search?text=${encodeURIComponent(browse.query)}`).catch(() => null)
+        ]);
+        const sections = model.roonAlbumSections({ sections: [{ title: "In Your Library", albums: library.albums || [] }, ...(streamed?.sections || [])] });
+        const count = sections.reduce((sum, part) => sum + part.tiles.length, 0);
+        return { sections, total: count, message: !streamed ? "The TIDAL search did not answer, so only your library is searched." : count ? "" : `No album in your library or on TIDAL matches "${browse.query}".` };
       }
       if (name === "albums") {
         const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ sort: browse.sort, filters: browse.filters, library: browse.library, offset })}`);
@@ -265,10 +270,18 @@
     if (system() !== "roon" || !target.zoneId) return status("Voice play works with a Roon zone. Showing the search instead.");
     try {
       const result = await app.getJson(`/api/roon-library/albums?${model.albumQuery({ text, sort: "artist" })}`);
-      const album = model.bestAlbum(result.albums, text);
-      if (!album) return status(`Nothing in your library matches "${text}".`);
+      let album = model.bestAlbum(result.albums, text);
+      let from = "";
+      if (!album) {
+        const streamed = await app.getJson(`/api/roon-library/search?text=${encodeURIComponent(text)}`);
+        for (const part of streamed.sections || []) {
+          album = model.bestAlbum(part.albums, text);
+          if (album) { from = part.title.replace(/^From /, ""); break; }
+        }
+      }
+      if (!album) return status(`Nothing in your library or on TIDAL matches "${text}".`);
       await app.postJson("/api/roon-library/play", { key: album.key, zoneId: target.zoneId, action: "play" });
-      status(`Playing: ${album.title}`);
+      status(from ? `Playing from ${from}: ${album.title}` : `Playing: ${album.title}`);
     } catch (error) {
       status(error.message || "Rabbit Hole could not play that.");
     }

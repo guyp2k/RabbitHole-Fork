@@ -227,3 +227,59 @@ test("an unknown library view is refused without calling Deep Roon", async () =>
   assert.equal(h.replies[0].status, 404);
   assert.equal(h.calls.length, 0);
 });
+
+const streamRow = (key, title, source, extra = {}) => ({ key, title, artist: "The Paper Lanterns", source, year: 2021,
+  image: "zzkeaaaa", image_url: "http://roon-core.test:9330/image/zzkeaaaa.jpg", ...extra });
+
+test("search returns only streaming albums that are not in the library, grouped by service with at most 24 each, covers through Rabbit Hole", async () => {
+  const rows = [
+    streamRow("11", "Low Tide Signals", "library", { in_library: true }),
+    streamRow("12", "Low Tide Signals (Deluxe)", "TIDAL", { in_library: true }),
+    streamRow("13", "Harbour Lights", "TIDAL"),
+    streamRow("", "No Key", "TIDAL"),
+    streamRow("14", "Paper Boats", "Qobuz"),
+    ...Array.from({ length: 30 }, (_, i) => streamRow(String(100 + i), `Single ${i}`, "TIDAL"))
+  ];
+  const h = harness({ deepRoon: { roon_search: () => ({ rows }) } });
+  await h.get("/api/roon-library/search?text=%20lanterns%20");
+  assert.deepEqual(h.calls, [{ name: "roon_search", args: { query: "lanterns", kind: "album", limit: 60 } }]);
+  const { sections } = h.replies[0].payload;
+  assert.deepEqual(sections.map((s) => [s.title, s.albums.length]), [["From TIDAL", 24], ["From Qobuz", 1]]);
+  assert.deepEqual(sections[0].albums[0], { key: "13", title: "Harbour Lights", artist: "The Paper Lanterns", year: 2021, format: "", stars: null,
+    image: "/api/roon-library/image/zzkeaaaa", stream: true });
+  assert.equal(JSON.stringify(sections).includes("roon-core.test"), false);
+});
+
+test("search with no words is refused without calling Deep Roon", async () => {
+  const h = harness();
+  await h.get("/api/roon-library/search?text=%20%20");
+  assert.equal(h.replies[0].status, 400);
+  assert.equal(h.calls.length, 0);
+});
+
+test("a streaming album plays by its exact key on the zone's name without walking the library, and Start Radio on it is refused", async () => {
+  const stream = { ...row, key: "2400001", source: "TIDAL" };
+  const h = harness({
+    body: { key: "2400001", zoneId: "zone-1", action: "next" },
+    deepRoon: { roon_album: () => ({ album: stream, artists: [] }), roon_play: () => ({ started: true }) },
+    roon: { getZone: (id) => ({ zone_id: id, display_name: "Den" }), playLibraryAlbum: async () => assert.fail("a stream is not in the library") }
+  });
+  await h.post("/api/roon-library/play");
+  assert.deepEqual(h.calls[1], { name: "roon_play", args: { key: "2400001", zone: "Den", mode: "next" } });
+  assert.deepEqual(h.replies[0], { status: 200, payload: { success: true, action: "next", match: { title: "Silk Degrees", subtitle: "Boz Scaggs" } } });
+  const radio = harness({
+    body: { key: "2400001", zoneId: "zone-1", action: "radio" },
+    deepRoon: { roon_album: () => ({ album: stream, artists: [] }), roon_play: () => assert.fail("radio must not play") },
+    roon: { getZone: () => ({ display_name: "Den" }), playLibraryAlbum: async () => assert.fail("radio must not walk the library") }
+  });
+  await radio.post("/api/roon-library/play");
+  assert.equal(radio.replies[0].status, 409);
+  assert.match(radio.replies[0].payload.error, /^Start Radio works on library albums; Silk Degrees is on TIDAL\.$/);
+  const lost = harness({
+    body: { key: "2400001", zoneId: "gone", action: "play" },
+    deepRoon: { roon_album: () => ({ album: stream, artists: [] }), roon_play: () => assert.fail("no zone, no play") },
+    roon: { getZone: () => { throw new Error("Unknown zone"); } }
+  });
+  await lost.post("/api/roon-library/play");
+  assert.deepEqual(lost.replies[0], { status: 400, payload: { error: "Pick a Roon zone first." } });
+});

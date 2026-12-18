@@ -41,6 +41,7 @@
     { id: "unplayed", label: "Unplayed 90 Days", param: ["not_played_within_days", "90"] }
   ];
   const ALBUM_ACTIONS = [["play", "Play Now"], ["next", "Play Next"], ["queue", "Add to Queue"], ["radio", "Start Radio"]];
+  const STREAM_ACTIONS = ALBUM_ACTIONS.filter(([id]) => id !== "radio");
   const PLAYLIST_ACTIONS = [["replace", "Play Now"], ["next", "Play Next"], ["append", "Add to Queue"]];
   const LYRION_ACTIONS = [["play", "Play Now"], ["next", "Play Next"], ["add", "Add to Queue"]];
 
@@ -105,7 +106,7 @@
       subtitle: [clean(album.artist), album.year ? String(album.year) : ""].filter(Boolean).join(" · "),
       art: clean(album.image),
       note: playable ? "" : "Not In Your Library",
-      actions: playable ? ALBUM_ACTIONS.map(([id, label]) => ({ id, label, call: { kind: "roon-album", key, action: id } })) : []
+      actions: playable ? (album.stream ? STREAM_ACTIONS : ALBUM_ACTIONS).map(([id, label]) => ({ id, label, call: { kind: "roon-album", key, action: id } })) : []
     };
   }
 

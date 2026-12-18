@@ -4,6 +4,7 @@ const ACTIONS = new Set(["play", "next", "queue", "radio"]);
 const SORTS = new Set(["artist", "added", "released", "most_played", "title", "popular", "random"]);
 const IMAGE_ID = /^[a-z0-9]{4,40}$/;
 const PAGE = 60;
+const STREAM_PER_SOURCE = 24;
 
 function filtersFrom(params) {
   const args = {};
@@ -101,6 +102,19 @@ function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = 
   }
   const VIEWS = { recent, top, picks };
 
+  async function search(text) {
+    const result = await deepRoon.call("roon_search", { query: text, kind: "album", limit: 60 });
+    const bySource = new Map();
+    for (const row of result.rows || []) {
+      const source = String(row.source || "").trim();
+      if (!source || source === "library" || row.in_library || !/^\d+$/.test(String(row.key || ""))) continue;
+      const albums = bySource.get(source) || [];
+      if (albums.length < STREAM_PER_SOURCE) albums.push({ ...album(row), stream: true });
+      bySource.set(source, albums);
+    }
+    return { sections: [...bySource].map(([source, albums]) => ({ title: `From ${source}`, albums })) };
+  }
+
   async function image(res, id) {
     if (!imageOrigin || !IMAGE_ID.test(id)) return sendJson(res, 404, { error: "Cover unavailable" });
     const response = await fetchImpl(`${imageOrigin}/image/${id}.jpg`, { signal: AbortSignal.timeout(10000) });
@@ -131,6 +145,11 @@ function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = 
         const result = await deepRoon.call("roon_library", args);
         return sendJson(res, 200, { total: result.total ?? 0, offset: result.offset ?? args.offset ?? 0, limit: PAGE, albums: (result.rows || []).map(album) });
       }
+      if (req.method === "GET" && route === "search") {
+        const text = String(url.searchParams.get("text") || "").trim();
+        if (!text) return sendJson(res, 400, { error: "Send the words to search for." });
+        return sendJson(res, 200, await search(text.slice(0, 120)));
+      }
       if (req.method === "GET" && route.startsWith("view/")) {
         const name = route.slice(5);
         if (!Object.hasOwn(VIEWS, name)) return sendJson(res, 404, { error: "Unknown Roon Library view." });
@@ -160,6 +179,15 @@ function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = 
           if (wanted === "play" && played.started === false) return { success: false, reason: `Roon did not start ${title} on ${zone}.` };
           return { success: true, action: wanted, match: { title, subtitle: found.album?.artist || "" } };
         };
+        const source = String(found.album?.source || "");
+        if (source && source !== "library" && !found.album?.in_library) {
+          if (action === "radio") return sendJson(res, 409, { error: `Start Radio works on library albums; ${title} is on ${source}.` });
+          let zone = "";
+          try { zone = roon.getZone(String(body.zoneId))?.display_name || ""; } catch { zone = ""; }
+          if (!zone) return sendJson(res, 400, { error: "Pick a Roon zone first." });
+          const streamed = await exact(action, zone);
+          return streamed.success ? sendJson(res, 200, streamed) : sendJson(res, 409, { error: streamed.reason });
+        }
         const result = await roon.playLibraryAlbum({ title, artists, exact }, String(body.zoneId), action);
         return result.success ? sendJson(res, 200, result) : sendJson(res, 409, { error: result.reason || "Roon did not play the album." });
       }
