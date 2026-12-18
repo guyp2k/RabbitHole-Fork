@@ -52,7 +52,7 @@ Lyrion has Search (every Lyrion source), Home, Sources and Queue.
 
 Press **Down** from the search box to reach the keyboard: A to Z, 0 to 9, Space, Delete and Clear. Each **OK** types a key, and the results update once you stop typing. You can also search by voice (see [Voice](#voice)).
 
-A TIDAL album offers Play Now, Play Next and Add to Queue. Start Radio is for library albums only. A search shows the first 60 library matches; type more words to narrow it. If TIDAL does not answer, the screen says so and shows your library only.
+A TIDAL album offers Play Now, Play Next and Add to Queue. Start Radio is for library albums only. A search shows the first 60 library matches; type more words to narrow it. If TIDAL does not answer, the screen says so and shows your library only. If nothing in your library matches the words, Rabbit Hole asks Roon for the closest artist you own; when the name is only a letter or two off (a misheard "Led Zepplin"), it searches that artist instead and says "Showing results for ...". A leading "artist" or "album" in what you say is ignored.
 
 ### Library
 

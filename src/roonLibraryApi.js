@@ -22,6 +22,26 @@ function filtersFrom(params) {
 }
 
 const TOP_CACHE_MS = 10 * 60 * 1000;
+const LEADING_KIND = /^(?:the\s+)?(?:artist|album|band|group)\s+/i;
+
+function editDistance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+const letters = (value) => norm(value).replace(/[^\p{L}\p{N} ]+/gu, "").replace(/\s+/g, " ").trim();
+
+function closeName(name, text) {
+  const a = letters(name);
+  const b = letters(text);
+  return !!a && !!b && editDistance(a, b) <= Math.max(1, Math.floor(b.length / 5));
+}
+
 const norm = (value) => String(value || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 
 function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = fetch, clock = Date.now }) {
@@ -102,6 +122,22 @@ function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = 
   }
   const VIEWS = { recent, top, picks };
 
+  async function find(words) {
+    const query = words.replace(LEADING_KIND, "").trim() || words;
+    let searched = query;
+    let library = await deepRoon.call("roon_library", { text: query, sort: "artist", limit: PAGE });
+    if (!(library.total > 0) && !(library.rows || []).length) {
+      const artists = await deepRoon.call("roon_search", { query, kind: "artist", limit: 5 });
+      const artist = (artists.rows || []).find((row) => row.albums_in_library > 0 && closeName(row.name, query));
+      if (artist) {
+        searched = String(artist.name);
+        library = await deepRoon.call("roon_library", { artist: searched, sort: "artist", limit: PAGE });
+      }
+    }
+    const streamed = await search(searched).catch(() => null);
+    return { query, searched, total: library.total ?? 0, albums: (library.rows || []).map(album), sections: streamed ? streamed.sections : null };
+  }
+
   async function search(text) {
     const result = await deepRoon.call("roon_search", { query: text, kind: "album", limit: 60 });
     const bySource = new Map();
@@ -148,7 +184,7 @@ function createRoonLibraryApi({ deepRoon, roon, readJson, sendJson, fetchImpl = 
       if (req.method === "GET" && route === "search") {
         const text = String(url.searchParams.get("text") || "").trim();
         if (!text) return sendJson(res, 400, { error: "Send the words to search for." });
-        return sendJson(res, 200, await search(text.slice(0, 120)));
+        return sendJson(res, 200, await find(text.slice(0, 120)));
       }
       if (req.method === "GET" && route.startsWith("view/")) {
         const name = route.slice(5);
