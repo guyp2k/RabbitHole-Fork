@@ -350,18 +350,26 @@ test("voice play uses the same corrected search, the library first, then TIDAL, 
   assert.match(read("tv.js"), /function voicePlay\(text\) \{\s*if \(state\.view !== "browse"\) setView\("browse"\);\s*return window\.tvBrowse\?\.playFor\(text\) \|\| false;/);
 });
 
-test("a section heading is a light rounded pill the width of its text that stays pinned at the top while its section scrolls, and a focused tile is scrolled clear of it", () => {
+test("a section heading is a light rounded pill that scrolls with its tiles, never pinned over them", () => {
   const css = read("tv.css");
-  const heading = css.match(/\.tvGridHeading \{([^}]*)\}/)[1];
-  assert.match(heading, /justify-self: start; position: sticky; top: 0; z-index: 2;/);
-  assert.match(heading, /border-radius: 999px;/);
-  assert.match(heading, /color: #fff; background: rgba\(216, 177, 255, 0\.22\);/);
-  assert.equal(/rgba\(8, 7, 15|rgba\(22, 18, 34/.test(heading), false);
-  assert.match(css.match(/\.tvGrid \{([^}]*)\}/)[1], /overflow: auto;[^}]*scroll-padding-top: 3\.2em;/);
-  assert.match(read("tv.html"), /\/tv\.css\?v=14"/);
+  const pill = css.match(/\.tvGridHeading, \.tvSectionLabel \{([^}]*)\}/)[1];
+  assert.match(pill, /border-radius: 999px;/);
+  assert.match(pill, /color: #fff; background: rgba\(216, 177, 255, 0\.22\);/);
+  for (const [, rule] of css.matchAll(/\.tvGridHeading[^{]*\{([^}]*)\}/g)) assert.equal(/sticky|rgba\(8, 7, 15|rgba\(22, 18, 34/.test(rule), false);
+  assert.equal(/scroll-padding-top/.test(css.match(/\.tvGrid \{([^}]*)\}/)[1]), false);
+  assert.match(read("tv.html"), /\/tv\.css\?v=15"/);
 });
 
-test("each titled section is its own grid box, so a section's heading leaves the top when the next section's heading arrives", () => {
+test("once a section's heading has scrolled out of the results, a fixed label beside the search box names that section, and a new list hides it", () => {
+  assert.match(read("tv.html"), /<div id="tvSearchForm"[^\n]*\n\s*<span id="tvSectionLabel" class="tvSectionLabel" aria-hidden="true" hidden><\/span>/);
+  assert.match(read("tv.css"), /\.tvSectionLabel \{ margin-left: auto; white-space: nowrap; \}/);
+  const source = read("tvBrowse.js");
+  assert.match(source, /function showSectionLabel\(\) \{\s*const grid = \$\("tvGrid"\);\s*const top = grid\.getBoundingClientRect\(\)\.top;\s*let current = null;\s*for \(const part of grid\.querySelectorAll\("\.tvGridSection"\)\) if \(part\.firstElementChild\.getBoundingClientRect\(\)\.bottom <= top \+ 1\) current = part;\s*const label = \$\("tvSectionLabel"\);\s*label\.hidden = !current;\s*label\.textContent = current \? current\.firstElementChild\.textContent : "";/);
+  assert.match(source, /\$\("tvGrid"\)\.addEventListener\("scroll", showSectionLabel, \{ passive: true \}\);/);
+  assert.match(source, /if \(!append\) \{ grid\.replaceChildren\(\); browse\.tiles = \[\]; grid\.scrollTop = 0; showSectionLabel\(\); \}/);
+});
+
+test("each titled section is its own grid box with its heading first, so the label can tell which section the results are in", () => {
   const source = read("tvBrowse.js");
   assert.match(source, /let box = append && grid\.lastElementChild\?\.classList\.contains\("tvGridSection"\) \? grid\.lastElementChild : grid;/);
   assert.match(source, /if \(!append\) box = part\.title \? grid\.appendChild\(el\("section", \{ className: "tvGridSection" \}, \[el\("h3", \{ className: "tvGridHeading", textContent: part\.title \}\)\]\)\) : grid;/);
@@ -370,5 +378,5 @@ test("each titled section is its own grid box, so a section's heading leaves the
   const css = read("tv.css");
   assert.equal(css.match(/\.tvGridSection \{([^}]*)\}/)[1].trim(), css.match(/\.tvGrid \{[^}]*?(grid-template-columns: [^;]+;)/)[1] === "grid-template-columns: repeat(6, minmax(0, 1fr));"
     ? "grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3vh 1.6vw; align-content: start;" : "columns differ from .tvGrid");
-  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=17"/);
+  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=18"/);
 });
