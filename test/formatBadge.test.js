@@ -56,3 +56,12 @@ test("Roon and Lyrion show the badge on the TV, in the Format row, under the art
     assert.ok(html.indexOf("/formatBadge.js") > 0 && html.indexOf("/formatBadge.js") < html.indexOf(page === "tv.html" ? "/tv.js" : "/app.js"), page);
   }
 });
+
+test("no theme repaints the badge, so its coloured text keeps its dark background on the light themes", () => {
+  const publicDir = path.join(__dirname, "..", "public");
+  const file = path.join(publicDir, "formatBadge.css");
+  const themes = require("../src/uiThemes").createThemes({ themesDir: path.join(__dirname, "..", "src", "themes"), defaultTheme: "original" });
+  const ids = themes.list().themes.map(({ id }) => id);
+  assert.ok(ids.includes("roon-light") && ids.includes("colorful-light"));
+  for (const id of ids) assert.equal(String(themes.render(publicDir, file, fs.readFileSync(file), `rh_theme=${id}`)), read("formatBadge.css"), id);
+});
