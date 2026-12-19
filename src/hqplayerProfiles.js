@@ -49,7 +49,7 @@ function reachable(host, port, timeoutMs = 1500) {
 }
 
 function createHqplayerProfiles({ control, user = "", password = "", dacs = [], request = fetch, probe = reachable, sleep = wait, clock = Date.now,
-  loadMs = 20000, settleMs = 4000, pollMs = 300 }) {
+  beforeSwitch = async () => {}, loadMs = 20000, settleMs = 4000, pollMs = 300 }) {
   const switching = new Set(), probes = new Map();
   const canSwitch = Boolean(user && password);
 
@@ -130,6 +130,7 @@ function createHqplayerProfiles({ control, user = "", password = "", dacs = [], 
       if (await dacState(name) === "off") throw fail(409, "The DAC for that profile is off.");
       if (state.state === 2 && !stopPlayback) throw fail(409, "Music is playing. Switching profiles stops it.", "playing");
       if (state.state !== 0) {
+        await beforeSwitch(host, name);
         await control.stop(host);
         if (!await until(async () => (await control.state(host))?.state === 0, 5000)) throw fail(502, "HQPlayer did not stop, so the profile was not changed.");
       }
@@ -141,7 +142,7 @@ function createHqplayerProfiles({ control, user = "", password = "", dacs = [], 
     }
   }
 
-  return { list, load };
+  return { list, load, switching: (host) => switching.has(host) };
 }
 
 function createHqplayerProfilesApi({ profiles, hostFor, readJson, sendJson }) {
@@ -166,4 +167,4 @@ function createHqplayerProfilesApi({ profiles, hostFor, readJson, sendJson }) {
   };
 }
 
-module.exports = { parseDacs, dacFor, digestHeader, createHqplayerProfiles, createHqplayerProfilesApi };
+module.exports = { reachable, NAA_PORT, SAFE_START_DB, parseDacs, dacFor, digestHeader, createHqplayerProfiles, createHqplayerProfilesApi };
