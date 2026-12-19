@@ -94,6 +94,21 @@ Zones and players that do not use a monitored HQPlayer show no host line at all.
 When HQPlayer is stopped or paused, the realtime part is left out rather than
 shown as a red 0.00x.
 
+### HQPlayer profiles
+
+For the same zones and players, **Profile** in the HQPlayer row (in the side
+menu on the Modern layout, and on the HQPlayer chip on the TV page) lists the
+profiles saved in HQPlayer Embedded and marks the active one.
+
+- Switching needs HQPlayer's own web login in `HQPLAYER_USER` and
+  `HQPLAYER_PASSWORD`. Without it the list is read only. The login stays on the
+  server; anyone who can open Rabbit Hole can then switch profiles.
+- Switching stops the music, so Rabbit Hole asks first when something plays.
+- A profile that loads louder than -30 dB is turned down to -45 dB.
+- `HQPLAYER_DACS` greys out the profiles of a DAC that is off, for example
+  `A10=192.0.2.40,A8=192.0.2.41`. A profile belongs to the label in its name; a
+  profile that names no DAC, or more than one, is never greyed out.
+
 ## Player card
 
 The ▸ on any Roon zone or Lyrion player pill, or a tap on the album art, opens

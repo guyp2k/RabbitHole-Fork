@@ -20,6 +20,21 @@ function parseHqplayerStatus(xml) {
     source: m ? { rate: number(m.samplerate), bits: number(m.bits), mime: m.mime || "" } : null };
 }
 
+function parseHqplayerState(xml) {
+  const tag = String(xml).match(/<State\b([^>]*?)\/?>/);
+  if (!tag) return null;
+  const a = attributes(tag[1]);
+  const known = value => (value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null);
+  return known(a.state) === null ? null : { state: known(a.state), volume: known(a.volume) };
+}
+
+function parseHqplayerProfiles(xml) {
+  const tag = String(xml).match(/<ConfigurationList\b([^>]*?)\/?>/);
+  if (!tag || attributes(tag[1]).result === "Error") return null;
+  const names = [...String(xml).matchAll(/<ConfigurationItem\b([^>]*?)\/?>/g)].map(([, text]) => attributes(text).name).filter(Boolean);
+  return { active: attributes(tag[1]).active || "", names };
+}
+
 function parseHqpHostMonitors(text = "") {
   const monitors = new Map();
   for (const entry of String(text).split(",")) {
@@ -62,22 +77,36 @@ function createHqplayerControl({ connect = options => net.createConnection(optio
       return { available: false, gpu: null, process: null };
     }
   }
-  function query(host) {
+  function command(host, element, tag) {
     return new Promise(resolve => {
       let reply = "", settled = false;
       const socket = connect({ host, port: HQPLAYER_CONTROL_PORT });
       const finish = value => { if (settled) return; settled = true; socket.destroy(); resolve(value); };
-      socket.setTimeout(timeoutMs, () => finish(null));
-      socket.on("error", () => finish(null));
-      socket.on("close", () => finish(parseHqplayerStatus(reply)));
-      socket.on("connect", () => socket.write('<?xml version="1.0" encoding="UTF-8"?><Status subscribe="0" />\n'));
+      const complete = new RegExp(`</${tag}>|<${tag}\\b[^>]*/>`);
+      socket.setTimeout(timeoutMs, () => finish(""));
+      socket.on("error", () => finish(""));
+      socket.on("close", () => finish(reply));
+      socket.on("connect", () => socket.write(`<?xml version="1.0" encoding="UTF-8"?>${element}\n`));
       socket.on("data", chunk => {
         reply += chunk.toString("utf8");
-        if (/<\/Status>|<Status\b[^>]*\/>/.test(reply) || reply.length > 65536) finish(parseHqplayerStatus(reply));
+        if (complete.test(reply) || reply.length > 65536) finish(reply);
       });
     });
   }
+  const query = async host => parseHqplayerStatus(await command(host, '<Status subscribe="0" />', "Status"));
   return {
+    async profiles(host) {
+      return parseHqplayerProfiles(await command(host, "<ConfigurationList/>", "ConfigurationList"));
+    },
+    async state(host) {
+      return parseHqplayerState(await command(host, "<State/>", "State"));
+    },
+    async stop(host) {
+      await command(host, "<Stop/>", "Stop");
+    },
+    async setVolume(host, db) {
+      await command(host, `<Volume value="${Number(db)}"/>`, "Volume");
+    },
     async status(host) {
       const cached = cache.get(host);
       if (cached && clock() - cached.at < cacheMs) return cached.value;
@@ -90,4 +119,4 @@ function createHqplayerControl({ connect = options => net.createConnection(optio
   };
 }
 
-module.exports = { parseHqplayerStatus, parseHqpHostMonitors, createHqplayerControl, HQPLAYER_CONTROL_PORT };
+module.exports = { parseHqplayerStatus, parseHqplayerState, parseHqplayerProfiles, parseHqpHostMonitors, createHqplayerControl, HQPLAYER_CONTROL_PORT };

@@ -193,7 +193,7 @@ test("/tv serves the TV page, which loads only its own scripts and never the mai
   assert.match(server, /pathname === "\/tv"\s*\?\s*"\/tv\.html"/);
   const html = read("tv.html");
   const scripts = [...html.matchAll(/<script src="\/([^"?]+)/g)].map((match) => match[1]);
-  assert.deepEqual(scripts, ["hqplayerSummary.js", "waveformSeek.js", "tvModel.js", "tvBrowseModel.js", "tv.js", "tvBrowse.js"]);
+  assert.deepEqual(scripts, ["hqplayerSummary.js", "waveformSeek.js", "hqplayerProfileModel.js", "tvModel.js", "tvBrowseModel.js", "tv.js", "tvBrowse.js"]);
   for (const file of [...scripts, "tv.css", "waveformSeek.css"]) assert.ok(fs.existsSync(path.join(publicDir, file)), file);
 });
 
@@ -363,7 +363,7 @@ test("the Settings button draws a toothed gear outline, not a ring of rays that 
 
 test("the weather condition is dropped whole rather than cut off when the header runs out of room", () => {
   const page = read("tv.js");
-  assert.match(page, /function fitWeather\(\) \{\s*const box = \$\("tvWeather"\), label = \$\("tvWeatherLabel"\);\s*box\.classList\.remove\("tvWeatherTight"\);\s*if \(!box\.hidden && label\.scrollWidth > label\.clientWidth\) box\.classList\.add\("tvWeatherTight"\);/);
+  assert.match(page, /function fitWeather\(\) \{\s*const box = \$\("tvWeather"\), label = \$\("tvWeatherLabel"\), room = \$\("tvRoomName"\);\s*box\.classList\.remove\("tvWeatherTight"\);\s*if \(!box\.hidden && \[label, room\]\.some\(\(text\) => text\.scrollWidth > text\.clientWidth\)\) box\.classList\.add\("tvWeatherTight"\);/);
   assert.match(page, /Choose another`\);\s*fitWeather\(\);/);
   assert.match(page, /\$\("tvWeatherRange"\)\.textContent = [^\n]*\n\s*fitWeather\(\);/);
   assert.match(read("tv.css"), /\.tvWeatherTight \.tvWeatherLabel \{ display: none; \}/);
@@ -372,10 +372,10 @@ test("the weather condition is dropped whole rather than cut off when the header
 test("the Up Next line opens the queue panel, Up from the controls reaches it, and choosing a track plays from there and reports failures on screen", () => {
   const html = read("tv.html");
   assert.match(html, /<button type="button" id="tvUpNext" class="tvUpNext" data-tv-focus hidden><\/button>/);
-  assert.match(html, /<footer class="tvBottom" data-tv-up="tvUpNext">/);
+  assert.match(html, /<footer class="tvBottom" data-tv-up="tvUpNext tvProfile">/);
   const page = read("tv.js");
   assert.match(page, /if \(element\.id === "tvUpNext"\) return window\.tvBrowse\?\.openQueue\(element\);/);
-  assert.match(page, /const shortcut = direction === "up" \? \$\(from\.closest\("\[data-tv-up\]"\)\?\.dataset\.tvUp \|\| ""\) : null;\s*if \(shortcut && focusable\(shortcut\)\) return focus\(shortcut\);/);
+  assert.match(page, /const shortcut = direction === "up" && \(from\.closest\("\[data-tv-up\]"\)\?\.dataset\.tvUp \|\| ""\)\.split\(" "\)\.map\(\$\)\.find\(focusable\);\s*if \(shortcut\) return focus\(shortcut\);/);
   const controller = read("tvBrowse.js");
   assert.match(controller, /if \(!tiles\.length\) return app\.say\("The queue is empty\."\);\s*openMenu\(model\.queueMenu\(tiles, source\.total\), returnTo\);/);
   assert.match(controller, /\$\("tvMenu"\)\.classList\.toggle\("tvMenuSide", !!tile\.side\);/);
@@ -492,14 +492,14 @@ test("on a Roon zone the signal chain starts with where Roon says the track come
   assert.match(source, /const parts = \[state\.system === "roon" \? state\.source\?\.content : "", state\.system === "roon" \? "Roon" : "Lyrion", card\.room\];/);
   assert.match(source, /shown = parts\.filter\(Boolean\)/);
   assert.match(source, /shown\.forEach\(\(part, index\) =>/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=23"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=24"/);
 });
 
 test("Up and Down from a result move through the result rows first, scrolled out of view or not, and only leave the results from the top or bottom row", () => {
   const source = read("tv.js");
   assert.match(source, /const grid = \(direction === "up" \|\| direction === "down"\) && from\.closest\("#tvGrid"\);/);
   assert.match(source, /const best = \(grid && pick\(\[\.\.\.grid\.querySelectorAll\("\[data-tv-focus\]"\)\]\.filter\(focusable\)\)\) \|\| pick\(candidates\(\)\);/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=23"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=24"/);
   const tile = (x, y) => ({ rect: { left: x, top: y, width: 200, height: 200 } });
   const from = { left: 400, top: 640, width: 200, height: 200 };
   const above = tile(400, 330), key = tile(400, 420);
@@ -527,11 +527,11 @@ test("the last chip of the chain lights like a DAC LED on every player: PCM up t
   assert.equal(tv.deviceLed("lyrion", null, null, { sampleRate: "5644800", format: "dsf" }), "cyan");
   assert.equal(tv.deviceLed("lyrion", null, null, {}), "");
   const source = read("tv.js");
-  assert.match(source, /led = rate \? model\.deviceLed\(state\.system, h, state\.source, lyrion\) : ""/);
+  assert.match(source, /led = rate && shown\[shown\.length - 1\] === rate \? model\.deviceLed\(state\.system, h, state\.source, lyrion\) : ""/);
   assert.match(source, /if \(led && index === shown\.length - 1\) bold\.dataset\.led = led;/);
   const css = read("tv.css");
   for (const [name, color] of [["yellow", "#ffd84a"], ["white", "#ffffff"], ["cyan", "#3fe0ff"], ["red", "#ff4a4a"]]) assert.ok(css.includes(`.tvChain b[data-led="${name}"] { --led: ${color}; }`), name);
-  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=23"/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=24"/);
 });
 
 test("the last chip of the chain names the rate reaching the device, not the output type: DSD64 and up by multiple, PCM in kHz, on HQPlayer, Roon and Lyrion, and Roon falls back to the output name only when the rate is not known", () => {
@@ -547,6 +547,6 @@ test("the last chip of the chain names the rate reaching the device, not the out
   assert.equal(tv.deviceRate("lyrion", null, null, {}), null);
   const source = read("tv.js");
   assert.match(source, /const rate = model\.rateLabel\(model\.deviceRate\(state\.system, h, state\.source, lyrion\) \|\| \{\}\);/);
-  assert.match(source, /if \(h && h\.rate\) parts\.push\("HQPlayer", rate\);\s*else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, rate \|\| state\.source\?\.output\);\s*else parts\.push\(rate\);/);
-  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=23"/);
+  assert.match(source, /if \(h && h\.rate\) parts\.push\("HQPlayer", rate\);\s*else if \(choosable\) parts\.push\("HQPlayer"\);\s*else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, rate \|\| state\.source\?\.output\);\s*else parts\.push\(rate\);/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=24"/);
 });

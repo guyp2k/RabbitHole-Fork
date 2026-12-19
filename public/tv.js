@@ -13,7 +13,7 @@
     system: store.get("system", "roon") === "lyrion" ? "lyrion" : "roon",
     zones: [], roonConnected: false, players: [], lyrionSelected: "", lyrionStatus: null,
     card: null, receivedAt: Date.now(), lastEventAt: 0, seekHold: { key: "", until: 0 },
-    trackKey: "", source: null, hqplayer: null, focused: null, userMoved: false,
+    trackKey: "", source: null, hqplayer: null, profiles: null, focused: null, userMoved: false,
     view: store.get("view", "now") === "browse" ? "browse" : "now"
   };
 
@@ -27,17 +27,17 @@
   async function postJson(path, body) {
     const response = await fetch(path, { method: "POST", cache: "no-store", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.error) throw new Error(data.error || `Request failed: ${response.status}`);
+    if (!response.ok || data.error) throw Object.assign(new Error(data.error || `Request failed: ${response.status}`), { code: data.code || "" });
     return data;
   }
 
   let messageTimer = null;
-  function say(text) {
+  function say(text, ms = 5000) {
     const box = $("tvMessage");
     box.textContent = text || "";
     box.hidden = !text;
     clearTimeout(messageTimer);
-    if (text) messageTimer = setTimeout(() => { box.hidden = true; }, 5000);
+    if (text) messageTimer = setTimeout(() => { box.hidden = true; }, ms);
   }
 
   const wave = window.waveformSeek.attach($("tvSeek"));
@@ -62,9 +62,9 @@
   }
 
   function fitWeather() {
-    const box = $("tvWeather"), label = $("tvWeatherLabel");
+    const box = $("tvWeather"), label = $("tvWeatherLabel"), room = $("tvRoomName");
     box.classList.remove("tvWeatherTight");
-    if (!box.hidden && label.scrollWidth > label.clientWidth) box.classList.add("tvWeatherTight");
+    if (!box.hidden && [label, room].some((text) => text.scrollWidth > text.clientWidth)) box.classList.add("tvWeatherTight");
   }
 
   function signalLine(h) {
@@ -95,24 +95,57 @@
     box.hidden = !nodes.length;
   }
 
+  const profileChip = document.createElement("button");
+  profileChip.type = "button";
+  profileChip.id = "tvProfile";
+  profileChip.className = "tvChainProfile";
+  profileChip.dataset.tvFocus = "";
+  profileChip.textContent = "HQPlayer ▾";
+  let shownChain = "";
+
   function chainLine(card, h) {
     const box = $("tvChain");
-    if (!card || !card.title) { box.hidden = true; return; }
+    const choosable = !!state.profiles;
+    if (!card || (!card.title && !choosable)) { box.hidden = true; return; }
+    if (choosable) profileChip.setAttribute("aria-label", `HQPlayer Profile: ${state.profiles.active || "none"}. Choose another`);
     const parts = [state.system === "roon" ? state.source?.content : "", state.system === "roon" ? "Roon" : "Lyrion", card.room];
     const lyrion = state.lyrionStatus?.nowPlaying?.details;
     const rate = model.rateLabel(model.deviceRate(state.system, h, state.source, lyrion) || {});
     if (h && h.rate) parts.push("HQPlayer", rate);
+    else if (choosable) parts.push("HQPlayer");
     else if (state.system === "roon") parts.push(state.source?.device, rate || state.source?.output);
     else parts.push(rate);
-    const nodes = [], shown = parts.filter(Boolean), led = rate ? model.deviceLed(state.system, h, state.source, lyrion) : "";
+    const nodes = [], shown = parts.filter(Boolean), led = rate && shown[shown.length - 1] === rate ? model.deviceLed(state.system, h, state.source, lyrion) : "";
+    const chain = JSON.stringify([shown, led, choosable]);
+    if (chain === shownChain) { box.hidden = false; return; }
+    shownChain = chain;
     shown.forEach((part, index) => {
       if (index) { const arrow = document.createElement("i"); arrow.textContent = "→"; nodes.push(arrow); }
+      if (choosable && part === "HQPlayer" && index >= shown.length - 2) { nodes.push(profileChip); return; }
       const bold = document.createElement("b"); bold.textContent = part;
       if (led && index === shown.length - 1) bold.dataset.led = led;
       nodes.push(bold);
     });
     box.replaceChildren(...nodes);
     box.hidden = false;
+    if (state.focused === profileChip && $("tvMenu").hidden) focus(focusable(profileChip) ? profileChip : defaultFocus());
+  }
+
+  function hqplayerTarget() {
+    if (!state.card) return {};
+    return state.system === "roon" ? { zone: state.card.room } : { playerId: state.card.id };
+  }
+
+  let profileRequest = 0, profileTarget = "";
+  async function refreshProfiles() {
+    const asked = ++profileRequest, target = hqplayerTarget(), key = JSON.stringify(target);
+    if (key !== profileTarget) { profileTarget = key; state.profiles = null; }
+    if (key === "{}") return;
+    let data = null;
+    try { data = await getJson(`/api/hqplayer/profiles?${new URLSearchParams(target)}`); } catch {}
+    if (asked !== profileRequest) return;
+    state.profiles = data?.available ? data : null;
+    render();
   }
 
   function chips(card) {
@@ -257,6 +290,10 @@
       .catch(() => {});
   }
 
+  function profilesChanged() {
+    if (JSON.stringify(hqplayerTarget()) !== profileTarget) void refreshProfiles();
+  }
+
   let hqRequest = 0;
   async function refreshHqplayer() {
     const card = state.card;
@@ -281,6 +318,7 @@
     state.receivedAt = Date.now();
     trackChanged();
     sourceChanged();
+    profilesChanged();
     render();
   }
 
@@ -303,6 +341,7 @@
       state.card = model.lyrionCard(status);
       state.receivedAt = Date.now();
       trackChanged();
+      profilesChanged();
       render();
     } catch (error) {
       if (asked === lyrionRequest) say(error.message);
@@ -322,7 +361,7 @@
     if (system === state.system) return;
     state.system = system;
     store.set("system", system);
-    state.card = null; state.trackKey = ""; state.hqplayer = null; state.lyrionStatus = null;
+    state.card = null; state.trackKey = ""; state.hqplayer = null; state.profiles = null; profileTarget = ""; state.lyrionStatus = null;
     if (system === "roon") applyRoon({ zones: state.zones, connected: state.roonConnected });
     else { render(); void refreshLyrion(); }
     window.tvBrowse?.contextChanged();
@@ -414,8 +453,8 @@
     state.userMoved = true;
     const from = state.focused && focusable(state.focused) ? state.focused : null;
     if (!from) return focus(defaultFocus());
-    const shortcut = direction === "up" ? $(from.closest("[data-tv-up]")?.dataset.tvUp || "") : null;
-    if (shortcut && focusable(shortcut)) return focus(shortcut);
+    const shortcut = direction === "up" && (from.closest("[data-tv-up]")?.dataset.tvUp || "").split(" ").map($).find(focusable);
+    if (shortcut) return focus(shortcut);
     const rect = from.getBoundingClientRect();
     const pick = (elements) => {
       const list = elements.map((element) => ({ element, rect: element.getBoundingClientRect() }));
@@ -440,6 +479,7 @@
     if (window.tvBrowse?.activate(element)) return;
     if (element.dataset.tvSystem) return setSystem(element.dataset.tvSystem);
     if (element.id === "tvRoom") return window.tvBrowse?.openRooms(element);
+    if (element.id === "tvProfile") return window.tvBrowse?.openProfiles(element);
     if (element.id === "tvUpNext") return window.tvBrowse?.openQueue(element);
     if (element.dataset.tvControl) return control(element.dataset.tvControl);
     if (element.dataset.tvVolume) return volume(Number(element.dataset.tvVolume));
@@ -586,6 +626,8 @@
   setInterval(() => { if (state.system === "roon" && state.card?.state === "playing" && !document.hidden) void refreshHqplayer(); }, 5000);
   setInterval(() => { if (Date.now() - state.lastEventAt > 15000) getJson("/api/status/live").then(applyRoon).catch(() => {}); }, 5000);
 
+  setInterval(() => { if (!document.hidden) void refreshProfiles(); }, 15000);
+
   window.tvApp = {
     state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack, rooms, chooseRoom, current: () => state.card?.id || "",
     refreshLyrion: () => refreshLyrion(),
@@ -600,7 +642,8 @@
       return { system: "roon", zone, total: Number(zone?.queue_items_remaining) || 0 };
     },
     voiceSearch,
-    target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" })
+    target: () => (state.system === "roon" ? { zoneId: state.card?.id || "" } : { playerId: state.card?.id || "" }),
+    hqplayerTarget, refreshProfiles: () => { void refreshProfiles(); void refreshHqplayer(); }
   };
 
   tick();

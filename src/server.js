@@ -14,6 +14,7 @@ const { URL } = require("url");
 const config = require("./config");
 const { acquireProcessLock } = require("./processLock");
 const { createHqplayerControl } = require("./hqplayerControl");
+const { parseDacs, createHqplayerProfiles, createHqplayerProfilesApi } = require("./hqplayerProfiles");
 const { parseRoonHqplayerZones, createRoonHqplayerRoute } = require("./roonHqplayer");
 const { createRoonSourceFormat, lyrionLibraryRows } = require("./roonSourceFormat");
 const { createWaveformPeaks } = require("./waveformPeaks");
@@ -1986,6 +1987,7 @@ async function handleApi(req, res, url) {
     }));
   }
 
+  if (pathname.startsWith("/api/hqplayer/") && await hqplayerProfilesApi(req, res, url)) return;
   if (req.method === "GET" && pathname === "/api/roon/hqplayer") {
     return sendJson(res, 200, await roonHqplayerStatus(url.searchParams.get("zone")));
   }
@@ -2956,6 +2958,9 @@ const roonHqplayerZones = parseRoonHqplayerZones(config.roonHqplayer.zones);
 const roonHqplayerControl = createHqplayerControl();
 const roonHqplayerStatus = createRoonHqplayerRoute({ zones: roonHqplayerZones, control: roonHqplayerControl });
 const lyrionApi = require("./lyrionApi").createLyrionApi({ roon, readJson, sendJson, catalogue:lyrionCatalogue, hqplayerLinks: config.hqplayer, playbackLinks: config.playbackLinks });
+const hqplayerProfilesApi = createHqplayerProfilesApi({ readJson, sendJson,
+  profiles: createHqplayerProfiles({ control: roonHqplayerControl, user: config.hqplayerProfiles.user, password: config.hqplayerProfiles.password, dacs: parseDacs(config.hqplayerProfiles.dacs) }),
+  hostFor: async ({ zone, playerId }) => playerId ? await lyrionApi.client.hqplayerHostOf(playerId).catch(() => "") : roonHqplayerZones.get(zone) || "" });
 const waveformPeaks = createWaveformPeaks({ ffmpegPath: process.env.FFMPEG_PATH || "ffmpeg", lmsBaseUrl: lyrionApi.client.baseUrl, cacheDir: path.join(__dirname, "..", "data", "waveforms") });
 const roonSourceFormat = createRoonSourceFormat({ getZone: (id) => roon.zones.get(id), hqplayerZones: roonHqplayerZones, control: roonHqplayerControl,
   signalPath: (zone) => deepRoon.call("roon_signal_path", { zone }) });

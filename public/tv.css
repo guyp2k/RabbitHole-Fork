@@ -55,13 +55,13 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvSwitch button[aria-pressed="true"] { background: rgba(216, 177, 255, 0.22); color: #fff; }
 .tvIconButton { flex: 0 0 auto; width: 2.6em; height: 2.6em; display: grid; place-items: center; border-radius: 50%; background: var(--chip); color: var(--text); border: 3px solid transparent; }
 .tvIconButton svg { width: 1.2em; height: 1.2em; }
-.tvRoom { display: flex; align-items: center; gap: 0.6em; flex: 0 0 auto; max-width: 24vw; padding: 0.5em 1.1em; border-radius: 999px; background: rgba(216, 177, 255, 0.18); color: #fff; white-space: nowrap; border: 2px solid rgba(216, 177, 255, 0.45); }
+.tvRoom { display: flex; align-items: center; gap: 0.6em; flex: 0 1 auto; min-width: 6em; max-width: 24vw; padding: 0.5em 1.1em; border-radius: 999px; background: rgba(216, 177, 255, 0.18); color: #fff; white-space: nowrap; border: 2px solid rgba(216, 177, 255, 0.45); }
 .tvRoom #tvRoomName { overflow: hidden; text-overflow: ellipsis; }
 .tvRoomCaret { color: var(--muted); font-size: 0.8em; }
 .tvTopFill { flex: 1; }
 .tvWeather + .tvClock, .tvClock { margin-left: 1vw; }
-.tvRoom[data-playing="true"]::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--ok); margin-right: 0.5em; vertical-align: middle; }
-.tvWeather { display: flex; align-items: center; gap: 0.5em; white-space: nowrap; font-size: 1.1em; min-width: 0; flex: 0 1 auto; }
+.tvRoom[data-playing="true"]::before { content: ""; display: inline-block; flex: 0 0 auto; width: 0.45em; height: 0.45em; border-radius: 50%; background: var(--ok); margin-right: 0.5em; vertical-align: middle; }
+.tvWeather { display: flex; align-items: center; gap: 0.5em; white-space: nowrap; font-size: 1.1em; flex: 0 0 auto; }
 .tvWeatherRange { color: var(--muted); font-size: 0.8em; flex: 0 0 auto; margin-left: -0.3em; font-variant-numeric: tabular-nums; }
 .tvWeatherTemp { font-weight: 600; font-variant-numeric: tabular-nums; }
 .tvWeatherTight .tvWeatherLabel { display: none; }
@@ -220,3 +220,11 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvQueueNow b { color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) { .tvButton, .tvBackdropLayer, .tvTileArt { transition: none; } .tvWx i, .tvMark, .tvBackdropLayer, .tvSwap .tvArtFrame, .tvSwap .tvInfo > *, body.tvAmbientOn .tvMain { animation: none; } }
+
+.tvChainProfile { font: inherit; font-weight: 700; padding: 0.45em 0.85em; border-radius: 0.6em; background: rgba(216, 177, 255, 0.14); color: #fff; border: 0; white-space: nowrap; }
+.tvChainProfile.tvFocus { outline: 3px solid #fff; outline-offset: 2px; }
+.tvMenuAction.tvMenuSplit { display: flex; align-items: center; justify-content: space-between; gap: 2em; }
+.tvMenuAction:disabled { opacity: 0.45; }
+.tvMenuStatus { flex: 0 0 auto; font-size: 0.8em; color: var(--muted); }
+.tvMenuStatus[data-active="true"] { color: var(--ok); }
+.tvMenuNote { margin: 1.2vh 0.8vw 0.6vh; color: var(--muted); font-size: 0.9em; }

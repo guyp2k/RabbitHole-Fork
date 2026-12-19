@@ -124,6 +124,11 @@ class LyrionClient {
       return host ? await this.hqplayer.status(host) : null;
     } catch { return null; }
   }
+  async hqplayerHostOf(player) {
+    const models = await this.bridgeModels();
+    const found = models.list.find(p => p.id === player && p.model === "hqplayer");
+    return found ? this.bridgeHost(models, found.ip) : "";
+  }
   async hqplayerWebHost() {
     const models = await this.bridgeModels();
     const hosts = [...new Set(models.list.filter(p => p.model === "hqplayer").map(p => this.bridgeHost(models, p.ip)).filter(Boolean))];

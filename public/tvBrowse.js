@@ -227,11 +227,18 @@
     browse.menuTile = tile;
     browse.menuReturn = returnTo;
     $("tvMenuTitle").textContent = [tile.title, tile.subtitle].filter(Boolean).join(" · ");
-    $("tvMenuActions").replaceChildren(...tile.actions.map((action, index) => tile.side ? queueRow(action, index) : el("button", { type: "button", className: "tvMenuAction", textContent: action.label, dataset: { tvFocus: "", tvAction: String(index) } })));
+    $("tvMenuActions").replaceChildren(...tile.actions.map((action, index) => tile.side ? queueRow(action, index) : action.status !== undefined ? statusRow(action, index) : el("button", { type: "button", className: "tvMenuAction", textContent: action.label, dataset: { tvFocus: "", tvAction: String(index) } })));
+    $("tvMenuNote").textContent = tile.note && !tile.side ? tile.note : "";
+    $("tvMenuNote").hidden = !$("tvMenuNote").textContent;
     $("tvMenu").classList.toggle("tvMenuSide", !!tile.side);
     $("tvMenu").hidden = false;
     const chosen = $("tvMenuActions").children[tile.focus || 0];
     app.focus(chosen && app.focusable(chosen) ? chosen : app.defaultFocus());
+  }
+
+  function statusRow(action, index) {
+    return el("button", { type: "button", className: "tvMenuAction tvMenuSplit", disabled: !!action.disabled, dataset: { tvFocus: "", tvAction: String(index) } },
+      [el("span", { textContent: action.label }), el("span", { className: "tvMenuStatus", textContent: action.status, dataset: { active: String(!!action.active) } })]);
   }
 
   function queueRow(action, index) {
@@ -308,6 +315,29 @@
     openMenu(model.roomMenu(app.rooms(), app.current(), system()), returnTo);
   }
 
+  async function openProfiles(returnTo) {
+    try {
+      const data = await app.getJson(`/api/hqplayer/profiles?${new URLSearchParams(app.hqplayerTarget())}`);
+      if (!data.available) throw new Error("HQPlayer did not answer.");
+      openMenu(window.hqplayerProfileModel.menu(data), returnTo);
+    } catch (error) {
+      app.say(error.message || "HQPlayer did not answer.");
+    }
+  }
+
+  async function switchProfile(call, returnTo) {
+    const target = app.hqplayerTarget();
+    closeMenu();
+    app.say(`Switching To ${call.name}…`, 40000);
+    try {
+      app.say(window.hqplayerProfileModel.result(await app.postJson("/api/hqplayer/profile", { ...target, name: call.name, stopPlayback: !!call.stopPlayback })));
+    } catch (error) {
+      if (error.code === "playing") { app.say(""); return openMenu(window.hqplayerProfileModel.confirmMenu(call.name), returnTo); }
+      app.say(error.message || "That did not work.", 10000);
+    }
+    app.refreshProfiles();
+  }
+
   async function openThemes(returnTo) {
     try {
       openMenu(model.themeMenu(await app.getJson("/api/themes"), document.cookie), returnTo);
@@ -343,6 +373,8 @@
 
   async function perform(action, tile) {
     const call = action.call;
+    if (call.kind === "hqplayer-cancel") return closeMenu();
+    if (call.kind === "hqplayer-profile") return switchProfile(call, browse.menuReturn);
     if (call.kind === "settings-theme") return void openThemes(browse.menuReturn);
     if (call.kind === "settings-idle") return openMenu(model.idleMenu(app.idleAfter()), browse.menuReturn);
     if (call.kind === "idle") {
@@ -517,6 +549,6 @@
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
   $("tvGrid").addEventListener("scroll", showSectionLabel, { passive: true });
-  window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openQueue, show, contextChanged, activate, back, defaultFocus, focused, leave };
+  window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openProfiles, openQueue, show, contextChanged, activate, back, defaultFocus, focused, leave };
   if (app.state.view === "browse") { show(); app.render(); }
 })();
