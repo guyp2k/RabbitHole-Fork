@@ -130,7 +130,7 @@
     };
   }
 
-  const CODECS = { flc: "FLAC", alc: "ALAC", mp3: "MP3", aac: "AAC", mp4: "AAC", wav: "WAV", aif: "AIFF", dsf: "DSD", dff: "DSD", ogg: "Ogg Vorbis", ops: "Opus", wma: "WMA", wvp: "WavPack", ape: "Monkey's Audio" };
+  const CODECS = { flc: "FLAC", alc: "ALAC", mp3: "MP3", aac: "AAC", mp4: "AAC", wav: "WAV", aif: "AIFF", dsf: "DSF", dff: "DFF", ogg: "Ogg Vorbis", ops: "Opus", wma: "WMA", wvp: "WavPack", ape: "Monkey's Audio" };
 
   function rateText(rate) {
     return rate >= 1e6 ? `${+(rate / 1e6).toFixed(4)} MHz` : `${+(rate / 1000).toFixed(1)} kHz`;

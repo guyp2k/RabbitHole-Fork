@@ -560,7 +560,13 @@
     }
   };
   for (const strip of [chainStrip, lyrionChainStrip]) new ResizeObserver(() => tidyWires(strip)).observe(strip);
-  function renderSignalChain(strip, detail, transport) {
+  const chains = new Map();
+  function showChain(strip, change) {
+    const shown = { ...chains.get(strip), ...change };
+    chains.set(strip, shown);
+    if (shown.detail) renderSignalChain(strip, shown.detail, shown.transport, shown.format);
+  }
+  function renderSignalChain(strip, detail, transport, format) {
     const stages = signalChain({ transport, zoneName: detail.zoneName, state: detail.state, hqplayer: detail.hqplayer, output: hqplayerRows(detail.hqplayer)[0]?.[1] || "" });
     if (!stages) {
       strip.replaceChildren();
@@ -571,6 +577,7 @@
     stages.forEach((stage, index) => {
       if (index) pills.append(make("span", { className: "modernChainWire", "aria-hidden": "true" }));
       pills.append(make("div", { className: "modernChainStage" }, make("b", { text: stage.label }), make("span", { text: stage.value })));
+      if (stage.label === "Source") pills.lastElementChild.lastElementChild.insertAdjacentHTML("afterbegin", formatBadge.badge(formatBadge.split(format)));
     });
     const parts = hqpHostParts(detail.hqplayer) || [];
     const host = make("p", { className: "hqpHostLine modernChainHost", hidden: !parts.length }, make("span", { className: "hqpHostTag", text: "HQP Host" }));
@@ -604,19 +611,19 @@
   }
   window.addEventListener("resize", fitStage);
   const showFormat = (node, detail) => {
-    node.textContent = formatLine(detail);
+    node.innerHTML = formatBadge.html(formatLine(detail));
     node.hidden = !node.textContent;
   };
   const formatLineNode = make("p", { className: "modernFormatLine", hidden: true });
   $("nowPlaybackChain")?.after(formatLineNode);
-  document.querySelector("#playerView .player")?.addEventListener("roon-format", ({ detail }) => showFormat(formatLineNode, detail));
+  document.querySelector("#playerView .player")?.addEventListener("roon-format", ({ detail }) => { showFormat(formatLineNode, detail); showChain(chainStrip, { format: detail.text }); });
   const lyrionFormatNode = make("p", { className: "modernFormatLine", hidden: true });
   $("lyrionChain")?.after(lyrionFormatNode);
-  $("lyrionNow")?.addEventListener("lyrion-format", ({ detail }) => showFormat(lyrionFormatNode, detail));
+  $("lyrionNow")?.addEventListener("lyrion-format", ({ detail }) => { showFormat(lyrionFormatNode, detail); showChain(lyrionChainStrip, { format: detail.text }); });
   const playback = $("nowPlayback"), artStack = document.querySelector("#playerView .player > .artStack");
   if (playback && artStack) new ResizeObserver(() => artStack.style.setProperty("--modern-strip-height", `${playback.offsetHeight}px`)).observe(playback);
-  document.querySelector("#playerView .player")?.addEventListener("roon-signal", ({ detail }) => renderSignalChain(chainStrip, detail, "Roon"));
-  $("lyrionNow")?.addEventListener("lyrion-signal", ({ detail }) => renderSignalChain(lyrionChainStrip, lyrionChainDetail(detail), "Lyrion"));
+  document.querySelector("#playerView .player")?.addEventListener("roon-signal", ({ detail }) => showChain(chainStrip, { detail, transport: "Roon" }));
+  $("lyrionNow")?.addEventListener("lyrion-signal", ({ detail }) => showChain(lyrionChainStrip, { detail: lyrionChainDetail(detail), transport: "Lyrion" }));
 
   const EXTRAS_KEY = "rabbitHole.modernExtras";
   let extras = readExtras((() => { try { return localStorage.getItem(EXTRAS_KEY); } catch { return null; } })());

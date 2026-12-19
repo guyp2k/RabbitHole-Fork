@@ -193,7 +193,7 @@ test("/tv serves the TV page, which loads only its own scripts and never the mai
   assert.match(server, /pathname === "\/tv"\s*\?\s*"\/tv\.html"/);
   const html = read("tv.html");
   const scripts = [...html.matchAll(/<script src="\/([^"?]+)/g)].map((match) => match[1]);
-  assert.deepEqual(scripts, ["hqplayerSummary.js", "waveformSeek.js", "hqplayerProfileModel.js", "tvModel.js", "tvBrowseModel.js", "tv.js", "tvBrowse.js"]);
+  assert.deepEqual(scripts, ["hqplayerSummary.js", "waveformSeek.js", "hqplayerProfileModel.js", "formatBadge.js", "tvModel.js", "tvBrowseModel.js", "tv.js", "tvBrowse.js"]);
   for (const file of [...scripts, "tv.css", "waveformSeek.css"]) assert.ok(fs.existsSync(path.join(publicDir, file)), file);
 });
 
@@ -464,7 +464,7 @@ test("the TV fetches the waveform again for every new track in the same zone, an
 test("Lyrion's format chips name the codec, show the bitrate Lyrion reports and where the track comes from", () => {
   assert.deepEqual(tv.formatChips({ format: "flc", sampleRate: 44100, bitDepth: 16, bitrate: "785kbps VBR" }, "Local"), ["FLAC · 44.1 kHz / 16-bit", "785 kbps VBR", "Local"]);
   assert.deepEqual(tv.formatChips({ format: "MP3 Radio", bitrate: "256kbps CBR" }, "Radio / stream"), ["MP3 Radio", "256 kbps CBR", "Radio / stream"]);
-  assert.deepEqual(tv.formatChips({ format: "dsf", sampleRate: 2822400, bitDepth: 1 }, ""), ["DSD · 2.8224 MHz / 1-bit"]);
+  assert.deepEqual(tv.formatChips({ format: "dsf", sampleRate: 2822400, bitDepth: 1 }, ""), ["DSF · 2.8224 MHz / 1-bit"]);
   assert.deepEqual(tv.formatChips(null, "Local"), []);
 });
 
@@ -492,14 +492,14 @@ test("on a Roon zone the signal chain starts with where Roon says the track come
   assert.match(source, /const parts = \[state\.system === "roon" \? state\.source\?\.content : "", state\.system === "roon" \? "Roon" : "Lyrion", card\.room\];/);
   assert.match(source, /shown = parts\.filter\(Boolean\)/);
   assert.match(source, /shown\.forEach\(\(part, index\) =>/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=24"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=25"/);
 });
 
 test("Up and Down from a result move through the result rows first, scrolled out of view or not, and only leave the results from the top or bottom row", () => {
   const source = read("tv.js");
   assert.match(source, /const grid = \(direction === "up" \|\| direction === "down"\) && from\.closest\("#tvGrid"\);/);
   assert.match(source, /const best = \(grid && pick\(\[\.\.\.grid\.querySelectorAll\("\[data-tv-focus\]"\)\]\.filter\(focusable\)\)\) \|\| pick\(candidates\(\)\);/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=24"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=25"/);
   const tile = (x, y) => ({ rect: { left: x, top: y, width: 200, height: 200 } });
   const from = { left: 400, top: 640, width: 200, height: 200 };
   const above = tile(400, 330), key = tile(400, 420);
@@ -531,7 +531,7 @@ test("the last chip of the chain lights like a DAC LED on every player: PCM up t
   assert.match(source, /if \(led && index === shown\.length - 1\) bold\.dataset\.led = led;/);
   const css = read("tv.css");
   for (const [name, color] of [["yellow", "#ffd84a"], ["white", "#ffffff"], ["cyan", "#3fe0ff"], ["red", "#ff4a4a"]]) assert.ok(css.includes(`.tvChain b[data-led="${name}"] { --led: ${color}; }`), name);
-  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=24"/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=12"[\s\S]*\/tv\.js\?v=25"/);
 });
 
 test("the last chip of the chain names the rate reaching the device, not the output type: DSD64 and up by multiple, PCM in kHz, on HQPlayer, Roon and Lyrion, and Roon falls back to the output name only when the rate is not known", () => {
@@ -548,5 +548,5 @@ test("the last chip of the chain names the rate reaching the device, not the out
   const source = read("tv.js");
   assert.match(source, /const rate = model\.rateLabel\(model\.deviceRate\(state\.system, h, state\.source, lyrion\) \|\| \{\}\);/);
   assert.match(source, /if \(h && h\.rate\) parts\.push\("HQPlayer", rate\);\s*else if \(choosable\) parts\.push\("HQPlayer"\);\s*else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, rate \|\| state\.source\?\.output\);\s*else parts\.push\(rate\);/);
-  assert.match(read("tv.html"), /\/tvModel\.js\?v=11"[\s\S]*\/tv\.js\?v=24"/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=12"[\s\S]*\/tv\.js\?v=25"/);
 });

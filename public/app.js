@@ -1616,7 +1616,7 @@ function nowSourceQualityHtml(info = null, track = null, format = null) {
   if (label) detailRows.push({ label: "Label", value: label });
   if (genre) detailRows.push({ label: "Genre", value: genre });
   if (beatportGenre.subGenre) detailRows.push({ label: "Subgenre", value: beatportGenre.subGenre });
-  if (format?.text) detailRows.push({ label: "Format", value: format.text, note: NOW_FORMAT_NOTES[format.from] || "" });
+  if (format?.text) detailRows.push({ label: "Format", value: format.text, html: formatBadge.html(format.text), note: NOW_FORMAT_NOTES[format.from] || "" });
   const bpm = Number(beatport.bpm || track?.metadataEnrichment?.bpm || 0);
   const keyName = String(beatport.keyName || track?.metadataEnrichment?.keyName || "").trim();
   const camelot = String(beatport.camelot || track?.metadataEnrichment?.camelot || "").trim();
@@ -1636,7 +1636,7 @@ function nowSourceQualityHtml(info = null, track = null, format = null) {
   if (!detailRows.length && !tagHtml) return "";
 
   return detailRows.map((row, index) => (
-    `<span class="sourceRow ${index === 0 ? "sourcePrimary" : "sourceDetail"} ${row.kind === "technical" ? "sourceTechnical" : ""}"><span class="sourceLabel">${escapeHtml(row.label)}</span><span class="sourceValue">${escapeHtml(row.value)}${row.note ? ` <span class="sourceNote">${escapeHtml(row.note)}</span>` : ""}</span></span>`
+    `<span class="sourceRow ${index === 0 ? "sourcePrimary" : "sourceDetail"} ${row.kind === "technical" ? "sourceTechnical" : ""}"><span class="sourceLabel">${escapeHtml(row.label)}</span><span class="sourceValue">${row.html || escapeHtml(row.value)}${row.note ? ` <span class="sourceNote">${escapeHtml(row.note)}</span>` : ""}</span></span>`
   )).join("") + tagHtml;
 }
 

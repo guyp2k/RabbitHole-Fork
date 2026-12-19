@@ -1,0 +1,32 @@
+span.formatBadge[data-format], body.layoutModern .modernChainStage span.formatBadge[data-format] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  width: auto;
+  margin: 0.1em 0.25em 0.1em 0;
+  padding: 0.2em 0.55em;
+  border: 0;
+  border-radius: 0.5em;
+  background: linear-gradient(rgb(var(--format, 163 163 163) / 0.16), rgb(var(--format, 163 163 163) / 0.16)), #0d0912;
+  box-shadow: inset 0 0 0 1px rgb(var(--format, 163 163 163) / 0.6);
+  color: rgb(var(--format, 163 163 163));
+  font-weight: inherit;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+span.formatBadge[data-format] svg { display: block; flex: none; width: 1em; height: 1em; }
+span.formatBadge[data-format] em { color: inherit; font-size: inherit; font-style: normal; font-weight: 800; }
+span.formatRate { white-space: nowrap; }
+span.formatBadge[data-format="FLAC"] { --format: 74 222 128; }
+span.formatBadge[data-format="ALAC"] { --format: 45 212 191; }
+span.formatBadge[data-format="WAV"] { --format: 56 189 248; }
+span.formatBadge[data-format="AIFF"] { --format: 129 140 248; }
+span.formatBadge[data-format="WV"], span.formatBadge[data-format="APE"] { --format: 125 211 252; }
+span.formatBadge[data-format="DSF"], span.formatBadge[data-format="DFF"], span.formatBadge[data-format="DSD"] { --format: 192 132 252; }
+span.formatBadge[data-format="MQA"] { --format: 244 114 182; }
+span.formatBadge[data-format="MP3"] { --format: 251 146 60; }
+span.formatBadge[data-format="AAC"] { --format: 251 191 36; }
+span.formatBadge[data-format="OGG"], span.formatBadge[data-format="OPUS"] { --format: 245 158 11; }
+.tvChips > span.formatBadge[data-format] { margin: 0; padding: 0.45em 0.8em; border-radius: 0.6em; box-shadow: inset 0 0 0 1.5px rgb(var(--format, 163 163 163) / 0.6); }

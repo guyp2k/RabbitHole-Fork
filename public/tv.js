@@ -152,7 +152,10 @@
     const list = [];
     if (state.system === "roon") list.push(...(state.source?.chips || (state.source?.format ? [state.source.format] : [])));
     if (state.system === "lyrion") list.push(...model.formatChips(state.lyrionStatus?.nowPlaying?.details, state.lyrionStatus?.nowPlaying?.source));
-    $("tvChips").replaceChildren(...list.map((text) => { const span = document.createElement("span"); span.textContent = text; return span; }));
+    const { type, family, rest } = formatBadge.split(list[0]);
+    if (type) list.splice(0, 1, ...(rest ? [rest] : []));
+    $("tvChips").innerHTML = formatBadge.badge({ type, family });
+    $("tvChips").append(...list.map((text) => { const span = document.createElement("span"); span.textContent = text; return span; }));
   }
 
   function seekHeld() {
