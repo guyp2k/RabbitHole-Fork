@@ -380,7 +380,8 @@ module.exports = {
   hqplayerProfiles: {
     user: process.env.HQPLAYER_USER || "",
     password: process.env.HQPLAYER_PASSWORD || "",
-    dacs: process.env.HQPLAYER_DACS || ""
+    dacs: process.env.HQPLAYER_DACS || "",
+    followDac: /^(1|true|yes)$/i.test(process.env.HQPLAYER_FOLLOW_DAC || "")
   },
   hqplayer: {
     webUrl: process.env.HQPLAYER_WEB_URL || "",
