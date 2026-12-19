@@ -13,14 +13,13 @@ const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8")
 
 const LIST = '<?xml version="1.0"?><ConfigurationList active="A10 One" result="OK"><ConfigurationItem name="A10 One"/><ConfigurationItem name="A10 R&amp;B"/><ConfigurationItem name="DMP-A8-G2 One"/></ConfigurationList>';
 
-function fakeHqplayer({ state = 0, volume = -45, loads = {}, ignoresStop = false, ignoresVolume = false, ignoresLoad = false } = {}) {
+function fakeHqplayer({ state = 0, ignoresStop = false, ignoresLoad = false } = {}) {
   let now = 0;
-  const hq = { state, volume, active: "A10 One", calls: [], names: ["A10 One", "A10 Two", "A8 One"] };
+  const hq = { state, active: "A10 One", calls: [], names: ["A10 One", "A10 Two", "A8 One"] };
   const control = {
     profiles: async () => ({ active: hq.active, names: hq.names }),
-    state: async () => ({ state: hq.state, volume: hq.volume }),
-    stop: async () => { hq.calls.push("stop"); if (!ignoresStop) hq.state = 0; },
-    setVolume: async (host, db) => { hq.calls.push(`volume ${db}`); if (!ignoresVolume) hq.volume = db; }
+    state: async () => ({ state: hq.state }),
+    stop: async () => { hq.calls.push("stop"); if (!ignoresStop) hq.state = 0; }
   };
   const challenge = 'Digest realm="com.signalyst.hqplayer.embedded", qop="auth", algorithm=MD5, nonce="n1", opaque="o1", charset=UTF-8';
   const md5 = (value) => crypto.createHash("md5").update(value).digest("hex");
@@ -30,7 +29,7 @@ function fakeHqplayer({ state = 0, volume = -45, loads = {}, ignoresStop = false
     if (!header || field("response") !== expected) return new Response("", { status: 401, headers: { "www-authenticate": challenge } });
     const name = new URLSearchParams(options.body).get("profile");
     hq.calls.push(`load ${url} ${name}`);
-    if (!ignoresLoad) { hq.active = name; if (name in loads) hq.volume = loads[name]; }
+    if (!ignoresLoad) hq.active = name;
     return new Response("<html></html>", { status: 200 });
   };
   const make = (options = {}) => createHqplayerProfiles({ control, request, user: "listener", password: "secret", dacs: parseDacs("A10=192.0.2.10,A8=192.0.2.8:9529"),
@@ -42,8 +41,8 @@ test("profiles and the playing state are read from HQPlayer's control port, with
   assert.deepEqual(parseHqplayerProfiles(LIST), { active: "A10 One", names: ["A10 One", "A10 R&B", "DMP-A8-G2 One"] });
   assert.equal(parseHqplayerProfiles(""), null);
   assert.equal(parseHqplayerProfiles('<ConfigurationList result="Error">no</ConfigurationList>'), null);
-  assert.deepEqual(parseHqplayerState('<State state="2" volume="-35.000"/>'), { state: 2, volume: -35 });
-  assert.deepEqual(parseHqplayerState('<State state="0"/>'), { state: 0, volume: null });
+  assert.deepEqual(parseHqplayerState('<State state="2" volume="-35.000"/>'), { state: 2 });
+  assert.deepEqual(parseHqplayerState('<State state="0"/>'), { state: 0 });
   assert.equal(parseHqplayerState("<State/>"), null);
   const sent = [];
   const connect = () => { const socket = new EventEmitter(); Object.assign(socket, { setTimeout() {}, destroy() {}, write(text) { sent.push(text); const half = LIST.indexOf("R&amp"); queueMicrotask(() => { socket.emit("data", Buffer.from(LIST.slice(0, half))); socket.emit("data", Buffer.from(LIST.slice(half))); }); } }); queueMicrotask(() => socket.emit("connect")); return socket; };
@@ -71,19 +70,22 @@ test("the list says which profile is active, which DAC is off, and stays unknown
 
 test("a switch signs in, loads the profile and is only reported once HQPlayer names it active", async () => {
   const { hq, make } = fakeHqplayer();
-  assert.deepEqual(await make().load("192.0.2.1", "A10 Two"), { active: "A10 Two", changed: true, volume: -45, lowered: false });
+  assert.deepEqual(await make().load("192.0.2.1", "A10 Two"), { active: "A10 Two", changed: true });
   assert.deepEqual(hq.calls, ["load http://192.0.2.1:8088/config/profile/load A10 Two"]);
   await assert.rejects(fakeHqplayer({ ignoresLoad: true }).make().load("192.0.2.1", "A10 Two"), /did not confirm/);
   await assert.rejects(fakeHqplayer().make({ password: "wrong" }).load("192.0.2.1", "A10 Two"), /rejected the saved login/);
 });
 
-test("a profile that loads louder than -30 dB is turned down to -45 dB", async () => {
-  const { hq, make } = fakeHqplayer({ loads: { "A10 Two": -3 } });
-  assert.deepEqual(await make().load("192.0.2.1", "A10 Two"), { active: "A10 Two", changed: true, volume: -45, lowered: true });
-  assert.equal(hq.volume, -45);
-  const kept = fakeHqplayer({ loads: { "A10 Two": -30 } });
-  assert.equal((await kept.make().load("192.0.2.1", "A10 Two")).volume, -30);
-  await assert.rejects(fakeHqplayer({ loads: { "A10 Two": -3 }, ignoresVolume: true }).make().load("192.0.2.1", "A10 Two"), /could not turn it down/);
+test("profiles and automatic switching never send a volume, to HQPlayer or to Roon", async () => {
+  for (const file of ["src/hqplayerProfiles.js", "src/hqplayerDacs.js", "src/hqplayerControl.js", "public/hqplayerProfileModel.js", "public/hqplayerProfiles.js"]) assert.doesNotMatch(read(file), /volume/i, file);
+  const server = read("src/server.js");
+  assert.deepEqual(server.match(/changeVolume\([^,]*/g), ["changeVolume(body.outputId"]);
+  const sent = [];
+  const connect = () => { const socket = new EventEmitter(); Object.assign(socket, { setTimeout() {}, destroy() {}, write(text) { sent.push(text); queueMicrotask(() => socket.emit("data", Buffer.from(text.includes("ConfigurationList") ? LIST : text.includes("<Stop") ? '<Stop result="OK"/>' : '<State state="0"/>'))); } }); queueMicrotask(() => socket.emit("connect")); return socket; };
+  const control = createHqplayerControl({ connect });
+  await control.profiles("192.0.2.1"); await control.state("192.0.2.1"); await control.stop("192.0.2.1");
+  assert.equal(sent.length, 3);
+  assert.doesNotMatch(sent.join(), /volume/i);
 });
 
 test("playing music is never stopped without the caller saying so, and nothing loads if it will not stop", async () => {
@@ -103,7 +105,7 @@ test("a switch is refused for an off DAC, an unknown profile, a missing login, o
   await assert.rejects(make().load("192.0.2.1", "Gone"), /no longer has/);
   await assert.rejects(make({ password: "" }).load("192.0.2.1", "A10 Two"), /web login/);
   await assert.rejects(make().load("", "A10 Two"), /does not play through HQPlayer/);
-  assert.deepEqual(await make().load("192.0.2.1", "A10 One"), { active: "A10 One", changed: false, volume: -45, lowered: false });
+  assert.deepEqual(await make().load("192.0.2.1", "A10 One"), { active: "A10 One", changed: false });
   assert.deepEqual(hq.calls, []);
   const shared = make(), first = shared.load("192.0.2.1", "A10 Two");
   await assert.rejects(shared.load("192.0.2.1", "A10 Two"), /already switching/);
@@ -147,7 +149,6 @@ test("the picker marks the active profile, greys an off DAC, and cannot switch w
   assert.ok(ui.rows({ ...data, canSwitch: false }).every((row) => row.disabled));
   assert.match(ui.note({ ...data, canSwitch: false }), /Add HQPlayer's login/);
   assert.deepEqual(ui.rows(null), []);
-  assert.match(ui.result({ active: "A8 One", changed: true, lowered: true, volume: -45 }), /too loud, so volume is now -45 dB/);
   assert.deepEqual(ui.confirmMenu("A10 Two").actions.map((action) => [action.label, !!action.call.stopPlayback]), [["Keep Playing", false], ["Switch To A10 Two", true]]);
 });
 

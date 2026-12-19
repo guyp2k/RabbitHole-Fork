@@ -25,7 +25,7 @@ function parseHqplayerState(xml) {
   if (!tag) return null;
   const a = attributes(tag[1]);
   const known = value => (value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null);
-  return known(a.state) === null ? null : { state: known(a.state), volume: known(a.volume) };
+  return known(a.state) === null ? null : { state: known(a.state) };
 }
 
 function parseHqplayerProfiles(xml) {
@@ -103,9 +103,6 @@ function createHqplayerControl({ connect = options => net.createConnection(optio
     },
     async stop(host) {
       await command(host, "<Stop/>", "Stop");
-    },
-    async setVolume(host, db) {
-      await command(host, `<Volume value="${Number(db)}"/>`, "Volume");
     },
     async status(host) {
       const cached = cache.get(host);

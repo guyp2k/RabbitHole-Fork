@@ -4,8 +4,6 @@ const net = require("node:net");
 
 const WEB_PORT = 8088;
 const NAA_PORT = 43210;
-const LOUDEST_START_DB = -30;
-const SAFE_START_DB = -45;
 
 const fail = (statusCode, message, code = "") => Object.assign(new Error(message), { statusCode, code });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -49,7 +47,7 @@ function reachable(host, port, timeoutMs = 1500) {
 }
 
 function createHqplayerProfiles({ control, user = "", password = "", dacs = [], request = fetch, probe = reachable, sleep = wait, clock = Date.now,
-  beforeSwitch = async () => {}, loadMs = 20000, settleMs = 4000, pollMs = 300 }) {
+  loadMs = 20000, pollMs = 300 }) {
   const switching = new Set(), probes = new Map();
   const canSwitch = Boolean(user && password);
 
@@ -99,24 +97,6 @@ function createHqplayerProfiles({ control, user = "", password = "", dacs = [], 
     }
   }
 
-  async function guardVolume(host) {
-    const end = clock() + settleMs;
-    let lowered = false, last = null;
-    for (;;) {
-      last = await control.state(host);
-      if (last && last.volume !== null && last.volume > LOUDEST_START_DB) {
-        lowered = true;
-        await control.setVolume(host, SAFE_START_DB);
-        last = await control.state(host);
-      }
-      if (clock() >= end) break;
-      await sleep(pollMs);
-    }
-    if (!last || last.volume === null) throw fail(502, "The profile loaded, but HQPlayer's volume could not be read. Check it before you press play.");
-    if (last.volume > LOUDEST_START_DB) throw fail(502, `The profile loaded at ${last.volume} dB and Rabbit Hole could not turn it down. Lower it before you press play.`);
-    return { volume: last.volume, lowered };
-  }
-
   async function load(host, name, { stopPlayback = false } = {}) {
     if (!host) throw fail(404, "This room does not play through HQPlayer.");
     if (!canSwitch) throw fail(409, "Add HQPlayer's web login to Rabbit Hole's settings to switch profiles.");
@@ -126,17 +106,16 @@ function createHqplayerProfiles({ control, user = "", password = "", dacs = [], 
       const [found, state] = await Promise.all([control.profiles(host), control.state(host)]);
       if (!found || !state) throw fail(502, "HQPlayer did not answer.");
       if (!found.names.includes(name)) throw fail(404, "HQPlayer no longer has that profile.");
-      if (found.active === name) return { active: name, changed: false, volume: state.volume, lowered: false };
+      if (found.active === name) return { active: name, changed: false };
       if (await dacState(name) === "off") throw fail(409, "The DAC for that profile is off.");
       if (state.state === 2 && !stopPlayback) throw fail(409, "Music is playing. Switching profiles stops it.", "playing");
       if (state.state !== 0) {
-        await beforeSwitch(host, name);
         await control.stop(host);
         if (!await until(async () => (await control.state(host))?.state === 0, 5000)) throw fail(502, "HQPlayer did not stop, so the profile was not changed.");
       }
       await post(host, name);
       if (!await until(async () => (await control.profiles(host))?.active === name, loadMs)) throw fail(502, "HQPlayer did not confirm the new profile.");
-      return { active: name, changed: true, ...await guardVolume(host) };
+      return { active: name, changed: true };
     } finally {
       switching.delete(host);
     }
@@ -167,4 +146,4 @@ function createHqplayerProfilesApi({ profiles, hostFor, readJson, sendJson }) {
   };
 }
 
-module.exports = { reachable, NAA_PORT, SAFE_START_DB, parseDacs, dacFor, digestHeader, createHqplayerProfiles, createHqplayerProfilesApi };
+module.exports = { reachable, NAA_PORT, parseDacs, dacFor, digestHeader, createHqplayerProfiles, createHqplayerProfilesApi };

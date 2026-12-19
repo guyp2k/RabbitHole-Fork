@@ -2960,22 +2960,10 @@ const roonHqplayerControl = createHqplayerControl();
 const roonHqplayerStatus = createRoonHqplayerRoute({ zones: roonHqplayerZones, control: roonHqplayerControl });
 const lyrionApi = require("./lyrionApi").createLyrionApi({ roon, readJson, sendJson, catalogue:lyrionCatalogue, hqplayerLinks: config.hqplayer, playbackLinks: config.playbackLinks });
 const hqplayerDacList = parseDacs(config.hqplayerProfiles.dacs);
-const hqplayerProfiles = createHqplayerProfiles({ control: roonHqplayerControl, user: config.hqplayerProfiles.user, password: config.hqplayerProfiles.password, dacs: hqplayerDacList,
-  beforeSwitch: async (host, name) => { await hqplayerDacs?.beforeSwitch(host, name); } });
-const hqplayerZonesOn = (host) => [...roon.zones.values()].filter((zone) => roonHqplayerZones.get(zone.display_name) === host);
-const hqplayerDacs = config.hqplayerProfiles.followDac && hqplayerDacList.length > 1 ? createHqplayerDacs({ hosts: [...new Set(roonHqplayerZones.values())], dacs: hqplayerDacList, control: roonHqplayerControl, profiles: hqplayerProfiles,
-  roonOutputs: (host) => hqplayerZonesOn(host).flatMap((zone) => zone.outputs || []), setRoonVolume: (outputId, db) => roon.changeVolume(outputId, "absolute", db),
-  file: path.join(__dirname, "..", "data", "hqplayer-dacs.json") }) : null;
-if (hqplayerDacs) {
-  const active = new Set();
-  hqplayerDacs.start();
-  roon.on("zones", () => {
-    for (const host of new Set(roonHqplayerZones.values())) {
-      const playing = hqplayerZonesOn(host).some((zone) => zone.state === "playing" || zone.state === "loading");
-      if (playing && !active.has(host)) void hqplayerDacs.started(host).catch((error) => console.error(`HQPlayer volume check failed (${error.message})`));
-      if (playing) active.add(host); else active.delete(host);
-    }
-  });
+const hqplayerProfiles = createHqplayerProfiles({ control: roonHqplayerControl, user: config.hqplayerProfiles.user, password: config.hqplayerProfiles.password, dacs: hqplayerDacList });
+if (config.hqplayerProfiles.followDac && hqplayerDacList.length > 1) {
+  createHqplayerDacs({ hosts: [...new Set(roonHqplayerZones.values())], dacs: hqplayerDacList, control: roonHqplayerControl, profiles: hqplayerProfiles,
+    file: path.join(__dirname, "..", "data", "hqplayer-dacs.json") }).start();
 }
 const hqplayerProfilesApi = createHqplayerProfilesApi({ readJson, sendJson, profiles: hqplayerProfiles,
   hostFor: async ({ zone, playerId }) => playerId ? await lyrionApi.client.hqplayerHostOf(playerId).catch(() => "") : roonHqplayerZones.get(zone) || "" });
