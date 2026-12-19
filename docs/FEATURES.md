@@ -96,23 +96,74 @@ shown as a red 0.00x.
 
 ### HQPlayer profiles
 
-For the same zones and players, **Profile** in the HQPlayer row (in the side
-menu on the Modern layout, and on the HQPlayer chip on the TV page) lists the
-profiles saved in HQPlayer Embedded and marks the active one.
+Pick a profile saved in HQPlayer Embedded without opening HQPlayer. It works for
+the same Roon zones and Lyrion players as above. The list marks the active
+profile and greys out the profiles of a DAC that is off.
 
-- Switching needs HQPlayer's own web login in `HQPLAYER_USER` and
-  `HQPLAYER_PASSWORD`. Without it the list is read only. The login stays on the
-  server; anyone who can open Rabbit Hole can then switch profiles.
-- Switching stops the music, so Rabbit Hole asks first when something plays.
-- Switching a profile never sets a volume. HQPlayer starts at the level saved in
-  the profile, and Roon may send its own last level again on play.
-- `HQPLAYER_DACS` greys out the profiles of a DAC that is off, for example
-  `A10=192.0.2.40,A8=192.0.2.41`. A profile belongs to the label in its name; a
-  profile that names no DAC, or more than one, is never greyed out.
-- `HQPLAYER_FOLLOW_DAC=true` follows the DAC you turn on. When exactly one of the
-  `HQPLAYER_DACS` has been on for two checks (10 seconds apart) and nothing
-  plays, Rabbit Hole loads the last profile used with it. With several on, or
-  none, it does nothing.
+On the Modern layout it is in the side menu, above Links:
+
+![The Profile menu on the Modern layout: Lounge Gauss Long DSD256 marked Active, Lounge MGa DSD256, and Study Gauss XLA DSD512 greyed out with DAC Off](screenshots/hqp-profiles-modern.png)
+
+On the Classic layout it is in the HQPlayer row:
+
+![The Profile drop-down in the HQPlayer row on the Classic layout, with the same three profiles](screenshots/hqp-profiles-classic.png)
+
+On a TV, press **OK** on the HQPlayer chip:
+
+![The HQPlayer Profile list on a TV, with Lounge MGa DSD256 selected](screenshots/tv-profiles.jpg)
+
+Switching stops the music, so Rabbit Hole asks first when something plays. Press
+play again afterwards.
+
+![Music is playing, switching profiles stops it: Keep Playing or Switch To Lounge MGa DSD256](screenshots/hqp-profiles-confirm.png)
+
+#### Set it up
+
+1. Save your profiles in HQPlayer Embedded's web page.
+2. Put the DAC's name in each profile name, for example `Lounge Gauss DSD256`.
+3. Set these in `.env` and restart Rabbit Hole:
+
+| Variable | Meaning |
+|----------|---------|
+| `ROON_HQPLAYER_ZONES` | The Roon zones that play through HQPlayer. Lyrion players on the HQPlayer bridge are found without it |
+| `HQPLAYER_USER`, `HQPLAYER_PASSWORD` | The login of HQPlayer's own web page. Without it the list is read only. It stays on the server; anyone who can open Rabbit Hole can then switch profiles |
+| `HQPLAYER_DACS` | Each DAC's label and address, for example `Lounge=192.0.2.40,Study=192.0.2.41`. Add `:port` when the DAC is better checked on another port than the network audio one (43210) |
+| `HQPLAYER_FOLLOW_DAC` | `true` switches profiles by itself, see below. Off by default |
+
+A profile belongs to the DAC whose label is a whole word in its name. A profile
+that names no DAC, or more than one, is never greyed out.
+
+#### Follow the DAC that is on
+
+With `HQPLAYER_FOLLOW_DAC=true` and two or more `HQPLAYER_DACS`, Rabbit Hole
+loads a profile when you turn on another DAC:
+
+- It loads the last profile used with that DAC. If none was used yet, it loads
+  that DAC's only profile, or does nothing when it has several.
+- It does this only when exactly one DAC is on, for two checks 10 seconds apart,
+  and nothing plays. Turn the other DAC off, not just its music.
+- It never starts or stops music.
+
+#### Volume
+
+Rabbit Hole never sets a volume when a profile is loaded, by hand or by itself.
+Two things to know before you press play:
+
+- HQPlayer starts at the startup volume saved in the profile. Roon keeps one
+  volume for the zone, whichever DAC is in use, and can send it again several
+  seconds after play.
+- HQPlayer can take over a network DAC's own volume when playback starts, so
+  turning the DAC down first may not help.
+
+If nothing after HQPlayer turns the sound down, such as a preamp or an amplifier
+with a volume control, set a safe **Volume max** in every HQPlayer profile for
+that DAC.
+
+#### Make a new profile
+
+**Apply** in HQPlayer's web page writes to the profile that is loaded. To make a
+new one, save it under the new name and load it first, then change the settings
+and press **Apply**.
 
 ## Player card
 

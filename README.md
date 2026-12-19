@@ -41,6 +41,10 @@ The Mindshovel Blue theme in the Modern layout:
 
 ![Modern Roon Now Playing in Mindshovel Blue: navy surfaces, white titles and values, grey-blue labels, the artist line in sky blue and mid-blue filled buttons](docs/screenshots/modern-blue.png)
 
+The HQPlayer profile list, in the side menu. A profile whose DAC is off is greyed out:
+
+![The Profile menu on the Modern layout: one profile marked Active, one available, and one greyed out with DAC Off](docs/screenshots/hqp-profiles-modern.png)
+
 ### Classic layout
 
 Roon Now Playing (Obsidian & Copper theme):
@@ -87,6 +91,9 @@ offered upstream as pull requests.
   [HQP host monitor](integrations/hqp-host-monitor/README.md), a line under the
   HQPlayer line with realtime factor, GPU temperature, load, power and memory,
   and clips, coloured by limits (`HQP_HOST_MONITORS`).
+- **HQPlayer profiles:** pick a saved HQPlayer Embedded profile from the web page
+  or the TV, for Roon and Lyrion, and optionally load a DAC's last profile when
+  you turn it on ([how to set it up](docs/FEATURES.md#hqplayer-profiles)).
 - **Playback System row:** Roon zones as pills, plus optional links to the
   HQPlayer web interface, HQPTuner, HQPweb and Rouen.
 - **Roon Library:** Playback > Library browses the albums in your Roon library
@@ -366,6 +373,8 @@ the screen on while music plays; see its README. The [TV guide](docs/tv.md) has 
 ![Rabbit Hole on a TV](docs/screenshots/tv-now-playing.jpg)
 
 ![Search on a TV with the on-screen keyboard](docs/screenshots/tv-search.jpg)
+
+![HQPlayer profiles on a TV](docs/screenshots/tv-profiles.jpg)
 
 The weather comes from [Open-Meteo](https://open-meteo.com/) (no key needed) and shows only when the server
 knows where it is. Set these in `.env`:
