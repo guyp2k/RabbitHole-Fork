@@ -377,6 +377,11 @@ module.exports = {
   roonHqplayer: {
     zones: process.env.ROON_HQPLAYER_ZONES || ""
   },
+  hqplayerProfiles: {
+    user: process.env.HQPLAYER_USER || "",
+    password: process.env.HQPLAYER_PASSWORD || "",
+    dacs: process.env.HQPLAYER_DACS || ""
+  },
   hqplayer: {
     webUrl: process.env.HQPLAYER_WEB_URL || "",
     tunerUrl: process.env.HQPTUNER_URL || "",

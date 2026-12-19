@@ -302,3 +302,17 @@ body[data-playback-system="lyrion"] #roonZoneBar,#roonZoneBar[hidden] {display:n
 }
 #lyrionView #lyrionSetup > summary {min-height:32px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;}
 @media(max-width:600px){#lyrionView {--lyrion-label-col:84px;}}
+
+.hqplayerLinksBar > .lyrionChoices {flex:0 1 auto;}
+.hqpProfileSlot {position:relative;min-width:0;}
+.hqpProfileSlot[hidden],.hqpProfilePanel[hidden] {display:none;}
+.hqpProfileButton {display:inline-flex;align-items:center;gap:10px;max-width:min(480px,calc(100vw - 40px));font-size:16px;font-weight:400;}
+.hqpProfileButton b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hqpProfilePanel {position:absolute;z-index:40;top:calc(100% + 8px);left:0;display:flex;flex-direction:column;gap:4px;width:430px;max-width:calc(100vw - 40px);padding:8px;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;background:linear-gradient(var(--panel-3),var(--panel-3)),var(--bg);box-shadow:var(--shadow);}
+.hqpProfileChoice {display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:44px;text-align:left;}
+.hqpProfileChoice[aria-pressed="true"] {background:rgba(255,255,255,.08);}
+.hqpProfileName {min-width:0;overflow-wrap:anywhere;}
+.hqpProfileStatus {flex:0 0 auto;font-size:13px;}
+.hqpProfileChoice[aria-pressed="true"] .hqpProfileStatus {color:#5fe08a;}
+.hqpProfileNote {margin:6px 12px;color:var(--muted);font-size:13px;}
+.hqpProfileNote[data-level="bad"] {color:#ff9a9a;}

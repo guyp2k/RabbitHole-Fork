@@ -300,15 +300,21 @@
   const menuButton = (id, panelId) => make("button", { type: "button", id, className: "modernMenuButton", "aria-expanded": "false", "aria-controls": panelId });
   const zoneButton = menuButton("modernZoneMenuButton", "modernZoneMenu");
   const zonePanel = make("div", { id: "modernZoneMenu", className: "modernMenuPanel", hidden: true });
+  const profiles = window.hqplayerProfiles;
+  const profileButton = menuButton("modernProfileMenuButton", "modernProfileMenu");
+  const profileText = make("span", { className: "modernMenuText" });
+  profileButton.append(profileText, make("span", { className: "modernCaret", "aria-hidden": "true", text: "▾" }));
+  const profilePanel = make("div", { id: "modernProfileMenu", className: "modernMenuPanel", hidden: true });
   const linksButton = menuButton("modernLinksMenuButton", "modernLinksMenu");
   linksButton.append(make("span", { text: "Links" }), make("span", { className: "modernCaret", "aria-hidden": "true", text: "▾" }));
   const linksPanel = make("div", { id: "modernLinksMenu", className: "modernMenuPanel", hidden: true });
   const zoneMenu = make("div", { className: "modernMenu" }, zoneButton);
+  const profileMenu = make("div", { className: "modernMenu", hidden: true }, profileButton);
   const linksMenu = make("div", { className: "modernMenu" }, linksButton);
 
-  const railTools = make("div", { className: "modernRailTools" }, zoneMenu, linksMenu);
+  const railTools = make("div", { className: "modernRailTools" }, zoneMenu, profileMenu, linksMenu);
   rail.append(brand, railBody, systemSwitch, railTools);
-  document.body.append(rail, tabs, zonePanel, linksPanel);
+  document.body.append(rail, tabs, zonePanel, profilePanel, linksPanel);
 
   for (const home of pageVolumeHomes()) {
     const control = $(home.volume);
@@ -455,8 +461,9 @@
     });
   }
 
+  const menus = [[zoneButton, zonePanel], [profileButton, profilePanel], [linksButton, linksPanel]];
   function closeMenus(focus = null) {
-    for (const [button, panel] of [[zoneButton, zonePanel], [linksButton, linksPanel]]) {
+    for (const [button, panel] of menus) {
       button.setAttribute("aria-expanded", "false");
       panel.hidden = true;
     }
@@ -472,13 +479,20 @@
   }
   zoneButton.addEventListener("click", () => toggleMenu(zoneButton, zonePanel, renderDevicePanel));
   linksButton.addEventListener("click", () => toggleMenu(linksButton, linksPanel, syncLinks));
+  profileButton.addEventListener("click", () => toggleMenu(profileButton, profilePanel, () => profiles.opened()));
+  profiles?.subscribe(() => {
+    profileMenu.hidden = !profiles.available();
+    if (profileMenu.hidden && !profilePanel.hidden) closeMenus();
+    profileText.textContent = `Profile: ${profiles.label()}`;
+    profiles.render(profilePanel);
+  });
   document.addEventListener("click", (event) => {
-    const inside = [zoneMenu, linksMenu, zonePanel, linksPanel].some((node) => node.contains(event.target));
+    const inside = [zoneMenu, profileMenu, linksMenu, zonePanel, profilePanel, linksPanel].some((node) => node.contains(event.target));
     if (!inside) closeMenus();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    const open = [[zoneButton, zonePanel], [linksButton, linksPanel]].find(([, panel]) => !panel.hidden);
+    const open = menus.find(([, panel]) => !panel.hidden);
     if (open) closeMenus(open[0]);
   });
 

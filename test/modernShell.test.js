@@ -254,7 +254,7 @@ test("Modern has no bottom player bar: the page's own controls are the only tran
 });
 
 test("Zone and Links live in the side rail, below the Roon and Lyrion switch", () => {
-  assert.match(source, /const railTools = make\("div", \{ className: "modernRailTools" \}, zoneMenu, linksMenu\);/);
+  assert.match(source, /const railTools = make\("div", \{ className: "modernRailTools" \}, zoneMenu, profileMenu, linksMenu\);/);
   assert.match(source, /rail\.append\(brand, railBody, systemSwitch, railTools\);/);
   assert.match(css, /body\.layoutModern \.modernSystemSwitch\s*\{[^}]*margin-top: auto;/, "the switch starts the bottom group");
   assert.doesNotMatch(css.slice(css.indexOf("body.layoutModern .modernRailTools {")).split("}")[0], /margin-top: auto/);
@@ -288,8 +288,8 @@ test("a hidden rail menu, such as Links with no links configured, takes no space
 });
 
 test("the rail's menu panels hang off the page, not the rail, so the rail's blur and overflow cannot clip them", () => {
-  assert.match(source, /document\.body\.append\(rail, tabs, zonePanel, linksPanel\);/);
-  assert.match(source, /const inside = \[zoneMenu, linksMenu, zonePanel, linksPanel\]\.some\(\(node\) => node\.contains\(event\.target\)\);/);
+  assert.match(source, /document\.body\.append\(rail, tabs, zonePanel, profilePanel, linksPanel\);/);
+  assert.match(source, /const inside = \[zoneMenu, profileMenu, linksMenu, zonePanel, profilePanel, linksPanel\]\.some\(\(node\) => node\.contains\(event\.target\)\);/);
 });
 
 test("the transport row spans its whole column, so the moved volume wraps under the buttons at every window width", () => {
@@ -832,5 +832,5 @@ test("every Modern menu item mirrors its source button's hidden state", () => {
 test("a Links menu group heading reads as a heading, set apart from the links above it by a divider", () => {
   assert.match(css, /\.modernLinkGroup \+ \.modernLinkGroup \{\n  margin-top: 6px;\n  padding-top: 8px;\n  border-top: 1px solid var\(--line\);\n\}/);
   assert.match(css, /\.modernLinkGroup \.modernMenuHeading \{[^}]*text-transform: uppercase;/);
-  assert.match(html, /\/modern\.css\?v=2"/);
+  assert.match(html, /\/modern\.css\?v=3"/);
 });
