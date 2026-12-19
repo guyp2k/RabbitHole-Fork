@@ -12,13 +12,23 @@ All screenshots here use made-up artists, albums and rooms.
 - The source format. On Roon it comes from Roon's own signal path while the zone plays: format, sample rate and bit depth, channels and bitrate, the chain led by where Roon says the track comes from (Library, TIDAL, Qobuz → Roon → zone → device → output), and Roon's grade (Lossless, Enhanced, High Quality, Low Quality) with any processing steps and clipping. On Lyrion it comes from Lyrion's own track data: format, sample rate and bit depth, bitrate and source.
 - For HQPlayer zones, the signal path (source → Roon → zone → HQPlayer → output rate; the source comes from Roon's signal path, and is left out if Roon does not answer) with the filter, shaper, speed, GPU and clip count.
 - The last chip of the chain names the rate reaching the device (44.1 kHz, 352.8 kHz, DSD64 to DSD512; on Roon zones the output name, such as Analog, only when the rate is not known) and lights like a DAC LED for it: yellow for PCM up to 48 kHz, white for higher PCM, cyan for DSD64 and DSD128, red for DSD256 and up. The rate is HQPlayer's output on HQPlayer zones, the file's rate on other Roon zones when Roon's signal path converts nothing (no LED when it resamples or converts DSD/PCM), and the file's rate Lyrion reports on Lyrion players.
-- For rooms that play through HQPlayer, the **HQPlayer** chip is a button. Press **OK** on it to pick a saved HQPlayer profile; press **Up** from the controls to reach it. See [HQPlayer profiles](FEATURES.md#hqplayer-profiles).
+- For rooms that play through HQPlayer, the **HQPlayer** chip is a button. Press **OK** on it to pick a saved HQPlayer profile; press **Up** from the controls to reach it. See [HQPlayer profile](#hqplayer-profile).
 
 ![Now Playing on a Roon zone: format chips, the chain Roon, Study, AV Receiver, HDMI and a green Lossless grade](screenshots/tv-now-playing-roon.jpg)
 - **Up Next** shows the next track, how many are queued and the time left. Press **OK** on it to open the queue.
 - A waveform seek bar when the track is a file the server can read, otherwise a plain bar with the reason underneath.
 - Previous, Play/Pause, Stop and Next, and volume - and + for zones that have a volume control. A zone with fixed volume (for example a DAC into a preamp) shows a speaker, a solid bar and a lock instead.
 - The header has Roon / Lyrion, Now Playing / Browse, Search, Settings (⚙), the zone or player, the weather and the clock. The Rabbit Hole record in the corner spins while music plays.
+
+### HQPlayer profile
+
+![The HQPlayer Profile list: the active profile, another one selected, and one greyed out because its DAC is off](screenshots/tv-profiles.jpg)
+
+**OK** on the **HQPlayer** chip lists the profiles saved in HQPlayer. A profile whose DAC is off is greyed out. If music plays, the TV asks before it stops it:
+
+![Stop the Music? Keep Playing or Switch To Lounge MGa DSD256](screenshots/tv-profile-confirm.jpg)
+
+Setup, automatic switching and what to know about volume are in [HQPlayer profiles](FEATURES.md#hqplayer-profiles).
 
 ### Queue
 
