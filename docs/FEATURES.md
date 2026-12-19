@@ -104,7 +104,8 @@ profiles saved in HQPlayer Embedded and marks the active one.
   `HQPLAYER_PASSWORD`. Without it the list is read only. The login stays on the
   server; anyone who can open Rabbit Hole can then switch profiles.
 - Switching stops the music, so Rabbit Hole asks first when something plays.
-- A profile that loads louder than -30 dB is turned down to -45 dB.
+- Switching a profile never sets a volume. HQPlayer starts at the level saved in
+  the profile, and Roon may send its own last level again on play.
 - `HQPLAYER_DACS` greys out the profiles of a DAC that is off, for example
   `A10=192.0.2.40,A8=192.0.2.41`. A profile belongs to the label in its name; a
   profile that names no DAC, or more than one, is never greyed out.
@@ -112,15 +113,6 @@ profiles saved in HQPlayer Embedded and marks the active one.
   `HQPLAYER_DACS` has been on for two checks (10 seconds apart) and nothing
   plays, Rabbit Hole loads the last profile used with it. With several on, or
   none, it does nothing.
-- It also keeps one volume per DAC. Roon keeps a single volume for the zone and
-  sends it again on play, so the level of a DAC feeding a preamp would otherwise
-  reach one that uses HQPlayer as its volume control. For the first 30 seconds
-  after a change of DAC, a jump of more than 6 dB is set back to that DAC's own
-  level, or to -45 dB if it has none yet; small steps are yours and are kept.
-  Roon can still be loud for a moment before that, so also set a lower **Volume
-  max** in the HQPlayer profiles of a DAC without its own volume control. The
-  level is only raised when that DAC is the only one on. For Lyrion the check
-  can start up to 10 seconds after play.
 
 ## Player card
 

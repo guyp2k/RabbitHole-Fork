@@ -23,7 +23,7 @@
 
   function result(answer) {
     if (!answer.changed) return `${answer.active} is already active.`;
-    return answer.lowered ? `Switched to ${answer.active}. It loaded too loud, so volume is now ${answer.volume} dB.` : `Switched to ${answer.active}.`;
+    return `Switched to ${answer.active}.`;
   }
 
   function menu(data) {
