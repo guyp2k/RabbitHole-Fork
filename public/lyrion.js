@@ -554,7 +554,7 @@
     if(!track)return [];
     const station=status?.siriusxmMetadata?null:status?.station;
     const d=track.details||{},e=enriched||{},rows=[];
-    const codecs={flc:"FLAC",alc:"ALAC",mp3:"MP3",aac:"AAC",mp4:"AAC",wav:"WAV",aif:"AIFF",dsf:"DSD",dff:"DSD",ogg:"Ogg Vorbis",ops:"Opus",wma:"WMA",wvp:"WavPack",ape:"Monkey's Audio"};
+    const codecs={flc:"FLAC",alc:"ALAC",mp3:"MP3",aac:"AAC",mp4:"AAC",wav:"WAV",aif:"AIFF",dsf:"DSF",dff:"DFF",ogg:"Ogg Vorbis",ops:"Opus",wma:"WMA",wvp:"WavPack",ape:"Monkey's Audio"};
     if(station?.name)rows.push(["Station",station.name]);
     if(duration>0)rows.push(["Track Length",time(duration)]);else if(track.source!=="Local")rows.push(["Track Length",Number(status?.position)>0?`Live stream · ${time(Number(status.position))}`:"Live stream"]);
     if(station?.description)rows.push(["About",station.description]);
@@ -580,7 +580,7 @@
   function renderLyrionDetails(track,duration,status=null){
     shownTrack=track;shownDuration=duration;shownStatus=status;
     const list=$("lyrionDetails"),rows=lyrionDetailRows(track,duration,status,enrichedDetails?.key===detailKey(track)?enrichedDetails.details:null);
-    list.replaceChildren(...rows.map(([label,value,note])=>{const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");row.className="sourceRow";dt.className="sourceLabel";dd.className="sourceValue";dt.textContent=label;dd.textContent=value;if(note){const n=document.createElement("span");n.className="sourceNote";n.textContent=note;dd.append(" ",n);}row.append(dt,dd);return row;}));
+    list.replaceChildren(...rows.map(([label,value,note])=>{const row=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd");row.className="sourceRow";dt.className="sourceLabel";dd.className="sourceValue";dt.textContent=label;if(label==="Format")dd.innerHTML=formatBadge.html(value);else dd.textContent=value;if(note){const n=document.createElement("span");n.className="sourceNote";n.textContent=note;dd.append(" ",n);}row.append(dt,dd);return row;}));
     list.hidden=!rows.length;
     const format=rows.find(([label])=>label==="Format");
     $("lyrionNow").dispatchEvent(new CustomEvent("lyrion-format", { detail: { text: format?.[1] || "", note: format?.[2] || "" } }));

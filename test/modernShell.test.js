@@ -518,8 +518,8 @@ test("the app shares every Now Playing format change, including the reset, as a 
 
 test("Modern puts the format line under the playback status and hides it when empty", () => {
   assert.match(source, /\$\("nowPlaybackChain"\)\?\.after\(formatLineNode\)/);
-  assert.match(source, /const showFormat = \(node, detail\) => \{\s*node\.textContent = formatLine\(detail\);\s*node\.hidden = !node\.textContent;\s*\};/);
-  assert.match(source, /addEventListener\("roon-format", \(\{ detail \}\) => showFormat\(formatLineNode, detail\)\)/);
+  assert.match(source, /const showFormat = \(node, detail\) => \{\s*node\.innerHTML = formatBadge\.html\(formatLine\(detail\)\);\s*node\.hidden = !node\.textContent;\s*\};/);
+  assert.match(source, /addEventListener\("roon-format", \(\{ detail \}\) => \{ showFormat\(formatLineNode, detail\); showChain\(chainStrip, \{ format: detail\.text \}\); \}\)/);
   const rule = css.slice(css.indexOf("body.layoutModern .modernFormatLine {")).split("}")[0];
   assert.match(rule, /color: var\(--muted\);/);
   assert.match(rule, /text-align: center;/);
@@ -555,8 +555,8 @@ test("Lyrion shares its HQPlayer reading and its format as events for the Modern
 
 test("Modern draws the Lyrion format line and signal chain from those events and hides Lyrion's old HQPlayer lines", () => {
   assert.match(source, /\$\("lyrionChain"\)\?\.after\(lyrionFormatNode\)/);
-  assert.match(source, /addEventListener\("lyrion-format", \(\{ detail \}\) => showFormat\(lyrionFormatNode, detail\)\)/);
-  assert.match(source, /addEventListener\("roon-signal", \(\{ detail \}\) => renderSignalChain\(chainStrip, detail, "Roon"\)\)/);
+  assert.match(source, /addEventListener\("lyrion-format", \(\{ detail \}\) => \{ showFormat\(lyrionFormatNode, detail\); showChain\(lyrionChainStrip, \{ format: detail\.text \}\); \}\)/);
+  assert.match(source, /addEventListener\("roon-signal", \(\{ detail \}\) => showChain\(chainStrip, \{ detail, transport: "Roon" \}\)\)/);
   assert.match(css, /body\.layoutModern :is\(#lyrionHqplayer, #lyrionPlayback > \.hqpHostLine\) \{\s*display: none !important;/);
 });
 
@@ -564,7 +564,7 @@ test("Lyrion's chain uses the HQPlayer reading only while that Lyrion player is 
   const detail = (state) => ({ zoneName: "HQPlayer (HQPlayerEmbedded)", state, hqplayer: HQP });
   assert.deepEqual(shell.lyrionChainDetail(detail("playing")), detail("playing"));
   for (const state of ["stopped", "paused", ""]) assert.deepEqual(shell.lyrionChainDetail(detail(state)), { ...detail(state), hqplayer: null }, state);
-  assert.match(source, /addEventListener\("lyrion-signal", \(\{ detail \}\) => renderSignalChain\(lyrionChainStrip, lyrionChainDetail\(detail\), "Lyrion"\)\)/);
+  assert.match(source, /addEventListener\("lyrion-signal", \(\{ detail \}\) => showChain\(lyrionChainStrip, \{ detail: lyrionChainDetail\(detail\), transport: "Lyrion" \}\)\)/);
 });
 
 test("a connector between pills that wrap onto different rows is hidden instead of dangling at a row end", () => {

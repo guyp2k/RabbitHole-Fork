@@ -1,6 +1,6 @@
 "use strict";
 
-const MIME_CODECS = { "audio/flac": "FLAC", "audio/x-flac": "FLAC", "audio/wav": "WAV", "audio/x-wav": "WAV", "audio/aiff": "AIFF", "audio/x-aiff": "AIFF", "audio/x-dsf": "DSD", "audio/x-dff": "DSD", "audio/mpeg": "MP3", "audio/mp4": "AAC" };
+const MIME_CODECS = { "audio/flac": "FLAC", "audio/x-flac": "FLAC", "audio/wav": "WAV", "audio/x-wav": "WAV", "audio/aiff": "AIFF", "audio/x-aiff": "AIFF", "audio/x-dsf": "DSF", "audio/x-dff": "DFF", "audio/mpeg": "MP3", "audio/mp4": "AAC" };
 const LIBRARY_TAGS = "tags:altdrTIo";
 const DURATION_SLACK_SECONDS = 1.5;
 
@@ -57,9 +57,16 @@ function channelsText(channels) {
   return count > 2 ? `${count} Channels` : "";
 }
 
+function sourceStep(path) {
+  return (Array.isArray(path?.steps) ? path.steps : []).find(step => step.step === "Source");
+}
+
+function codecOf(path) {
+  return String(sourceStep(path)?.Format || "").trim().toUpperCase();
+}
+
 function contentOf(path) {
-  const source = (Array.isArray(path?.steps) ? path.steps : []).find(step => step.step === "Source");
-  const raw = String(source?.ContentSource || "").trim();
+  const raw = String(sourceStep(path)?.ContentSource || "").trim();
   return CONTENT[raw.toLowerCase()] || raw;
 }
 
@@ -71,9 +78,9 @@ function deviceRate(source, steps) {
 
 function roonPathFormat(path) {
   const steps = Array.isArray(path?.steps) ? path.steps : [];
-  const source = steps.find(step => step.step === "Source");
+  const source = sourceStep(path);
   if (!source) return NOTHING;
-  const head = formatText({ codec: String(source.Format || "").toUpperCase(), rateHz: source.SampleRate, bits: source.BitsPerSample });
+  const head = formatText({ codec: codecOf(path), rateHz: source.SampleRate, bits: source.BitsPerSample });
   const bitrate = Number(source.BitRate) > 0 ? `${Number(source.BitRate)} kbps` : "";
   const content = contentOf(path);
   const device = steps.find(step => step.Device);
@@ -105,8 +112,8 @@ function createRoonSourceFormat({ getZone, hqplayerZones, control, signalPath })
     if (host) {
       const source = (await control.status(host).catch(() => null))?.source;
       if (source?.rate) {
-        const content = contentOf(await pathFor);
-        return { format: formatText({ codec: MIME_CODECS[source.mime] || "", rateHz: source.rate, bits: source.bits }), from: "hqplayer", ...(content ? { content } : {}) };
+        const path = await pathFor, content = contentOf(path);
+        return { format: formatText({ codec: MIME_CODECS[source.mime] || codecOf(path), rateHz: source.rate, bits: source.bits }), from: "hqplayer", ...(content ? { content } : {}) };
       }
     }
 

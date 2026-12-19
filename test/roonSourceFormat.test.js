@@ -29,9 +29,9 @@ function harness({ zones = [zone("HQPd"), zone("DMP-A10")], hqp = new Map([["HQP
   return { resolve, calls };
 }
 
-test("an HQPlayer zone shows the rate and bit depth HQPlayer is receiving, and where Roon says the track comes from", async () => {
+test("an HQPlayer zone shows the rate and bit depth HQPlayer is receiving, and the file type and source Roon reports", async () => {
   const { resolve, calls } = harness({ path: { ...dmpPath, zone: "HQPd" } });
-  assert.deepEqual(await resolve("z-HQPd"), { format: "44.1 kHz / 16-bit", from: "hqplayer", content: "Library" });
+  assert.deepEqual(await resolve("z-HQPd"), { format: "FLAC · 44.1 kHz / 16-bit", from: "hqplayer", content: "Library" });
   assert.deepEqual(calls.hqp, ["192.168.60.76"]);
   assert.deepEqual(calls.roon, ["HQPd"]);
   const tidal = { ...dmpPath, zone: "HQPd", steps: [{ ...dmpPath.steps[0], ContentSource: "tidal" }, ...dmpPath.steps.slice(1)] };
@@ -45,7 +45,7 @@ test("an HQPlayer zone still shows HQPlayer's format with no source when Roon's 
 });
 
 test("an HQPlayer DSD input is shown in MHz at 1-bit and a file codec is named from its MIME type", async () => {
-  assert.equal((await harness({ source: { rate: 2822400, bits: 1, mime: "audio/x-dsf" } }).resolve("z-HQPd")).format, "DSD · 2.8224 MHz / 1-bit");
+  assert.equal((await harness({ source: { rate: 2822400, bits: 1, mime: "audio/x-dsf" } }).resolve("z-HQPd")).format, "DSF · 2.8224 MHz / 1-bit");
 });
 
 test("a Roon zone shows what Roon's own signal path says: file format, channels and bitrate as chips, the source on its own, grade, device and output", async () => {
@@ -116,14 +116,14 @@ const fn = name => {
 test("Roon's Now Playing details show a Format row after Genre, with where the value came from", () => {
   const context = {
     escapeHtml: v => String(v), formatTrackDuration: () => "4:36", releaseYearForTrack: () => 1982, releaseDateForTrack: () => "", metadataLabelForTrack: () => "Arista",
-    beatportGenreFieldsForTrack: () => ({}), normalizeMatchText: v => v, metadataGenreForTrack: () => "Rock", metadataTagBadgesForTrack: () => []
+    beatportGenreFieldsForTrack: () => ({}), normalizeMatchText: v => v, metadataGenreForTrack: () => "Rock", metadataTagBadgesForTrack: () => [], formatBadge: require("../public/formatBadge")
   };
   const start = app.indexOf("const NOW_FORMAT_NOTES");
   vm.runInNewContext(app.slice(start, app.indexOf("\n", start)) + "\n" + fn("nowSourceQualityHtml") + "\nthis.html = nowSourceQualityHtml;", context);
   const html = context.html(null, {}, { text: "FLAC · 44.1 kHz / 16-bit · 794 kbps", from: "roon" });
   const labels = [...html.matchAll(/sourceLabel">([^<]+)/g)].map(m => m[1]);
   assert.deepEqual(labels, ["Track Length", "Released", "Label", "Genre", "Format"]);
-  assert.match(html, /sourceValue">FLAC · 44\.1 kHz \/ 16-bit · 794 kbps <span class="sourceNote">Roon Signal Path<\/span>/);
+  assert.match(html, /sourceValue"><span class="formatBadge" data-format="FLAC".*<\/span> <span class="formatRate">44\.1 kHz \/ 16-bit<\/span> · 794 kbps <span class="sourceNote">Roon Signal Path<\/span>/);
   assert.doesNotMatch(context.html(null, {}, { text: "", from: "" }), /Format/);
 });
 

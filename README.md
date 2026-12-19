@@ -91,6 +91,9 @@ offered upstream as pull requests.
   [HQP host monitor](integrations/hqp-host-monitor/README.md), a line under the
   HQPlayer line with realtime factor, GPU temperature, load, power and memory,
   and clips, coloured by limits (`HQP_HOST_MONITORS`).
+- **File type badge:** FLAC, ALAC, WAV, DSF, MP3 and others as a coloured badge
+  with an icon next to the quality, on the web page and the TV, for Roon and
+  Lyrion.
 - **HQPlayer profiles:** pick a saved HQPlayer Embedded profile from the web page
   or the TV, for Roon and Lyrion, and optionally load a DAC's last profile when
   you turn it on ([how to set it up](docs/FEATURES.md#hqplayer-profiles)).
