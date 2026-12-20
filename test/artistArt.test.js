@@ -163,3 +163,10 @@ test("the key is read from THEAUDIODB_API_KEY, empty by default and documented",
   assert.match(read(".env.example"), /^THEAUDIODB_API_KEY=$/m);
   assert.match(read("README.md"), /THEAUDIODB_API_KEY/);
 });
+
+test("the artist photo shows its full width, so nobody at the edge of a band photo is cut off", () => {
+  const rule = read("public", "tv.css").match(/^\.tvArtistPhoto \{[^}]*\}/m)[0];
+  assert.match(rule, /background-size: 100% auto;/);
+  assert.match(rule, /background-position: right top;/);
+  assert.match(rule, /background-repeat: no-repeat;/);
+});

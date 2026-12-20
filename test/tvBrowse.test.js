@@ -357,7 +357,7 @@ test("a section heading is a light rounded pill that scrolls with its tiles, nev
   assert.match(pill, /color: #fff; background: rgba\(216, 177, 255, 0\.22\);/);
   for (const [, rule] of css.matchAll(/\.tvGridHeading[^{]*\{([^}]*)\}/g)) assert.equal(/sticky|rgba\(8, 7, 15|rgba\(22, 18, 34/.test(rule), false);
   assert.equal(/scroll-padding-top/.test(css.match(/\.tvGrid \{([^}]*)\}/)[1]), false);
-  assert.match(read("tv.html"), /\/tv\.css\?v=18"/);
+  assert.match(read("tv.html"), /\/tv\.css\?v=19"/);
 });
 
 test("once a section's heading has scrolled out of the results, a fixed label beside the search box names that section, and a new list hides it", () => {
