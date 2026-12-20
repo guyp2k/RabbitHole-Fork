@@ -175,14 +175,35 @@
     if (url) next.classList.add("tvShown");
   }
 
-  const artistArt = { enabled: false, artist: "", found: null, photo: "", logo: "", drawn: "" };
+  const artistArt = { enabled: false, artist: "", found: null, photo: "", logo: "", drawn: "", turn: 0, turnedAt: 0, failed: new Set() };
 
   function artistChoices() {
     try { return JSON.parse(store.get("artistArt.choices", "{}")) || {}; } catch { return {}; }
   }
 
   function artistArtSettings() {
-    return { enabled: artistArt.enabled, on: store.get("artistArt.on", "1") === "1", artist: artistArt.artist, photos: artistArt.found?.photos.length || 0, logo: !!artistArt.found?.logo, choice: artistChoices()[artistArt.artist] || "" };
+    const photos = artistArt.found?.photos || [];
+    const settings = { enabled: artistArt.enabled, on: store.get("artistArt.on", "1") === "1", artist: artistArt.artist, photos: photos.length, logo: !!artistArt.found?.logo, choice: artistChoices()[artistArt.artist] || "", turn: artistArt.turn, failed: artistArt.failed, rotate: Number(store.get("artistArt.rotate", "0")) || 0 };
+    return { ...settings, shown: photos.indexOf(model.artistArtView(artistArt.found, settings).photo) };
+  }
+
+  function restartPhotos() {
+    artistArt.turn = 0;
+    artistArt.turnedAt = Date.now();
+    artistArt.failed.clear();
+  }
+
+  function setArtistRotate(ms) {
+    store.set("artistArt.rotate", String(ms));
+    artistArt.turnedAt = Date.now();
+  }
+
+  function turnPhoto() {
+    const { rotate, photos, choice } = artistArtSettings();
+    if (!model.photoTurnDue({ every: rotate, turnedAt: artistArt.turnedAt, now: Date.now(), photos, choice, view: state.view, menuOpen: !$("tvMenu").hidden })) return;
+    artistArt.turn += 1;
+    artistArt.turnedAt = Date.now();
+    render();
   }
 
   function setArtistArt({ on, choice }) {
@@ -192,6 +213,7 @@
       delete choices[artistArt.artist];
       if (choice && choice !== "0") choices[artistArt.artist] = choice;
       store.set("artistArt.choices", JSON.stringify(choices));
+      restartPhotos();
     }
     artistChanged();
     render();
@@ -202,9 +224,10 @@
     if (!artistArt.enabled || artist === artistArt.artist) return;
     artistArt.artist = artist;
     artistArt.found = null;
+    restartPhotos();
     if (!artist) return;
     getJson(`/api/artist-art?name=${encodeURIComponent(artist)}`)
-      .then((found) => { if (artistArt.artist === artist) { artistArt.found = found; render(); } })
+      .then((found) => { if (artistArt.artist === artist) { artistArt.found = found; artistArt.turnedAt = Date.now(); render(); } })
       .catch(() => setTimeout(() => { if (artistArt.artist === artist && !artistArt.found) { artistArt.artist = ""; artistChanged(); } }, 65000));
   }
 
@@ -215,7 +238,7 @@
     if (!url) return show();
     const photo = new Image();
     photo.onload = show;
-    photo.onerror = () => { if (artistArt.photo === url) { crossfade(".tvArtistPhoto", ""); document.body.classList.remove("tvPhotoOn"); } };
+    photo.onerror = () => { if (artistArt.photo === url) { artistArt.failed.add(url); render(); } };
     photo.src = url;
   }
 
@@ -643,6 +666,7 @@
   function tick() {
     $("tvClock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     $("tvAmbientClock").textContent = $("tvClock").textContent;
+    turnPhoto();
     if (state.card?.state === "playing") render();
   }
 
@@ -727,6 +751,7 @@
     setReturnAfter: (ms) => { store.set("returnAfter", String(ms)); lastInput = Date.now(); },
     artistArt: artistArtSettings,
     setArtistArt,
+    setArtistRotate,
     queue: () => {
       if (state.system === "lyrion") return { system: "lyrion", status: state.lyrionStatus, total: Number(state.lyrionStatus?.queueCount) || 0 };
       const zone = state.zones.find((item) => item.zone_id === state.card?.id);

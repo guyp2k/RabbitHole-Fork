@@ -161,7 +161,11 @@ When the server restarts with a new version of the TV page, every open TV page r
 
 With `THEAUDIODB_API_KEY` set on the server, Now Playing shows a photo of the artist fading in on the right, and the band's logo in place of the artist's name. It works for Roon and Lyrion. An artist without a logo keeps the plain name, and an artist without a photo leaves the page as it was.
 
-Only an artist with exactly the same name is used. Two artists can still share a name, so **Settings > Artist Art** lets you pick another photo, choose **No Photo**, hide the art for an artist with **Wrong Artist: Hide It All**, or turn it off for every artist. Each TV keeps its own choices. When several artists share a track, the photo is of the first one and the names stay as text.
+Only an artist with exactly the same name is used. Two artists can still share a name, so **Settings > Artist Art** lets you pick another photo, choose **No Photo**, hide the art for an artist with **Wrong Artist: Hide It All**, or turn it off for every artist. Each TV keeps its own choices.
+
+**Rotate Photos**, in the same menu, shows the artist's photos in turn: every 30 seconds, 1, 2 or 5 minutes (off by default). It starts with the photo you picked, also runs on the idle screen, and never brings back art you hid with **No Photo** or **Wrong Artist**.
+
+When several artists share a track, the photo is of the first one and the names stay as text.
 
 Photos and logos are made and uploaded by TheAudioDB's community.
 

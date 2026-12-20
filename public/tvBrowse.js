@@ -383,6 +383,12 @@
       return app.say(`Idle Screen: ${model.idleLabel(call.ms)}`);
     }
     if (call.kind === "settings-artist-art") return openMenu(model.artistArtMenu(app.artistArt()), browse.menuReturn);
+    if (call.kind === "settings-artist-rotate") return openMenu(model.rotateMenu(app.artistArt().rotate), browse.menuReturn);
+    if (call.kind === "artist-rotate") {
+      closeMenu();
+      app.setArtistRotate(call.ms);
+      return app.say(`Rotate Photos: ${model.idleLabel(call.ms)}`);
+    }
     if (call.kind === "artist-art") { closeMenu(); return app.setArtistArt(call); }
     if (call.kind === "settings-return") return openMenu(model.returnMenu(app.returnAfter()), browse.menuReturn);
     if (call.kind === "return") {
