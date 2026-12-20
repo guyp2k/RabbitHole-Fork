@@ -22,15 +22,18 @@ body.tvPage {
 .tvBackdropLayer.tvShown { opacity: 1; }
 .tvBackdropLayer:nth-child(2) { animation-delay: -35s; }
 .tvBackdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 7, 15, 0.2), rgba(8, 7, 15, 0.5) 45%, rgba(8, 7, 15, 0.58)), radial-gradient(120% 90% at 50% 120%, rgba(8, 7, 15, 0.6), transparent 60%); }
-.tvArtistArt { position: absolute; inset: 0 0 0 38%; z-index: 1; overflow: hidden; opacity: 0.62; -webkit-mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.35) 30%, #000 62%); mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.35) 30%, #000 62%); }
-.tvArtistPhoto { position: absolute; inset: 0; background-size: cover; background-position: 50% 20%; opacity: 0; transition: opacity 1.6s ease; transform-origin: 70% 30%; animation: tvPhotoDrift 80s ease-in-out infinite alternate; }
+.tvArtistArt { position: absolute; inset: 0 0 0 38%; z-index: 1; overflow: hidden; opacity: 0.74; transition: opacity 1.2s ease; -webkit-mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 16%, #000 45%); mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 16%, #000 45%); }
+.tvArtistPhoto { position: absolute; inset: 0; background-size: 100% auto; background-position: right top; background-repeat: no-repeat; -webkit-mask-image: linear-gradient(180deg, #000 21vw, transparent 34vw); mask-image: linear-gradient(180deg, #000 21vw, transparent 34vw); opacity: 0; transition: opacity 1.6s ease; transform-origin: 100% 0; animation: tvPhotoDrift 80s ease-in-out infinite alternate; }
 .tvArtistPhoto.tvShown { opacity: 1; }
 body.tvPhotoOn .tvArtistArt::after { opacity: 1; }
 .tvArtistArt::after { content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity 1.6s ease; background: linear-gradient(180deg, rgba(8, 7, 15, 0.78), rgba(8, 7, 15, 0.12) 22%, rgba(8, 7, 15, 0.4) 60%, rgba(8, 7, 15, 0.97) 92%), linear-gradient(90deg, rgba(8, 7, 15, 0.6) 10%, rgba(8, 7, 15, 0.34) 55%, rgba(8, 7, 15, 0.06)); }
+body.tvAmbientOn .tvArtistArt { opacity: 0.45; }
+body.tvPhotoOn .tvAmbient { text-shadow: 0 0 0.3em rgba(8, 7, 15, 0.95), 0 0 0.8em rgba(8, 7, 15, 0.8); }
+body.tvPhotoOn .tvAmbientWeather > * { color: var(--text); }
 body.tvPhotoOn .tvInfo { text-shadow: 0 0.08em 0.5em rgba(8, 7, 15, 0.8); }
 body.tvPhotoOn .tvInfo .formatBadge { text-shadow: none; }
 body.tvPhotoOn .tvChips > span:not(.formatBadge), body.tvPhotoOn .tvChain b, body.tvPhotoOn .tvChainProfile { background-color: rgba(44, 37, 60, 0.8); }
-@keyframes tvPhotoDrift { from { transform: scale(1); } to { transform: scale(1.07); } }
+@keyframes tvPhotoDrift { from { transform: scale(1); } to { transform: scale(1.03); } }
 @keyframes tvDrift { from { transform: scale(1.05) translate(-2%, -1%); } to { transform: scale(1.18) translate(2%, 1.5%); } }
 
 .tvSwap .tvArtFrame { animation: tvArtIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
