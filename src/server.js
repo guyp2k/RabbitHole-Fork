@@ -849,6 +849,7 @@ const {
   withNormalizedYearFilter,
   withTimeout
 });
+const artistArt = require("./artistArt").createArtistArt({ apiKey: config.artistArt.apiKey, dir: path.join(__dirname, "..", "data", "artist-art"), fetchJson: fetchJsonWithTimeout, sendJson });
 const { snapshot: weatherSnapshot } = require("./weather").createWeather({ config, fetchJsonWithTimeout });
 const { pcMonitorSnapshot } = createPcMonitorStatus({
   config,
@@ -3023,6 +3024,8 @@ const server = http.createServer(async (req, res) => {
       sendJson(res,200,await lyrionApi.siriusxm.getChannelMetadata(url.searchParams.get("channel")||""));
     } else if (url.pathname === "/api/weather" && req.method === "GET") {
       sendJson(res, 200, await weatherSnapshot());
+    } else if ((url.pathname === "/api/artist-art" || url.pathname.startsWith("/api/artist-art/")) && req.method === "GET") {
+      await artistArt.handle(res, url);
     } else if (url.pathname === "/api/themes" && req.method === "GET") {
       sendJson(res, 200, uiThemes.list());
     } else if (url.pathname.startsWith("/api/roon-library/")) {

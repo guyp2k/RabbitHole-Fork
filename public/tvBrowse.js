@@ -382,6 +382,8 @@
       app.setIdleAfter(call.ms);
       return app.say(`Idle Screen: ${model.idleLabel(call.ms)}`);
     }
+    if (call.kind === "settings-artist-art") return openMenu(model.artistArtMenu(app.artistArt()), browse.menuReturn);
+    if (call.kind === "artist-art") { closeMenu(); return app.setArtistArt(call); }
     if (call.kind === "settings-return") return openMenu(model.returnMenu(app.returnAfter()), browse.menuReturn);
     if (call.kind === "return") {
       closeMenu();
@@ -456,7 +458,7 @@
 
   function activate(element) {
     if (element.dataset.tvThemeMenu !== undefined) { void openThemes(element); return true; }
-    if (element.dataset.tvSettingsMenu !== undefined) { openMenu(model.settingsMenu(app.idleAfter(), app.returnAfter()), element); return true; }
+    if (element.dataset.tvSettingsMenu !== undefined) { openMenu(model.settingsMenu(app.idleAfter(), app.returnAfter(), app.artistArt()), element); return true; }
     if (element.dataset.tvRail) {
       browse.section[system()] = element.dataset.tvRail;
       store.set(`browse.${system()}`, element.dataset.tvRail);

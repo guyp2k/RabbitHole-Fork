@@ -390,6 +390,11 @@ knows where it is. Set these in `.env`:
 
 If a refresh fails, the last reading is shown for up to an hour, then the weather is hidden.
 
+Artist photos and band logos come from [TheAudioDB](https://www.theaudiodb.com/) and are off until
+`THEAUDIODB_API_KEY` is set in `.env` (`123` is their free public key). With it on, the names of the artists you
+play are sent to TheAudioDB, once each: answers and images are kept in `data/artist-art`.
+See [Artist art](docs/tv.md#artist-art).
+
 ## Guides
 
 - [Feature tour of this fork](docs/FEATURES.md)

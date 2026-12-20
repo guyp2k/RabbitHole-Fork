@@ -289,14 +289,15 @@
     return `${minutes} ${minutes === 1 ? "Minute" : "Minutes"}`;
   }
 
-  function settingsMenu(idleAfter, returnAfter) {
+  function settingsMenu(idleAfter, returnAfter, art = {}) {
     return {
       title: "Settings",
       subtitle: "",
       actions: [
         { id: "theme", label: "Theme", call: { kind: "settings-theme" } },
         { id: "idle", label: `Idle Screen: ${idleLabel(idleAfter)}`, call: { kind: "settings-idle" } },
-        { id: "return", label: `Back to Now Playing: ${idleLabel(returnAfter)}`, call: { kind: "settings-return" } }
+        { id: "return", label: `Back to Now Playing: ${idleLabel(returnAfter)}`, call: { kind: "settings-return" } },
+        ...(art.enabled ? [{ id: "artist-art", label: `Artist Art: ${art.on ? "On" : "Off"}`, call: { kind: "settings-artist-art" } }] : [])
       ],
       focus: 0
     };
@@ -318,6 +319,20 @@
 
   function returnMenu(current) {
     return choiceMenu("Back to Now Playing", "Leave Browse and close menus after no remote presses", RETURN_CHOICES, current, "return");
+  }
+
+  function artistArtMenu({ on, artist, photos = 0, logo = false, choice = "" } = {}) {
+    const call = (change) => ({ kind: "artist-art", ...change });
+    if (!on) return { title: "Artist Art", subtitle: "", actions: [{ id: "on", label: "Turn On", call: call({ on: true }) }], focus: 0 };
+    const own = [
+      ...Array.from({ length: photos }, (_, i) => ({ id: String(i), label: photos > 1 ? `Photo ${i + 1}` : "Photo", call: call({ choice: String(i) }) })),
+      ...(photos ? [{ id: "none", label: "No Photo", call: call({ choice: "none" }) }] : []),
+      ...(photos || logo ? [{ id: "hidden", label: "Wrong Artist: Hide It All", call: call({ choice: "hidden" }) }] : [])
+    ];
+    const at = own.findIndex((action) => action.id === (choice || (photos ? "0" : "")));
+    if (at >= 0) own[at].label += " (Current)";
+    return { title: "Artist Art", subtitle: own.length ? clean(artist) : "", actions: [...own, { id: "off", label: "Turn Off for Every Artist", call: call({ on: false }) }], focus: Math.max(0, at),
+      note: own.length ? "Photos and logos come from TheAudioDB." : "There is no art for this artist." };
   }
 
   function roomMenu(rooms = [], current = "", system = "roon") {
@@ -362,5 +377,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
+  return { artistArtMenu, RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
 });

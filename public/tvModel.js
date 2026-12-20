@@ -315,6 +315,29 @@
     return Number(after) > 0 && view === "now" && !menuOpen && !editing && now - lastInput >= after;
   }
 
+  function artistArtView(art, { on = true, choice = "" } = {}) {
+    if (!art || !on || choice === "hidden") return { photo: "", logo: "" };
+    const photos = Array.isArray(art.photos) ? art.photos : [];
+    return { photo: choice === "none" ? "" : photos[Number(choice) || 0] || photos[0] || "", logo: art.logo || "" };
+  }
+
+  function logoBounds(pixels, width, height) {
+    let left = width, top = height, right = -1, bottom = -1, light = 0, count = 0;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        if (pixels[i + 3] < 40) continue;
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+        light += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+        count += 1;
+      }
+    }
+    return count ? { x: left, y: top, width: right - left + 1, height: bottom - top + 1, dark: light / count < 80 } : null;
+  }
+
   function trackSwap(previousKey, nextKey) {
     return Boolean(previousKey && nextKey && previousKey !== nextKey);
   }
@@ -330,5 +353,5 @@
     return menu ? `[${menu}]` : "";
   }
 
-  return { focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  return { artistArtView, logoBounds, focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });
