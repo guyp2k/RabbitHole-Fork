@@ -7,11 +7,11 @@
     <title>Rabbit Hole TV</title>
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="stylesheet" href="/waveformSeek.css?v=1">
-    <link rel="stylesheet" href="/tv.css?v=17">
+    <link rel="stylesheet" href="/tv.css?v=18">
     <link rel="stylesheet" href="/formatBadge.css?v=2">
   </head>
   <body class="tvPage">
-    <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"><div class="tvBackdropLayer"></div><div class="tvBackdropLayer"></div></div>
+    <div id="tvBackdrop" class="tvBackdrop" aria-hidden="true"><div class="tvBackdropLayer"></div><div class="tvBackdropLayer"></div><div class="tvArtistArt"><div class="tvArtistPhoto"></div><div class="tvArtistPhoto"></div></div></div>
     <div id="tvAmbient" class="tvAmbient" aria-hidden="true">
       <time id="tvAmbientClock" class="tvAmbientClock"></time>
       <div id="tvAmbientWeather" class="tvAmbientWeather"></div>
@@ -56,6 +56,7 @@
           <p id="tvState" class="tvState"></p>
           <h1 id="tvTitle" class="tvTitle">Nothing Playing</h1>
           <p id="tvArtist" class="tvArtist"></p>
+          <canvas id="tvArtistLogo" class="tvArtistLogo" role="img" hidden></canvas>
           <p id="tvAlbum" class="tvAlbum"></p>
           <p id="tvStars" class="tvStars" hidden></p>
           <div id="tvChips" class="tvChips"></div>
@@ -126,9 +127,9 @@
     <script src="/waveformSeek.js?v=3"></script>
     <script src="/hqplayerProfileModel.js?v=2"></script>
     <script src="/formatBadge.js?v=1"></script>
-    <script src="/tvModel.js?v=12"></script>
-    <script src="/tvBrowseModel.js?v=13"></script>
-    <script src="/tv.js?v=25"></script>
-    <script src="/tvBrowse.js?v=20"></script>
+    <script src="/tvModel.js?v=13"></script>
+    <script src="/tvBrowseModel.js?v=14"></script>
+    <script src="/tv.js?v=26"></script>
+    <script src="/tvBrowse.js?v=21"></script>
   </body>
 </html>

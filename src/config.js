@@ -360,6 +360,9 @@ module.exports = {
   ui: {
     defaultTheme: process.env.UI_THEME || "original"
   },
+  artistArt: {
+    apiKey: process.env.THEAUDIODB_API_KEY || ""
+  },
   weather: {
     latitude: process.env.WEATHER_LATITUDE || "",
     longitude: process.env.WEATHER_LONGITUDE || "",

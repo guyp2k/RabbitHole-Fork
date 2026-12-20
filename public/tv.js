@@ -166,13 +166,96 @@
     state.seekHold = { key: state.card?.trackKey || "", until: ms ? Date.now() + ms : 0 };
   }
 
-  function backdrop(url) {
-    const layers = [...document.querySelectorAll(".tvBackdropLayer")];
+  function crossfade(selector, url) {
+    const layers = [...document.querySelectorAll(selector)];
     const shown = layers.find((layer) => layer.classList.contains("tvShown"));
     const next = layers.find((layer) => layer !== shown) || layers[0];
     if (url) next.style.backgroundImage = `url("${url.replace(/"/g, "%22")}")`;
     shown?.classList.remove("tvShown");
     if (url) next.classList.add("tvShown");
+  }
+
+  const artistArt = { enabled: false, artist: "", found: null, photo: "", logo: "", drawn: "" };
+
+  function artistChoices() {
+    try { return JSON.parse(store.get("artistArt.choices", "{}")) || {}; } catch { return {}; }
+  }
+
+  function artistArtSettings() {
+    return { enabled: artistArt.enabled, on: store.get("artistArt.on", "1") === "1", artist: artistArt.artist, photos: artistArt.found?.photos.length || 0, logo: !!artistArt.found?.logo, choice: artistChoices()[artistArt.artist] || "" };
+  }
+
+  function setArtistArt({ on, choice }) {
+    if (on !== undefined) store.set("artistArt.on", on ? "1" : "0");
+    if (choice !== undefined && artistArt.artist) {
+      const choices = artistChoices();
+      delete choices[artistArt.artist];
+      if (choice && choice !== "0") choices[artistArt.artist] = choice;
+      store.set("artistArt.choices", JSON.stringify(choices));
+    }
+    artistChanged();
+    render();
+  }
+
+  function artistChanged() {
+    const artist = state.card?.title && store.get("artistArt.on", "1") === "1" ? state.card.artist : "";
+    if (!artistArt.enabled || artist === artistArt.artist) return;
+    artistArt.artist = artist;
+    artistArt.found = null;
+    if (!artist) return;
+    getJson(`/api/artist-art?name=${encodeURIComponent(artist)}`)
+      .then((found) => { if (artistArt.artist === artist) { artistArt.found = found; render(); } })
+      .catch(() => setTimeout(() => { if (artistArt.artist === artist && !artistArt.found) { artistArt.artist = ""; artistChanged(); } }, 65000));
+  }
+
+  function showPhoto(url) {
+    if (url === artistArt.photo) return;
+    artistArt.photo = url;
+    const show = () => { if (artistArt.photo === url) { crossfade(".tvArtistPhoto", url); document.body.classList.toggle("tvPhotoOn", !!url); } };
+    if (!url) return show();
+    const photo = new Image();
+    photo.onload = show;
+    photo.onerror = () => { if (artistArt.photo === url) { crossfade(".tvArtistPhoto", ""); document.body.classList.remove("tvPhotoOn"); } };
+    photo.src = url;
+  }
+
+  function showLogo(url) {
+    if (url === artistArt.logo) return;
+    artistArt.logo = url;
+    artistArt.drawn = "";
+    if (!url) return;
+    const logo = new Image();
+    logo.onload = () => {
+      if (artistArt.logo !== url) return;
+      const scale = Math.min(1, 800 / Math.max(logo.naturalWidth, logo.naturalHeight));
+      const sheet = document.createElement("canvas");
+      sheet.width = Math.max(1, Math.round(logo.naturalWidth * scale));
+      sheet.height = Math.max(1, Math.round(logo.naturalHeight * scale));
+      const pen = sheet.getContext("2d", { willReadFrequently: true });
+      pen.drawImage(logo, 0, 0, sheet.width, sheet.height);
+      const box = model.logoBounds(pen.getImageData(0, 0, sheet.width, sheet.height).data, sheet.width, sheet.height);
+      if (!box) return;
+      const canvas = $("tvArtistLogo");
+      canvas.width = box.width;
+      canvas.height = box.height;
+      canvas.getContext("2d").drawImage(sheet, box.x, box.y, box.width, box.height, 0, 0, box.width, box.height);
+      canvas.style.setProperty("--ratio", String(box.width / box.height));
+      canvas.classList.toggle("tvLogoDark", box.dark);
+      artistArt.drawn = url;
+      render();
+    };
+    logo.src = url;
+  }
+
+  function renderArtistArt(view) {
+    const current = artistArt.found && !view.empty && view.artist === artistArt.artist;
+    const wanted = model.artistArtView(current ? artistArt.found : null, artistArtSettings());
+    showPhoto(state.view === "now" ? wanted.photo : "");
+    showLogo(wanted.logo);
+    const drawn = !!wanted.logo && artistArt.drawn === wanted.logo;
+    $("tvArtistLogo").hidden = !drawn;
+    $("tvArtistLogo").setAttribute("aria-label", view.artist || "");
+    $("tvArtist").hidden = drawn;
   }
 
   function swapAnimation() {
@@ -194,9 +277,10 @@
     $("tvTitle").textContent = view.title;
     $("tvArtist").textContent = view.artist || "";
     $("tvAlbum").textContent = view.album || "";
+    renderArtistArt(view);
     const art = $("tvArt");
-    if (view.art) { if (art.getAttribute("src") !== view.art) { art.src = view.art; backdrop(view.art); } }
-    else if (art.hasAttribute("src")) { art.removeAttribute("src"); backdrop(""); }
+    if (view.art) { if (art.getAttribute("src") !== view.art) { art.src = view.art; crossfade(".tvBackdropLayer", view.art); } }
+    else if (art.hasAttribute("src")) { art.removeAttribute("src"); crossfade(".tvBackdropLayer", ""); }
     art.hidden = !view.art;
     $("tvArtEmpty").hidden = !!view.art;
     $("tvArtEmpty").textContent = card ? "No Artwork" : (state.system === "roon" ? "Waiting for Roon" : "Waiting for Lyrion");
@@ -320,6 +404,7 @@
     state.card = model.roonCard(zone);
     state.receivedAt = Date.now();
     trackChanged();
+    artistChanged();
     sourceChanged();
     profilesChanged();
     render();
@@ -344,6 +429,7 @@
       state.card = model.lyrionCard(status);
       state.receivedAt = Date.now();
       trackChanged();
+      artistChanged();
       profilesChanged();
       render();
     } catch (error) {
@@ -639,6 +725,8 @@
     setIdleAfter: (ms) => { store.set("idleAfter", String(ms)); lastInput = Date.now(); },
     returnAfter,
     setReturnAfter: (ms) => { store.set("returnAfter", String(ms)); lastInput = Date.now(); },
+    artistArt: artistArtSettings,
+    setArtistArt,
     queue: () => {
       if (state.system === "lyrion") return { system: "lyrion", status: state.lyrionStatus, total: Number(state.lyrionStatus?.queueCount) || 0 };
       const zone = state.zones.find((item) => item.zone_id === state.card?.id);
@@ -649,6 +737,7 @@
     hqplayerTarget, refreshProfiles: () => { void refreshProfiles(); void refreshHqplayer(); }
   };
 
+  getJson("/api/artist-art").then((answer) => { artistArt.enabled = answer.enabled === true; artistChanged(); }).catch(() => {});
   tick();
   render();
   if (!state.focused || !focusable(state.focused)) focus(defaultFocus());

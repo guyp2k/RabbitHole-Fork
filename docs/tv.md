@@ -87,6 +87,7 @@ The ⚙ button opens **Settings**:
 
 - **Theme**: the same themes as the web page. The logo in the corner opens this menu too.
 - **Idle Screen**: Off, 1, 3, 5, 10 or 15 minutes (default 3). After that long without a remote press on Now Playing, the screen shows only the album art, the song, a large clock and the weather. Any key brings the controls back. Each TV keeps its own setting.
+- **Artist Art**: the photo and logo of the artist playing. Shown when the server has it set up. See [Artist art](#artist-art).
 - **Back to Now Playing**: Off, 1, 2.5, 5 or 10 minutes (default 2.5). After that long without a remote press or a voice command, Browse and any open menu close and the TV goes back to Now Playing, so a TV left on Browse still reaches the idle screen. Browse remembers its section; the search text is cleared.
 
 ![Idle screen](screenshots/tv-idle.jpg)
@@ -155,6 +156,14 @@ Speech to text can drop the first word if you start talking the instant you pres
 ## Updates
 
 When the server restarts with a new version of the TV page, every open TV page reloads itself and puts the cursor back where it was. The server fingerprints `tv.html` and every local file it loads. A server update that leaves those files alone does not reload the TV.
+
+## Artist art
+
+With `THEAUDIODB_API_KEY` set on the server, Now Playing shows a photo of the artist fading in on the right, and the band's logo in place of the artist's name. It works for Roon and Lyrion. An artist without a logo keeps the plain name, and an artist without a photo leaves the page as it was.
+
+Only an artist with exactly the same name is used. Two artists can still share a name, so **Settings > Artist Art** lets you pick another photo, choose **No Photo**, hide the art for an artist with **Wrong Artist: Hide It All**, or turn it off for every artist. Each TV keeps its own choices. When several artists share a track, the photo is of the first one and the names stay as text.
+
+Photos and logos are made and uploaded by TheAudioDB's community.
 
 ## Weather
 
