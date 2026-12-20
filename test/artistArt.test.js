@@ -144,11 +144,11 @@ test("Settings offers Artist Art only when the server has it, with each photo, N
   assert.equal(browse.settingsMenu(0, 0, { enabled: false }).actions.length, 3);
   assert.equal(browse.settingsMenu(0, 0, { enabled: true, on: true }).actions[3].label, "Artist Art: On");
   const menu = browse.artistArtMenu({ on: true, artist: "Mira Vale", photos: 2, logo: true, choice: "1" });
-  assert.deepEqual(menu.actions.map((action) => action.label), ["Photo 1", "Photo 2 (Current)", "No Photo", "Wrong Artist: Hide It All", "Turn Off for Every Artist"]);
+  assert.deepEqual(menu.actions.map((action) => action.label), ["Photo 1", "Photo 2 (Current)", "No Photo", "Wrong Artist: Hide It All", "Rotate Photos: Off", "Turn Off for Every Artist"]);
   assert.equal(menu.focus, 1);
   assert.deepEqual(menu.actions[3].call, { kind: "artist-art", choice: "hidden" });
   assert.deepEqual(browse.artistArtMenu({ on: false }).actions.map((action) => action.call), [{ kind: "artist-art", on: true }]);
-  assert.deepEqual(browse.artistArtMenu({ on: true, artist: "Nobody" }).actions.map((action) => action.label), ["Turn Off for Every Artist"]);
+  assert.deepEqual(browse.artistArtMenu({ on: true, artist: "Nobody" }).actions.map((action) => action.label), ["Rotate Photos: Off", "Turn Off for Every Artist"]);
 });
 
 test("the TV asks for art for Roon and Lyrion alike, and shows the photo only on Now Playing", () => {
@@ -169,4 +169,34 @@ test("the artist photo shows its full width, so nobody at the edge of a band pho
   assert.match(rule, /background-size: 100% auto;/);
   assert.match(rule, /background-position: right top;/);
   assert.match(rule, /background-repeat: no-repeat;/);
+});
+
+test("rotating starts at the chosen photo, goes through every photo and comes around again", () => {
+  const art = { logo: "/logo", photos: ["/a", "/b", "/c"] };
+  assert.deepEqual([0, 1, 2, 3].map((turn) => tv.artistArtView(art, { choice: "1", turn }).photo), ["/b", "/c", "/a", "/b"]);
+  assert.equal(tv.artistArtView(art, { choice: "none", turn: 1 }).photo, "");
+  assert.deepEqual(tv.artistArtView(art, { choice: "hidden", turn: 1 }), { photo: "", logo: "" });
+});
+
+test("a photo that does not load is skipped, and when none load there is no photo", () => {
+  const art = { logo: "", photos: ["/a", "/b", "/c"] };
+  assert.deepEqual([0, 1, 2].map((turn) => tv.artistArtView(art, { turn, failed: new Set(["/b"]) }).photo), ["/a", "/c", "/a"]);
+  assert.equal(tv.artistArtView(art, { turn: 1, failed: new Set(art.photos) }).photo, "");
+});
+
+test("a photo turns only when rotation is on, its time is up, there is another one, and Now Playing is in view without a menu", () => {
+  const due = { every: 60000, turnedAt: 1000, now: 61000, photos: 2, choice: "", view: "now", menuOpen: false };
+  assert.equal(tv.photoTurnDue(due), true);
+  for (const change of [{ every: 0 }, { now: 60999 }, { photos: 1 }, { choice: "none" }, { choice: "hidden" }, { view: "browse" }, { menuOpen: true }]) assert.equal(tv.photoTurnDue({ ...due, ...change }), false, JSON.stringify(change));
+});
+
+test("Rotate Photos is off until chosen, names its time, and the menu marks the photo on screen", () => {
+  const menu = browse.artistArtMenu({ on: true, artist: "Mira Vale", photos: 3, logo: true, choice: "", shown: 2, rotate: 30000 });
+  assert.deepEqual(menu.actions.map((action) => action.label), ["Photo 1", "Photo 2", "Photo 3 (Current)", "No Photo", "Wrong Artist: Hide It All", "Rotate Photos: 30 Seconds", "Turn Off for Every Artist"]);
+  assert.equal(menu.focus, 2);
+  assert.deepEqual(menu.actions[5].call, { kind: "settings-artist-rotate" });
+  const times = browse.rotateMenu(60000);
+  assert.deepEqual(times.actions.map((action) => action.label), ["Off", "30 Seconds", "1 Minute (Current)", "2 Minutes", "5 Minutes"]);
+  assert.deepEqual(times.actions[1].call, { kind: "artist-rotate", ms: 30000 });
+  assert.match(read("public", "tv.js"), /store\.get\("artistArt\.rotate", "0"\)/);
 });

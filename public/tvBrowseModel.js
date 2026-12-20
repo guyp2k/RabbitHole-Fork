@@ -282,10 +282,12 @@
 
   const IDLE_CHOICES = [0, 60000, 180000, 300000, 600000, 900000];
   const RETURN_CHOICES = [0, 60000, 150000, 300000, 600000];
+  const ROTATE_CHOICES = [0, 30000, 60000, 120000, 300000];
 
   function idleLabel(ms) {
     const minutes = Math.round(Number(ms) / 30000) / 2;
     if (!(minutes > 0)) return "Off";
+    if (minutes === 0.5) return "30 Seconds";
     return `${minutes} ${minutes === 1 ? "Minute" : "Minutes"}`;
   }
 
@@ -321,7 +323,11 @@
     return choiceMenu("Back to Now Playing", "Leave Browse and close menus after no remote presses", RETURN_CHOICES, current, "return");
   }
 
-  function artistArtMenu({ on, artist, photos = 0, logo = false, choice = "" } = {}) {
+  function rotateMenu(current) {
+    return choiceMenu("Rotate Photos", "The artist's photos in turn", ROTATE_CHOICES, current, "artist-rotate");
+  }
+
+  function artistArtMenu({ on, artist, photos = 0, logo = false, choice = "", shown = -1, rotate = 0 } = {}) {
     const call = (change) => ({ kind: "artist-art", ...change });
     if (!on) return { title: "Artist Art", subtitle: "", actions: [{ id: "on", label: "Turn On", call: call({ on: true }) }], focus: 0 };
     const own = [
@@ -329,9 +335,9 @@
       ...(photos ? [{ id: "none", label: "No Photo", call: call({ choice: "none" }) }] : []),
       ...(photos || logo ? [{ id: "hidden", label: "Wrong Artist: Hide It All", call: call({ choice: "hidden" }) }] : [])
     ];
-    const at = own.findIndex((action) => action.id === (choice || (photos ? "0" : "")));
+    const at = own.findIndex((action) => action.id === (shown >= 0 ? String(shown) : choice || (photos ? "0" : "")));
     if (at >= 0) own[at].label += " (Current)";
-    return { title: "Artist Art", subtitle: own.length ? clean(artist) : "", actions: [...own, { id: "off", label: "Turn Off for Every Artist", call: call({ on: false }) }], focus: Math.max(0, at),
+    return { title: "Artist Art", subtitle: own.length ? clean(artist) : "", actions: [...own, { id: "rotate", label: `Rotate Photos: ${idleLabel(rotate)}`, call: { kind: "settings-artist-rotate" } }, { id: "off", label: "Turn Off for Every Artist", call: call({ on: false }) }], focus: Math.max(0, at),
       note: own.length ? "Photos and logos come from TheAudioDB." : "There is no art for this artist." };
   }
 
@@ -377,5 +383,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { artistArtMenu, RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
+  return { artistArtMenu, rotateMenu, RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
 });

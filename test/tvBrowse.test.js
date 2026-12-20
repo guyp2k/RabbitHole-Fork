@@ -378,12 +378,12 @@ test("each titled section is its own grid box with its heading first, so the lab
   const css = read("tv.css");
   assert.equal(css.match(/\.tvGridSection \{([^}]*)\}/)[1].trim(), css.match(/\.tvGrid \{[^}]*?(grid-template-columns: [^;]+;)/)[1] === "grid-template-columns: repeat(6, minmax(0, 1fr));"
     ? "grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3vh 1.6vw; align-content: start;" : "columns differ from .tvGrid");
-  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=21"/);
+  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=22"/);
 });
 
 test("moving onto a section's first row scrolls that section's heading back into view, so coming back up never leaves a heading hidden", () => {
   const source = read("tvBrowse.js");
   assert.match(source, /function showHeadingFor\(element\) \{\s*const heading = element\.closest\("\.tvGridSection"\)\?\.firstElementChild;\s*const first = heading\?\.nextElementSibling;\s*if \(!first \|\| element\.getBoundingClientRect\(\)\.top - first\.getBoundingClientRect\(\)\.top > 1\) return;\s*const above = heading\.getBoundingClientRect\(\)\.top - \$\("tvGrid"\)\.getBoundingClientRect\(\)\.top;\s*if \(above < 0\) \$\("tvGrid"\)\.scrollTop \+= above;/);
   assert.match(source, /function focused\(element\) \{\s*if \(element\?\.dataset\.tvTile !== undefined\) showHeadingFor\(element\);/);
-  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=21"/);
+  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=22"/);
 });
