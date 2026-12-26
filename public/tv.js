@@ -130,7 +130,7 @@
       if (choosable && part === "HQPlayer" && index >= shown.length - 2) { nodes.push(profileChip); return; }
       if (index === paged) {
         pagesChip.textContent = `${part} ▾`;
-        pagesChip.setAttribute("aria-label", `${part}: Open an HQPlayer page`);
+        pagesChip.setAttribute("aria-label", `${part}: Links`);
         nodes.push(pagesChip);
         return;
       }
@@ -150,7 +150,7 @@
 
   async function refreshPages() {
     if (!window.RabbitHolePages) return;
-    try { state.pages = (await getJson("/api/lyrion/hqplayer-links")).links || []; } catch {}
+    try { state.pages = (await Promise.all(["hqplayer-links", "playback-links"].map((name) => getJson(`/api/lyrion/${name}`)))).flatMap((answer) => answer.links || []); } catch {}
     render();
   }
 

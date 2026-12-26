@@ -1,7 +1,7 @@
 (() => {
   if (window.rabbitHoleGuard) return;
-  const VOLUME = /volume|\bvol\b/i;
-  const LOUDNESS = /volume|\bvol\b|gain|loudness|^adaptive$/i;
+  const VOLUME = /volume|\bvol\b|mute/i;
+  const LOUDNESS = /volume|\bvol\b|mute|gain|loudness|^adaptive$/i;
   const LOCKED_CALLS = /\/(undo|restartcap|restore|speakers|profile\/load)$/;
   const CONTROLS = "input, select, button, [role=slider], [role=spinbutton]";
   const FIELDS = "input, select, textarea, [role=slider], [role=spinbutton]";

@@ -325,10 +325,12 @@
     return choiceMenu("Back to Now Playing", "Leave Browse and close menus after no remote presses", RETURN_CHOICES, current, "return");
   }
 
+  const PAGE_ORDER = ["hqpweb", "rouen", "hqptuner", "hqplayer"];
+
   function hqplayerPagesMenu(links) {
     return {
-      title: "HQPlayer Pages", subtitle: "", note: "Full screen. Back returns here. Volume is locked.",
-      actions: [...links].reverse().map((link) => ({ id: link.id, label: link.label, call: { kind: "hqplayer-page", url: link.url } })),
+      title: "Links", subtitle: "", note: "Full screen. Back returns here. Volume is locked.",
+      actions: [...links].sort((a, b) => PAGE_ORDER.indexOf(a.id) - PAGE_ORDER.indexOf(b.id)).map((link) => ({ id: link.id, label: link.label, call: { kind: "hqplayer-page", url: link.url } })),
       focus: 0
     };
   }
