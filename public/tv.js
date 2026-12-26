@@ -12,7 +12,7 @@
   const state = {
     system: store.get("system", "roon") === "lyrion" ? "lyrion" : "roon",
     zones: [], roonConnected: false, players: [], lyrionSelected: "", lyrionStatus: null,
-    card: null, receivedAt: Date.now(), lastEventAt: 0, seekHold: { key: "", until: 0 },
+    pages: [], card: null, receivedAt: Date.now(), lastEventAt: 0, seekHold: { key: "", until: 0 },
     trackKey: "", source: null, hqplayer: null, profiles: null, focused: null, userMoved: false,
     view: store.get("view", "now") === "browse" ? "browse" : "now"
   };
@@ -101,6 +101,11 @@
   profileChip.className = "tvChainProfile";
   profileChip.dataset.tvFocus = "";
   profileChip.textContent = "HQPlayer ▾";
+  const pagesChip = document.createElement("button");
+  pagesChip.type = "button";
+  pagesChip.id = "tvPages";
+  pagesChip.className = "tvChainProfile";
+  pagesChip.dataset.tvFocus = "";
   let shownChain = "";
 
   function chainLine(card, h) {
@@ -116,24 +121,37 @@
     else if (state.system === "roon") parts.push(state.source?.device, rate || state.source?.output);
     else parts.push(rate);
     const nodes = [], shown = parts.filter(Boolean), led = rate && shown[shown.length - 1] === rate ? model.deviceLed(state.system, h, state.source, lyrion) : "";
-    const chain = JSON.stringify([shown, led, choosable]);
+    const paged = state.pages.length && shown.includes("HQPlayer") ? shown.indexOf(card.room) : -1;
+    const chain = JSON.stringify([shown, led, choosable, paged]);
     if (chain === shownChain) { box.hidden = false; return; }
     shownChain = chain;
     shown.forEach((part, index) => {
       if (index) { const arrow = document.createElement("i"); arrow.textContent = "→"; nodes.push(arrow); }
       if (choosable && part === "HQPlayer" && index >= shown.length - 2) { nodes.push(profileChip); return; }
+      if (index === paged) {
+        pagesChip.textContent = `${part} ▾`;
+        pagesChip.setAttribute("aria-label", `${part}: Open an HQPlayer page`);
+        nodes.push(pagesChip);
+        return;
+      }
       const bold = document.createElement("b"); bold.textContent = part;
       if (led && index === shown.length - 1) bold.dataset.led = led;
       nodes.push(bold);
     });
     box.replaceChildren(...nodes);
     box.hidden = false;
-    if (state.focused === profileChip && $("tvMenu").hidden) focus(focusable(profileChip) ? profileChip : defaultFocus());
+    if ([profileChip, pagesChip].includes(state.focused) && $("tvMenu").hidden) focus(focusable(state.focused) ? state.focused : defaultFocus());
   }
 
   function hqplayerTarget() {
     if (!state.card) return {};
     return state.system === "roon" ? { zone: state.card.room } : { playerId: state.card.id };
+  }
+
+  async function refreshPages() {
+    if (!window.RabbitHolePages) return;
+    try { state.pages = (await getJson("/api/lyrion/hqplayer-links")).links || []; } catch {}
+    render();
   }
 
   let profileRequest = 0, profileTarget = "";
@@ -746,6 +764,7 @@
     if (element.dataset.tvSystem) return setSystem(element.dataset.tvSystem);
     if (element.id === "tvRoom") return window.tvBrowse?.openRooms(element);
     if (element.id === "tvProfile") return window.tvBrowse?.openProfiles(element);
+    if (element.id === "tvPages") return window.tvBrowse?.openPages(element);
     if (element.id === "tvUpNext") return window.tvBrowse?.openQueue(element);
     if (element.dataset.tvControl) return control(element.dataset.tvControl);
     if (element.dataset.tvVolume) return volume(Number(element.dataset.tvVolume));
@@ -895,6 +914,8 @@
   setInterval(() => { if (Date.now() - state.lastEventAt > 15000) getJson("/api/status/live").then(applyRoon).catch(() => {}); }, 5000);
 
   setInterval(() => { if (!document.hidden) void refreshProfiles(); }, 15000);
+  void refreshPages();
+  setInterval(() => { if (!document.hidden) void refreshPages(); }, 600000);
 
   window.tvApp = {
     state, getJson, postJson, say, focus, defaultFocus, focusable, render, back: goBack, rooms, chooseRoom, current: () => state.card?.id || "",

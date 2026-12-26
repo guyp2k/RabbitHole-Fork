@@ -42,7 +42,7 @@
     "sonic:prepare:blind": "node scripts/sonic-prepare-blind-review.js",
     "check": "node scripts/check-syntax.js",
     "test": "node --test",
-    "test:browser": "node scripts/check-rabbit-hole-browser.cjs"
+    "test:browser": "node scripts/check-rabbit-hole-browser.cjs && node scripts/check-tv-page-guard.cjs"
   },
   "keywords": [
     "roon",

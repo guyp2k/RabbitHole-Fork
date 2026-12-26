@@ -18,5 +18,14 @@ object ServerUrl {
         return "$scheme://$hostPart$port$path"
     }
 
+    fun isWebPage(url: String?): Boolean = host(url) != null
+
+    fun sameHost(first: String?, second: String?): Boolean = host(first) != null && host(first) == host(second)
+
+    private fun host(url: String?): String? {
+        val uri = try { URI(url.orEmpty()) } catch (error: Exception) { return null }
+        return if (uri.scheme?.lowercase() in setOf("http", "https")) uri.host?.lowercase() else null
+    }
+
     fun tvPage(server: String): String = "$server/tv"
 }

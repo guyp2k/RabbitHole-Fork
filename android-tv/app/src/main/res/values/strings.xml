@@ -7,4 +7,8 @@
     <string name="setup_connect">Connect</string>
     <string name="setup_invalid">Enter an http or https address, for example http://192.168.1.10:3777.</string>
     <string name="setup_unreachable">Rabbit Hole did not answer at %1$s.</string>
+    <string name="page_help">Arrows Move  ·  OK Presses  ·  Back Returns to Now Playing</string>
+    <string name="page_volume_locked">Volume Is Locked Here</string>
+    <string name="page_loading">The Page Is Still Loading</string>
+    <string name="page_unreachable">%1$s did not answer. Press Back to return.</string>
 </resources>
