@@ -116,8 +116,17 @@ test("the visualizer follows the song's own waveform around the playing spot, an
   assert.equal(tv.peakAt(peaks, 50, 100), 0.75);
   assert.equal(tv.peakAt(peaks, -5, 100), 0);
   assert.equal(tv.peakAt(null, 50, 100), 0);
-  assert.deepEqual(tv.vizLevels(peaks, 50, 100, 3, 50), [0.25, 0.75, 0.75]);
+  assert.deepEqual(tv.vizLevels(peaks, 50, 100, 3, 50), [0.12, 1, 1]);
   assert.equal(tv.vizLevels([], 50, 100, 3), null);
+});
+
+test("on a song mastered loud all the way through, the bars still rise and fall with the swings around the playing spot", () => {
+  const loud = Array.from({ length: 240 }, (_, i) => (i % 2 ? 0.8 : 0.95));
+  const levels = tv.vizLevels(loud, 100, 240, 40, 24);
+  assert.ok(Math.max(...levels) === 1 && Math.min(...levels) < 0.3, `bars span ${Math.min(...levels)} to ${Math.max(...levels)}`);
+  assert.deepEqual([...new Set(tv.vizLevels(new Array(240).fill(0), 100, 240, 10))], [0.12], "silence stays low and flat");
+  const tiny = tv.vizLevels(Array.from({ length: 240 }, (_, i) => (i % 2 ? 0.9 : 0.91)), 100, 240, 40, 24);
+  assert.ok(Math.max(...tiny) < 0.25, "a near-flat stretch is not blown up into full-height bars");
 });
 
 test("the glow takes the album art's strongest colour, and grey art gives none", () => {

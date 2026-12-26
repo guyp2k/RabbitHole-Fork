@@ -389,13 +389,13 @@
     document.body.classList.toggle("tvVizBars", bars);
     document.body.classList.toggle("tvVizGlow", glow);
     if (!bars && !glow) return;
-    const seconds = positionNow(), quiet = card.state === "playing" ? 1 : 0.35;
+    const quiet = card.state === "playing" ? 1 : 0.35, levels = model.vizLevels(lyrics.peaks, positionNow(), card.duration, VIZ_BARS) || [];
     if (bars) {
       const box = $("tvViz");
       if (box.children.length !== VIZ_BARS) box.replaceChildren(...Array.from({ length: VIZ_BARS }, () => document.createElement("i")));
-      (model.vizLevels(lyrics.peaks, seconds, card.duration, VIZ_BARS) || []).forEach((level, i) => { box.children[i].style.transform = `scaleY(${(0.06 + 0.94 * level * quiet).toFixed(3)})`; });
+      levels.forEach((level, i) => { box.children[i].style.transform = `scaleY(${(0.06 + 0.94 * level * quiet).toFixed(3)})`; });
     }
-    if (glow) document.querySelector(".tvArtFrame").style.setProperty("--viz", (model.peakAt(lyrics.peaks, seconds, card.duration) * quiet).toFixed(3));
+    if (glow) document.querySelector(".tvArtFrame").style.setProperty("--viz", ((levels[VIZ_BARS / 2] || 0) * quiet).toFixed(3));
   }
 
   function swapAnimation() {

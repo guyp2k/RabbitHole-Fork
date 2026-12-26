@@ -375,7 +375,9 @@
 
   function vizLevels(peaks, seconds, duration, count, span = 24) {
     if (!Array.isArray(peaks) || !peaks.length || !(duration > 0) || !(count > 0)) return null;
-    return Array.from({ length: count }, (_, i) => peakAt(peaks, seconds - span / 2 + (span * i) / Math.max(1, count - 1), duration));
+    const raw = Array.from({ length: count }, (_, i) => peakAt(peaks, seconds - span / 2 + (span * i) / Math.max(1, count - 1), duration));
+    const low = Math.min(...raw), spread = Math.max(Math.max(...raw) - low, 0.12);
+    return raw.map((level) => Math.min(1, 0.12 + (0.88 * (level - low)) / spread));
   }
 
   function artGlow(pixels) {

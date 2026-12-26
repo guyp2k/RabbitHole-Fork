@@ -177,7 +177,7 @@ With **Settings > Lyrics** on, Now Playing shows the words beside the album art 
 
 Lyrics come from [LRCLIB](https://lrclib.net), a free lyrics site. Rabbit Hole sends it the artist, title, album and length of the song playing, nothing else, and only while Lyrics is on. When the exact album is not found, it searches for the same title by the first artist and takes only a recording within two seconds of the same length, so a live or extended version never gets the wrong words. Answers are kept on the server: found lyrics for 60 days, songs without any for 7. Radio and other streams without a length are never looked up.
 
-**Settings > Visualizer** adds bars under the album art, a glow around it in the art's own colour, or both. They move with the shape of the song taken from its waveform, the same one the seek bar draws, not a live sound analysis, so a song with no waveform shows neither.
+**Settings > Visualizer** adds bars under the album art, a glow around it in the art's own colour, or both. They move with the shape of the song taken from its waveform, the same one the seek bar draws, not a live sound analysis, so a song with no waveform shows neither. The bars show the rises and falls in the seconds around the playing spot, so a song mastered loud all the way through still moves; silence stays low.
 
 
 ## Weather
