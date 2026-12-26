@@ -325,6 +325,14 @@
     return choiceMenu("Back to Now Playing", "Leave Browse and close menus after no remote presses", RETURN_CHOICES, current, "return");
   }
 
+  function hqplayerPagesMenu(links) {
+    return {
+      title: "HQPlayer Pages", subtitle: "", note: "Full screen. Back returns here. Volume is locked.",
+      actions: [...links].reverse().map((link) => ({ id: link.id, label: link.label, call: { kind: "hqplayer-page", url: link.url } })),
+      focus: 0
+    };
+  }
+
   function rotateMenu(current) {
     return choiceMenu("Rotate Photos", "The artist's photos in turn", ROTATE_CHOICES, current, "artist-rotate");
   }
@@ -412,5 +420,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { lyricsMenu, visualizerMenu, vizLabel, VISUALIZERS, artistArtMenu, rotateMenu, RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
+  return { hqplayerPagesMenu, lyricsMenu, visualizerMenu, vizLabel, VISUALIZERS, artistArtMenu, rotateMenu, RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
 });

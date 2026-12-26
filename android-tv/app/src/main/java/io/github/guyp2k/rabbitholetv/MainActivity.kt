@@ -13,10 +13,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.TextView
 
 class MainActivity : Activity() {
     private var web: WebView? = null
+    private var page: PageView? = null
     private val prefs by lazy { getSharedPreferences("rabbithole", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,6 +29,7 @@ class MainActivity : Activity() {
 
     private fun showSetup(message: String?) {
         keepScreenOn(false)
+        closePage()
         web?.destroy()
         web = null
         setContentView(R.layout.setup)
@@ -58,6 +61,7 @@ class MainActivity : Activity() {
         view.settings.mediaPlaybackRequiresUserGesture = false
         view.setBackgroundColor(getColor(R.color.background))
         view.addJavascriptInterface(KeepAwake { playing -> runOnUiThread { keepScreenOn(playing) } }, "RabbitHoleTv")
+        view.addJavascriptInterface(PageOpener { url -> runOnUiThread { openPage(url) } }, "RabbitHolePages")
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 !request.url.toString().startsWith(server)
@@ -68,25 +72,40 @@ class MainActivity : Activity() {
         }
         web?.destroy()
         web = view
-        setContentView(view)
+        setContentView(FrameLayout(this).apply { addView(view) })
         view.requestFocus()
         view.loadUrl(ServerUrl.tvPage(server))
     }
 
+    private fun openPage(url: String) {
+        val holder = web?.parent as? FrameLayout ?: return
+        closePage()
+        page = PageView(this, url) { closePage() }.also { holder.addView(it) }
+    }
+
+    private fun closePage() {
+        val open = page ?: return
+        page = null
+        (open.parent as? FrameLayout)?.removeView(open)
+        open.destroy()
+        web?.requestFocus()
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val page = web ?: return super.dispatchKeyEvent(event)
+        val home = web ?: return super.dispatchKeyEvent(event)
         val media = RemoteKeys.mediaKeyName(event.keyCode)
         if (media != null) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) page.evaluateJavascript(RemoteKeys.mediaKeyScript(media), null)
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) home.evaluateJavascript(RemoteKeys.mediaKeyScript(media), null)
             return true
         }
+        page?.let { return it.handleKey(event) || super.dispatchKeyEvent(event) }
         if (event.keyCode == KeyEvent.KEYCODE_MENU) {
             if (event.action == KeyEvent.ACTION_UP) showSetup(null)
             return true
         }
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
             if (event.action == KeyEvent.ACTION_UP) {
-                page.evaluateJavascript(RemoteKeys.BACK_SCRIPT) { result ->
+                home.evaluateJavascript(RemoteKeys.BACK_SCRIPT) { result ->
                     if (!RemoteKeys.pageHandledBack(result)) finish()
                 }
             }
@@ -111,6 +130,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        closePage()
         web?.destroy()
         web = null
         super.onDestroy()

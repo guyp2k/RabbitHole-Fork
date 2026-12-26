@@ -35,7 +35,8 @@ the app goes back to this screen and says so.
 | D-pad | Moves between controls |
 | OK | Presses the focused control |
 | Play/pause, next, previous, stop, fast forward, rewind | Control the zone or player on screen |
-| Back | Closes a menu, leaves a folder, returns from Browse to Now Playing, then leaves the app |
+| Arrows and OK on an HQPlayer page | Move and press the pointer; volume controls do not respond |
+| Back | Closes an HQPlayer page or a menu, leaves a folder, returns from Browse to Now Playing, then leaves the app |
 | Menu | Changes the server address |
 
 ## Build

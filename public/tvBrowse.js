@@ -325,6 +325,10 @@
     }
   }
 
+  function openPages(returnTo) {
+    openMenu(model.hqplayerPagesMenu(app.state.pages), returnTo);
+  }
+
   async function switchProfile(call, returnTo) {
     const target = app.hqplayerTarget();
     closeMenu();
@@ -374,6 +378,7 @@
   async function perform(action, tile) {
     const call = action.call;
     if (call.kind === "hqplayer-cancel") return closeMenu();
+    if (call.kind === "hqplayer-page") { closeMenu(); return window.RabbitHolePages.open(call.url); }
     if (call.kind === "hqplayer-profile") return switchProfile(call, browse.menuReturn);
     if (call.kind === "settings-theme") return void openThemes(browse.menuReturn);
     if (call.kind === "settings-idle") return openMenu(model.idleMenu(app.idleAfter()), browse.menuReturn);
@@ -569,6 +574,6 @@
   $("tvMenu").addEventListener("click", (event) => { if (event.target === $("tvMenu")) closeMenu(); });
 
   $("tvGrid").addEventListener("scroll", showSectionLabel, { passive: true });
-  window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openProfiles, openQueue, show, contextChanged, activate, back, defaultFocus, focused, leave };
+  window.tvBrowse = { openSearch, searchFor, playFor, openRooms, openProfiles, openPages, openQueue, show, contextChanged, activate, back, defaultFocus, focused, leave };
   if (app.state.view === "browse") { show(); app.render(); }
 })();

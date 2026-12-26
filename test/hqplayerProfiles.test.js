@@ -181,3 +181,21 @@ test("a long room name gives up its own width before it pushes the weather into 
   assert.match(css, /\.tvRoom \{[^}]*flex: 0 1 auto; min-width: 6em; max-width: 24vw;/);
   assert.match(css, /\.tvWeather \{[^}]*flex: 0 0 auto; \}/);
 });
+
+test("the zone's chip in the TV's signal chain opens the HQPlayer pages, only inside the TV app and only when HQPlayer is in the chain", () => {
+  const links = [{ id: "hqplayer", label: "Web Interface", url: "http://192.0.2.1:8088/" }, { id: "hqpweb", label: "HQPweb", url: "http://192.0.2.2:4380/" }];
+  const menu = require("../public/tvBrowseModel").hqplayerPagesMenu(links);
+  assert.deepEqual(menu.actions.map((action) => [action.label, action.call]), [["HQPweb", { kind: "hqplayer-page", url: "http://192.0.2.2:4380/" }], ["Web Interface", { kind: "hqplayer-page", url: "http://192.0.2.1:8088/" }]]);
+  assert.match(menu.note, /Volume is locked/);
+  const page = read("public/tv.js"), browse = read("public/tvBrowse.js");
+  assert.match(page, /async function refreshPages\(\) \{\s*if \(!window\.RabbitHolePages\) return;/);
+  assert.match(page, /const paged = state\.pages\.length && shown\.includes\("HQPlayer"\) \? shown\.indexOf\(card\.room\) : -1;/);
+  assert.match(browse, /if \(call\.kind === "hqplayer-page"\) \{ closeMenu\(\); return window\.RabbitHolePages\.open\(call\.url\); \}/);
+});
+
+test("the TV app checks every press on an HQPlayer page against the volume lock before it lands", () => {
+  const view = read("android-tv/app/src/main/java/io/github/guyp2k/rabbitholetv/PageView.kt");
+  assert.match(view, /"\\"open\\"" -> tap\(pressX, pressY\)/);
+  assert.equal(view.match(/tap\(pressX, pressY\)/g).length, 1);
+  assert.match(view, /onPageFinished\(view: WebView, finished: String\) \{\s*if \(!failed\) view\.evaluateJavascript\(guard, null\)/);
+});

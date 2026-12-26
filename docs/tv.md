@@ -159,6 +159,14 @@ Speech to text can drop the first word if you start talking the instant you pres
 
 When the server restarts with a new version of the TV page, every open TV page reloads itself and puts the cursor back where it was. The server fingerprints `tv.html` and every local file it loads. A server update that leaves those files alone does not reload the TV.
 
+## HQPlayer pages
+
+In the [Android TV app](../android-tv/README.md) (0.1.3 or later), when the zone plays through HQPlayer, the zone's name in the signal chain opens a menu of the HQPlayer pages the server knows: HQPweb, HQPTuner and HQPlayer's web interface (`HQPWEB_URL`, `HQPTUNER_URL`, `HQPLAYER_WEB_URL`). The page opens full screen. The arrows move a pointer, faster while held, and scroll at the top and bottom edges; **OK** presses; **Back** returns to Now Playing.
+
+Changes made there are real HQPlayer changes. Volume is locked: the pointer does not press a volume control, and the app drops requests that set the volume, its limits, its startup level, gain or loudness, along with HQPweb's Undo and restart volume cap, a preset that saved a volume, and HQPTuner's Restore and speaker settings. Loading a whole HQPTuner preset is allowed, as switching profiles is, and brings that preset's own settings with it.
+
+HQPlayer's web interface asks for a login on some of its pages, such as Configuration. The app does not sign in, so those stay closed. HQPTuner may ask for HQPlayer's username and password the first time on each TV; leave Host empty. A TV browser does not show the menu.
+
 ## Artist art
 
 With `THEAUDIODB_API_KEY` set on the server, Now Playing shows a photo of the artist fading in on the right, and the band's logo in place of the artist's name. It works for Roon and Lyrion. An artist without a logo keeps the plain name, and an artist without a photo leaves the page as it was.
