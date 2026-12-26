@@ -141,8 +141,8 @@ test("a logo is measured without its empty border, and a dark one is marked so i
 });
 
 test("Settings offers Artist Art only when the server has it, with each photo, No Photo and Wrong Artist", () => {
-  assert.equal(browse.settingsMenu(0, 0, { enabled: false }).actions.length, 3);
-  assert.equal(browse.settingsMenu(0, 0, { enabled: true, on: true }).actions[3].label, "Artist Art: On");
+  assert.equal(browse.settingsMenu(0, 0, { enabled: false }).actions.some((action) => action.id === "artist-art"), false);
+  assert.equal(browse.settingsMenu(0, 0, { enabled: true, on: true }).actions.find((action) => action.id === "artist-art").label, "Artist Art: On");
   const menu = browse.artistArtMenu({ on: true, artist: "Mira Vale", photos: 2, logo: true, choice: "1" });
   assert.deepEqual(menu.actions.map((action) => action.label), ["Photo 1", "Photo 2 (Current)", "No Photo", "Wrong Artist: Hide It All", "Rotate Photos: Off", "Turn Off for Every Artist"]);
   assert.equal(menu.focus, 1);

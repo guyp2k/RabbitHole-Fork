@@ -390,6 +390,18 @@
       return app.say(`Rotate Photos: ${model.idleLabel(call.ms)}`);
     }
     if (call.kind === "artist-art") { closeMenu(); return app.setArtistArt(call); }
+    if (call.kind === "settings-lyrics") return openMenu(model.lyricsMenu(app.lyrics().on), browse.menuReturn);
+    if (call.kind === "lyrics") {
+      closeMenu();
+      app.setLyrics(call.on);
+      return app.say(`Lyrics: ${call.on ? "On" : "Off"}`);
+    }
+    if (call.kind === "settings-visualizer") return openMenu(model.visualizerMenu(app.lyrics().visualizer), browse.menuReturn);
+    if (call.kind === "visualizer") {
+      closeMenu();
+      app.setVisualizer(call.choice);
+      return app.say(`Visualizer: ${model.vizLabel(call.choice)}`);
+    }
     if (call.kind === "settings-return") return openMenu(model.returnMenu(app.returnAfter()), browse.menuReturn);
     if (call.kind === "return") {
       closeMenu();
@@ -464,7 +476,7 @@
 
   function activate(element) {
     if (element.dataset.tvThemeMenu !== undefined) { void openThemes(element); return true; }
-    if (element.dataset.tvSettingsMenu !== undefined) { openMenu(model.settingsMenu(app.idleAfter(), app.returnAfter(), app.artistArt()), element); return true; }
+    if (element.dataset.tvSettingsMenu !== undefined) { openMenu(model.settingsMenu(app.idleAfter(), app.returnAfter(), app.artistArt(), app.lyrics()), element); return true; }
     if (element.dataset.tvRail) {
       browse.section[system()] = element.dataset.tvRail;
       store.set(`browse.${system()}`, element.dataset.tvRail);

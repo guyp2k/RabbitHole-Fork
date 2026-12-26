@@ -291,7 +291,7 @@
     return `${minutes} ${minutes === 1 ? "Minute" : "Minutes"}`;
   }
 
-  function settingsMenu(idleAfter, returnAfter, art = {}) {
+  function settingsMenu(idleAfter, returnAfter, art = {}, extras = {}) {
     return {
       title: "Settings",
       subtitle: "",
@@ -299,7 +299,9 @@
         { id: "theme", label: "Theme", call: { kind: "settings-theme" } },
         { id: "idle", label: `Idle Screen: ${idleLabel(idleAfter)}`, call: { kind: "settings-idle" } },
         { id: "return", label: `Back to Now Playing: ${idleLabel(returnAfter)}`, call: { kind: "settings-return" } },
-        ...(art.enabled ? [{ id: "artist-art", label: `Artist Art: ${art.on ? "On" : "Off"}`, call: { kind: "settings-artist-art" } }] : [])
+        ...(art.enabled ? [{ id: "artist-art", label: `Artist Art: ${art.on ? "On" : "Off"}`, call: { kind: "settings-artist-art" } }] : []),
+        { id: "lyrics", label: `Lyrics: ${extras.lyrics ? "On" : "Off"}`, call: { kind: "settings-lyrics" } },
+        { id: "visualizer", label: `Visualizer: ${vizLabel(extras.visualizer)}`, call: { kind: "settings-visualizer" } }
       ],
       focus: 0
     };
@@ -339,6 +341,33 @@
     if (at >= 0) own[at].label += " (Current)";
     return { title: "Artist Art", subtitle: own.length ? clean(artist) : "", actions: [...own, { id: "rotate", label: `Rotate Photos: ${idleLabel(rotate)}`, call: { kind: "settings-artist-rotate" } }, { id: "off", label: "Turn Off for Every Artist", call: call({ on: false }) }], focus: Math.max(0, at),
       note: own.length ? "Photos and logos come from TheAudioDB." : "There is no art for this artist." };
+  }
+
+  const VISUALIZERS = ["off", "bars", "glow", "both"];
+
+  function vizLabel(choice) {
+    return { bars: "Bars", glow: "Glow", both: "Glow + Bars" }[choice] || "Off";
+  }
+
+  function lyricsMenu(on) {
+    return {
+      title: "Lyrics",
+      subtitle: "",
+      actions: [true, false].map((value) => ({ id: value ? "on" : "off", label: `${value ? "On" : "Off"}${value === !!on ? " (Current)" : ""}`, call: { kind: "lyrics", on: value } })),
+      focus: on ? 0 : 1,
+      note: "Shown beside the album art. Lyrics come from LRCLIB, which is sent the song's artist, title, album and length."
+    };
+  }
+
+  function visualizerMenu(current) {
+    const index = Math.max(0, VISUALIZERS.indexOf(current));
+    return {
+      title: "Visualizer",
+      subtitle: "",
+      actions: VISUALIZERS.map((choice, i) => ({ id: choice, label: `${vizLabel(choice)}${i === index ? " (Current)" : ""}`, call: { kind: "visualizer", choice } })),
+      focus: index,
+      note: "Moves with the shape of the song from its waveform, not a live sound analysis."
+    };
   }
 
   function roomMenu(rooms = [], current = "", system = "roon") {
@@ -383,5 +412,5 @@
     return { path: "/api/roon/queue-tracks", body: { zoneId, tracks: list, targetCount: list.length, mode, preferExtendedMixes: false } };
   }
 
-  return { artistArtMenu, rotateMenu, RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
+  return { lyricsMenu, visualizerMenu, vizLabel, VISUALIZERS, artistArtMenu, rotateMenu, RAILS, ALBUM_FILTERS, albumQuery, bestAlbum, searchMessage, KEYBOARD, keyLabel, typeKey, libraryLabel, libraryMenu, nextSort, sortLabel, roonAlbumSections, playlistTiles, radioTiles, roonQueueTiles, lyrionSections, lyrionSourceTiles, lyrionQueueTiles, request, playlistQueue, playlistTracks, playlistCover, tidalSections, themeMenu, themeCookie, roomMenu, queueMenu, settingsMenu, idleMenu, returnMenu, idleLabel, IDLE_CHOICES, RETURN_CHOICES };
 });
