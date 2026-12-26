@@ -281,7 +281,8 @@
     $("tvArtist").hidden = drawn;
   }
 
-  const lyrics = { key: "", data: null, shown: "", line: -2, offset: -1, peaks: null, colorFor: "" };
+  const lyrics = { key: "", data: null, shown: "", line: -2, offset: -1, peaks: null, colorFor: "", song: "", songSince: 0 };
+  const RADIO_NOTE_MS = 15000;
   const VISUALIZERS = ["off", "bars", "glow", "both"], VIZ_BARS = 40;
 
   function lyricsSettings() {
@@ -301,14 +302,16 @@
   }
 
   function lyricsChanged() {
-    const query = lyricsSettings().on ? model.lyricsQuery(state.card) : null;
-    const key = query ? JSON.stringify(query) : "";
+    const card = state.card, live = !!card?.live, song = card ? [card.id, card.title, card.artist].join("|") : "";
+    if (song !== lyrics.song) { lyrics.song = song; lyrics.songSince = Date.now(); }
+    const query = lyricsSettings().on ? model.lyricsQuery(card) : null;
+    const key = query ? JSON.stringify([live, query]) : "";
     if (key === lyrics.key) return;
     lyrics.key = key;
     lyrics.data = null;
     if (!query) return;
     getJson(`/api/lyrics?${new URLSearchParams(query)}`)
-      .then((found) => { if (lyrics.key === key) { lyrics.data = found; render(); } })
+      .then((found) => { if (lyrics.key === key) { lyrics.data = live ? model.untimed(found) : found; render(); } })
       .catch(() => setTimeout(() => { if (lyrics.key === key && !lyrics.data) { lyrics.key = ""; lyricsChanged(); } }, 65000));
   }
 
@@ -323,7 +326,8 @@
     const data = lyricsSettings().on && !view.empty ? lyrics.data : null;
     const showing = !!(data?.found && !data.instrumental && data.lines?.length);
     document.body.classList.toggle("tvLyricsOn", showing && state.view === "now");
-    const note = data?.instrumental ? "Instrumental" : data && !data.found ? "No Lyrics Found" : "";
+    const unknownRadio = lyricsSettings().on && !view.empty && !lyrics.key && !!state.card?.live && Date.now() - lyrics.songSince > RADIO_NOTE_MS;
+    const note = data?.instrumental ? "Instrumental" : unknownRadio || (data && !data.found) ? "No Lyrics Found" : "";
     $("tvLyricsNote").textContent = note;
     $("tvLyricsNote").hidden = !note;
     if (!showing) { if (lyrics.shown) { $("tvLyricsLines").replaceChildren(); lyrics.shown = ""; } return; }
@@ -352,7 +356,9 @@
       const row = lines.children[Math.max(0, line)];
       offset = row ? Math.max(0, row.offsetTop + row.offsetHeight / 2 - box.clientHeight * 0.4) : 0;
     } else {
-      const fraction = state.card?.duration ? positionNow() / state.card.duration : 0;
+      const card = state.card, length = card?.live ? card.songLength : card?.duration;
+      const seconds = card?.live ? (Date.now() - lyrics.songSince) / 1000 : positionNow();
+      const fraction = length > 0 ? Math.min(1, seconds / length) : 0;
       offset = Math.round(fraction * Math.max(0, lines.scrollHeight - box.clientHeight));
       if (Math.abs(offset - lyrics.offset) < 2) return;
     }

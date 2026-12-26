@@ -52,13 +52,29 @@ test("a song is looked up by artist, title, album and length on LRCLIB, and noth
   assert.equal(asked[0].headers["user-agent"], "RabbitHole-TV/1.0");
 });
 
-test("a radio stream or a song without a length is never looked up", async (t) => {
+test("a stream or a song without a length is never looked up", async (t) => {
   const { lyrics, asked } = service(t, { get: record() });
   assert.deepEqual(await lyrics.lookup({ ...SONG, duration: "0" }), { found: false });
   assert.deepEqual(await lyrics.lookup({ ...SONG, artist: "" }), { found: false });
   assert.equal(asked.length, 0);
   assert.equal(tv.lyricsQuery({ title: "Live Set", artist: "Mira Vale", live: true, duration: 0 }), null);
   assert.deepEqual(tv.lyricsQuery({ title: "Copper Static", artist: "Mira Vale", album: "", duration: 311.6 }), { artist: "Mira Vale", title: "Copper Static", album: "", duration: "312" });
+});
+
+test("a radio song is looked up by the length its lookup found, never by the time the station has been playing", () => {
+  const zone = (enrichment) => ({ zone_id: "z1", display_name: "Den", state: "playing", now_playing: { seek_position: 631, two_line: { line1: "Example FM", line2: "Mira Vale - Copper Static" }, radio_lookup: { artist: "Mira Vale", title: "Copper Static", durationMs: null }, radio_enrichment: enrichment } });
+  const card = tv.roonCard(zone({ verified: true, album: "Night Signals", durationMs: 147000 }));
+  assert.equal(card.duration, 0, "the seek bar still says Live");
+  assert.deepEqual(tv.lyricsQuery(card), { artist: "Mira Vale", title: "Copper Static", album: "Night Signals", duration: "147" });
+  assert.equal(tv.lyricsQuery(tv.roonCard(zone({ verified: false, durationMs: 147000 }))), null, "an unverified match lends no length");
+  assert.equal(tv.lyricsQuery(tv.roonCard(zone(undefined))), null);
+});
+
+test("radio lyrics drop their timing, because a station never says how far into the song it is", () => {
+  const plain = tv.untimed({ found: true, synced: true, instrumental: false, lines: [{ at: 1, text: "one" }, { at: 5, text: "" }] });
+  assert.deepEqual(plain, { found: true, synced: false, instrumental: false, lines: [{ text: "one" }, { text: "" }] });
+  assert.equal(tv.lyricLine(plain, 5), -1);
+  assert.deepEqual(tv.untimed({ found: false }), { found: false });
 });
 
 test("when the exact album is unknown, a search takes only the same song within two seconds, under the first artist", async (t) => {
