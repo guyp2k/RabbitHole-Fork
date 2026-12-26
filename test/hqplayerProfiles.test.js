@@ -183,12 +183,14 @@ test("a long room name gives up its own width before it pushes the weather into 
 });
 
 test("the zone's chip in the TV's signal chain opens the HQPlayer pages, only inside the TV app and only when HQPlayer is in the chain", () => {
-  const links = [{ id: "hqplayer", label: "Web Interface", url: "http://192.0.2.1:8088/" }, { id: "hqpweb", label: "HQPweb", url: "http://192.0.2.2:4380/" }];
+  const links = [{ id: "hqplayer", label: "Web Interface", url: "http://192.0.2.1:8088/" }, { id: "hqptuner", label: "HQPTuner", url: "http://192.0.2.3:8090/" }, { id: "hqpweb", label: "HQPweb", url: "http://192.0.2.2:4380/" }, { id: "rouen", label: "Rouen", url: "http://192.0.2.4:3399/" }];
   const menu = require("../public/tvBrowseModel").hqplayerPagesMenu(links);
-  assert.deepEqual(menu.actions.map((action) => [action.label, action.call]), [["HQPweb", { kind: "hqplayer-page", url: "http://192.0.2.2:4380/" }], ["Web Interface", { kind: "hqplayer-page", url: "http://192.0.2.1:8088/" }]]);
+  assert.deepEqual(menu.actions.map((action) => [action.label, action.call]), [["HQPweb", { kind: "hqplayer-page", url: "http://192.0.2.2:4380/" }], ["Rouen", { kind: "hqplayer-page", url: "http://192.0.2.4:3399/" }], ["HQPTuner", { kind: "hqplayer-page", url: "http://192.0.2.3:8090/" }], ["Web Interface", { kind: "hqplayer-page", url: "http://192.0.2.1:8088/" }]]);
   assert.match(menu.note, /Volume is locked/);
+  assert.equal(menu.title, "Links");
   const page = read("public/tv.js"), browse = read("public/tvBrowse.js");
   assert.match(page, /async function refreshPages\(\) \{\s*if \(!window\.RabbitHolePages\) return;/);
+  assert.match(page, /\["hqplayer-links", "playback-links"\]\.map\(\(name\) => getJson\(`\/api\/lyrion\/\$\{name\}`\)\)/);
   assert.match(page, /const paged = state\.pages\.length && shown\.includes\("HQPlayer"\) \? shown\.indexOf\(card\.room\) : -1;/);
   assert.match(browse, /if \(call\.kind === "hqplayer-page"\) \{ closeMenu\(\); return window\.RabbitHolePages\.open\(call\.url\); \}/);
 });

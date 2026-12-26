@@ -12,6 +12,7 @@ const page = `<!doctype html><meta name="viewport" content="width=device-width">
   <div id="volumeRow"><button id="less">-</button><input type="range" aria-label="Volume"><button id="more">+</button></div>
   <form oninput="window.submitted = true"><div><h3>Volume (dB)</h3><input type="range" id="slider" name="volume" min="-60" max="-35" value="-41"></div></form>
   <form><select name="mode"><option>One</option></select><select id="shaper" name="shaper"><option>One</option></select></form>
+  <div><button id="muteAll">Mute All</button><button id="pauseAll">Pause All</button></div>
   <div id="knob" role="slider" aria-label="Playback volume" style="width:60px;height:60px"></div>
   <iframe id="frame" srcdoc="<body style='margin:0'><input id='inner' name='volume' style='width:90px;height:30px'>" style="width:200px;height:80px;border:0"></iframe>
   <div id="list" style="height:100px;overflow:auto"><div style="height:900px">Long list</div></div>
@@ -41,8 +42,8 @@ const page = `<!doctype html><meta name="viewport" content="width=device-width">
       const box = document.querySelector(name).getBoundingClientRect();
       return window.rabbitHoleGuard.press((box.left + box.width / 2) / innerWidth, (box.top + box.height / 2) / innerHeight);
     }, selector);
-    for (const name of ["#filter", "#shaper"]) assert.equal(await press(name), "open", name);
-    for (const name of ["#less", "#more", "#volumeRow input", "#slider", "#knob"]) assert.equal(await press(name), "volume", name);
+    for (const name of ["#filter", "#shaper", "#pauseAll"]) assert.equal(await press(name), "open", name);
+    for (const name of ["#less", "#more", "#volumeRow input", "#slider", "#knob", "#muteAll"]) assert.equal(await press(name), "volume", name);
     assert.equal(await tab.evaluate(() => { const box = document.querySelector("#frame").getBoundingClientRect(); return window.rabbitHoleGuard.press((box.left + 40) / innerWidth, (box.top + 15) / innerHeight); }), "volume", "a volume field inside a frame");
 
     const call = async (method, url, body) => {
@@ -59,7 +60,8 @@ const page = `<!doctype html><meta name="viewport" content="width=device-width">
     for (const [url, body] of [
       [change, { volume: -20 }], [change, { adaptive: true }], ["/api/volume", { level: "-20" }], ["/api/instances/a/undo"], ["/api/instances/a/restartcap", { maxDb: 0 }], ["/api/instances/a/presets/8/apply"], ["/api/instances/a/presets/99/apply"],
       ["/api/livepresets/Adaptive/apply"], ["/api/presets", { includeVolume: true }], ["/api/config/live", { fields: { adaptive_volume: "0" } }], [stage, { live: { adaptive_volume: { value: "1" } } }], [stage, { http: { defaults_volume: "-10" } }],
-      [stage, { http: { fixed_volume_enabled: "0" } }], [stage, { http: { dsd_gain_6db: "1" } }], ["/api/config/apply", {}], ["/api/profile/load", { name: "Evening" }], ["/api/restore"], ["/api/speakers", {}]
+      [stage, { http: { fixed_volume_enabled: "0" } }], [stage, { http: { dsd_gain_6db: "1" } }], ["/api/config/apply", {}], ["/api/profile/load", { name: "Evening" }], ["/api/restore"], ["/api/speakers", {}],
+      ["/api/volume", { zone_or_output_id: "z", mute: false }], ["/api/mute-all", { how: "unmute" }], ["/api/zone", { muted: false }]
     ]) assert.equal(await call("POST", url, body), false, `${url} ${JSON.stringify(body)} is locked`);
     saved["/api/config/pending"] = { live: {}, http: { samplerate: "0" } };
     assert.equal(await call("POST", "/api/config/apply", {}), true, "applying staged changes without volume is allowed");
