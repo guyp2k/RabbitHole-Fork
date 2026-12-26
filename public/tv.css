@@ -242,3 +242,23 @@ body[data-playing="true"] .tvMark { animation-play-state: running; }
 .tvMenuStatus { flex: 0 0 auto; font-size: 0.8em; color: var(--muted); }
 .tvMenuStatus[data-active="true"] { color: var(--ok); }
 .tvMenuNote { margin: 1.2vh 0.8vw 0.6vh; color: var(--muted); font-size: 0.9em; }
+
+.tvArtFrame { position: relative; overflow: visible; }
+.tvArt { border-radius: inherit; }
+.tvViz { position: absolute; left: 0; right: 0; top: calc(100% + 1.4vh); height: 4.2vh; display: none; align-items: flex-end; gap: 0.25vw; pointer-events: none; }
+body.tvVizBars .tvViz { display: flex; }
+.tvViz i { flex: 1; height: 100%; border-radius: 0.3vw 0.3vw 0 0; background: linear-gradient(rgb(var(--viz-color, 216 177 255)), rgb(var(--viz-color, 216 177 255) / 0.2)); transform-origin: 50% 100%; transform: scaleY(0.06); transition: transform 0.12s linear; }
+body.tvVizGlow .tvArtFrame { box-shadow: 0 4vh 9vh rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 245 255 / 0.08), 0 0 calc(2vw + 5vw * var(--viz, 0)) calc(0.5vw * var(--viz, 0)) rgb(var(--viz-color, 216 177 255) / calc(0.2 + 0.55 * var(--viz, 0))); transition: box-shadow 0.15s linear; }
+.tvLyricsHead, .tvLyrics { display: none; }
+.tvLyricsNote { margin: 0; color: var(--muted); }
+body.tvLyricsOn .tvInfo > :is(.tvState, .tvTitle, .tvArtist, .tvArtistLogo, .tvAlbum, .tvStars, .tvChips, .tvSignal) { display: none !important; }
+body.tvLyricsOn .tvLyricsHead { display: block; order: -2; margin: 0; font-size: 1.15em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tvLyricsHead b { color: #fff; }
+.tvLyricsHead span { margin-left: 1.2em; font-size: 0.72em; letter-spacing: 0.14em; text-transform: uppercase; }
+body.tvLyricsOn .tvLyrics { display: block; order: -1; height: 46vh; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 80%, transparent); }
+.tvLyricsLines { transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); will-change: transform; }
+.tvLyricsLines p { margin: 0 0 0.55em; font-size: 2em; line-height: 1.22; font-weight: 700; color: rgb(245 238 252 / 0.4); transition: color 0.4s ease; }
+.tvLyricsLines p.tvLyricPast { color: rgb(245 238 252 / 0.22); }
+.tvLyricsLines p.tvLyricNow { color: #fff; font-size: 2.6em; font-weight: 800; text-shadow: 0 0 0.6em rgb(216 177 255 / 0.55); }
+.tvLyricsLines.tvLyricsPlain p { font-size: 1.6em; color: rgb(245 238 252 / 0.82); }
+@media (prefers-reduced-motion: reduce) { .tvLyricsLines, .tvViz i, body.tvVizGlow .tvArtFrame { transition: none; } }

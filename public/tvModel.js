@@ -353,11 +353,48 @@
     return typeof result.reason === "string" ? result.reason : "";
   }
 
+  function lyricsQuery(card) {
+    if (!card || !card.title || !card.artist || card.live || !(Number(card.duration) > 0)) return null;
+    return { artist: card.artist, title: card.title, album: card.album || "", duration: String(Math.round(card.duration)) };
+  }
+
+  function lyricLine(lyrics, seconds) {
+    if (!lyrics || !lyrics.synced || !Array.isArray(lyrics.lines)) return -1;
+    let current = -1;
+    for (let i = 0; i < lyrics.lines.length && lyrics.lines[i].at <= seconds + 0.25; i += 1) current = i;
+    return current;
+  }
+
+  function peakAt(peaks, seconds, duration) {
+    if (!Array.isArray(peaks) || !peaks.length || !(duration > 0)) return 0;
+    const spot = (seconds / duration) * peaks.length - 0.5;
+    if (spot < 0 || spot > peaks.length - 1) return 0;
+    const low = Math.floor(spot), high = Math.min(peaks.length - 1, low + 1), mix = spot - low;
+    return Math.max(0, Math.min(1, (Number(peaks[low]) || 0) * (1 - mix) + (Number(peaks[high]) || 0) * mix));
+  }
+
+  function vizLevels(peaks, seconds, duration, count, span = 24) {
+    if (!Array.isArray(peaks) || !peaks.length || !(duration > 0) || !(count > 0)) return null;
+    return Array.from({ length: count }, (_, i) => peakAt(peaks, seconds - span / 2 + (span * i) / Math.max(1, count - 1), duration));
+  }
+
+  function artGlow(pixels) {
+    let red = 0, green = 0, blue = 0, weight = 0;
+    for (let i = 0; i + 3 < (pixels?.length || 0); i += 4) {
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], high = Math.max(r, g, b), low = Math.min(r, g, b);
+      const w = ((high - low) / 255) * (high / 255) * (pixels[i + 3] / 255);
+      red += r * w; green += g * w; blue += b * w; weight += w;
+    }
+    if (weight < 0.5) return "";
+    const scale = 255 / Math.max(red / weight, green / weight, blue / weight, 1);
+    return [red, green, blue].map((value) => Math.round(Math.min(255, (value / weight) * scale))).join(" ");
+  }
+
   function focusSelector(id = "", attributes = []) {
     if (/^[A-Za-z][\w-]*$/.test(String(id || ""))) return `#${id}`;
     const menu = (Array.isArray(attributes) ? attributes : []).find((name) => /^data-tv-[a-z]+(?:-[a-z]+)*-menu$/.test(String(name)));
     return menu ? `[${menu}]` : "";
   }
 
-  return { artistArtView, photoTurnDue, logoBounds, focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  return { artGlow, lyricsQuery, lyricLine, peakAt, vizLevels, artistArtView, photoTurnDue, logoBounds, focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });

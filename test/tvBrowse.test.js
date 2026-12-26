@@ -257,7 +257,7 @@ test("TIDAL says why a part is missing instead of showing an empty section, and 
 test("Settings offers Theme, the idle screen delay and the Back to Now Playing delay, and each delay menu marks the current choice", () => {
   const settings = browse.settingsMenu(180000, 150000);
   assert.equal(settings.title, "Settings");
-  assert.deepEqual(settings.actions.map((action) => [action.label, action.call.kind]), [["Theme", "settings-theme"], ["Idle Screen: 3 Minutes", "settings-idle"], ["Back to Now Playing: 2.5 Minutes", "settings-return"]]);
+  assert.deepEqual(settings.actions.map((action) => [action.label, action.call.kind]), [["Theme", "settings-theme"], ["Idle Screen: 3 Minutes", "settings-idle"], ["Back to Now Playing: 2.5 Minutes", "settings-return"], ["Lyrics: Off", "settings-lyrics"], ["Visualizer: Off", "settings-visualizer"]]);
   assert.equal(browse.settingsMenu(0, 0).actions[2].label, "Back to Now Playing: Off");
   const back = browse.returnMenu(150000);
   assert.equal(back.title, "Back to Now Playing");
@@ -357,7 +357,7 @@ test("a section heading is a light rounded pill that scrolls with its tiles, nev
   assert.match(pill, /color: #fff; background: rgba\(216, 177, 255, 0\.22\);/);
   for (const [, rule] of css.matchAll(/\.tvGridHeading[^{]*\{([^}]*)\}/g)) assert.equal(/sticky|rgba\(8, 7, 15|rgba\(22, 18, 34/.test(rule), false);
   assert.equal(/scroll-padding-top/.test(css.match(/\.tvGrid \{([^}]*)\}/)[1]), false);
-  assert.match(read("tv.html"), /\/tv\.css\?v=19"/);
+  assert.match(read("tv.html"), /\/tv\.css\?v=20"/);
 });
 
 test("once a section's heading has scrolled out of the results, a fixed label beside the search box names that section, and a new list hides it", () => {
@@ -378,12 +378,12 @@ test("each titled section is its own grid box with its heading first, so the lab
   const css = read("tv.css");
   assert.equal(css.match(/\.tvGridSection \{([^}]*)\}/)[1].trim(), css.match(/\.tvGrid \{[^}]*?(grid-template-columns: [^;]+;)/)[1] === "grid-template-columns: repeat(6, minmax(0, 1fr));"
     ? "grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3vh 1.6vw; align-content: start;" : "columns differ from .tvGrid");
-  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=22"/);
+  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=23"/);
 });
 
 test("moving onto a section's first row scrolls that section's heading back into view, so coming back up never leaves a heading hidden", () => {
   const source = read("tvBrowse.js");
   assert.match(source, /function showHeadingFor\(element\) \{\s*const heading = element\.closest\("\.tvGridSection"\)\?\.firstElementChild;\s*const first = heading\?\.nextElementSibling;\s*if \(!first \|\| element\.getBoundingClientRect\(\)\.top - first\.getBoundingClientRect\(\)\.top > 1\) return;\s*const above = heading\.getBoundingClientRect\(\)\.top - \$\("tvGrid"\)\.getBoundingClientRect\(\)\.top;\s*if \(above < 0\) \$\("tvGrid"\)\.scrollTop \+= above;/);
   assert.match(source, /function focused\(element\) \{\s*if \(element\?\.dataset\.tvTile !== undefined\) showHeadingFor\(element\);/);
-  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=22"/);
+  assert.match(read("tv.html"), /\/tvBrowse\.js\?v=23"/);
 });

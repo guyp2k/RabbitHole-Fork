@@ -281,6 +281,123 @@
     $("tvArtist").hidden = drawn;
   }
 
+  const lyrics = { key: "", data: null, shown: "", line: -2, offset: -1, peaks: null, colorFor: "" };
+  const VISUALIZERS = ["off", "bars", "glow", "both"], VIZ_BARS = 40;
+
+  function lyricsSettings() {
+    const visualizer = store.get("visualizer", "off");
+    return { on: store.get("lyrics.on", "0") === "1", visualizer: VISUALIZERS.includes(visualizer) ? visualizer : "off" };
+  }
+
+  function setLyrics(on) {
+    store.set("lyrics.on", on ? "1" : "0");
+    lyricsChanged();
+    render();
+  }
+
+  function setVisualizer(choice) {
+    store.set("visualizer", VISUALIZERS.includes(choice) ? choice : "off");
+    render();
+  }
+
+  function lyricsChanged() {
+    const query = lyricsSettings().on ? model.lyricsQuery(state.card) : null;
+    const key = query ? JSON.stringify(query) : "";
+    if (key === lyrics.key) return;
+    lyrics.key = key;
+    lyrics.data = null;
+    if (!query) return;
+    getJson(`/api/lyrics?${new URLSearchParams(query)}`)
+      .then((found) => { if (lyrics.key === key) { lyrics.data = found; render(); } })
+      .catch(() => setTimeout(() => { if (lyrics.key === key && !lyrics.data) { lyrics.key = ""; lyricsChanged(); } }, 65000));
+  }
+
+  function positionNow() {
+    const card = state.card;
+    if (!card || !(card.duration > 0)) return 0;
+    const drift = card.state === "playing" ? Math.max(0, (Date.now() - state.receivedAt) / 1000) : 0;
+    return Math.min(card.duration, card.position + drift);
+  }
+
+  function renderLyrics(view) {
+    const data = lyricsSettings().on && !view.empty ? lyrics.data : null;
+    const showing = !!(data?.found && !data.instrumental && data.lines?.length);
+    document.body.classList.toggle("tvLyricsOn", showing && state.view === "now");
+    const note = data?.instrumental ? "Instrumental" : data && !data.found ? "No Lyrics Found" : "";
+    $("tvLyricsNote").textContent = note;
+    $("tvLyricsNote").hidden = !note;
+    if (!showing) { if (lyrics.shown) { $("tvLyricsLines").replaceChildren(); lyrics.shown = ""; } return; }
+    const title = document.createElement("b");
+    title.textContent = view.title;
+    $("tvLyricsHead").replaceChildren(title, ...(view.artist ? [` · ${view.artist}`] : []), ...(data.synced ? [] : [Object.assign(document.createElement("span"), { textContent: "Not Timed" })]));
+    if (lyrics.shown !== lyrics.key) {
+      $("tvLyricsLines").classList.toggle("tvLyricsPlain", !data.synced);
+      $("tvLyricsLines").replaceChildren(...data.lines.map((line) => { const row = document.createElement("p"); row.textContent = line.text || "♪"; return row; }));
+      lyrics.shown = lyrics.key;
+      lyrics.line = -2;
+      lyrics.offset = -1;
+    }
+    placeLyrics();
+  }
+
+  function placeLyrics() {
+    const data = lyrics.data, box = $("tvLyrics"), lines = $("tvLyricsLines");
+    if (!document.body.classList.contains("tvLyricsOn") || !data?.lines || !box.clientHeight) return;
+    let offset;
+    if (data.synced) {
+      const line = model.lyricLine(data, positionNow());
+      if (line === lyrics.line && lyrics.offset >= 0) return;
+      lyrics.line = line;
+      [...lines.children].forEach((row, i) => { row.classList.toggle("tvLyricNow", i === line); row.classList.toggle("tvLyricPast", i < line); });
+      const row = lines.children[Math.max(0, line)];
+      offset = row ? Math.max(0, row.offsetTop + row.offsetHeight / 2 - box.clientHeight * 0.4) : 0;
+    } else {
+      const fraction = state.card?.duration ? positionNow() / state.card.duration : 0;
+      offset = Math.round(fraction * Math.max(0, lines.scrollHeight - box.clientHeight));
+      if (Math.abs(offset - lyrics.offset) < 2) return;
+    }
+    lyrics.offset = offset;
+    lines.style.transform = `translateY(${-offset}px)`;
+  }
+
+  function vizColor(url) {
+    if (url === lyrics.colorFor) return;
+    lyrics.colorFor = url;
+    const frame = document.querySelector(".tvArtFrame");
+    frame.style.removeProperty("--viz-color");
+    if (!url || !url.startsWith("/api/")) return;
+    const picture = new Image();
+    picture.onload = () => {
+      if (lyrics.colorFor !== url) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 24;
+        const pen = canvas.getContext("2d", { willReadFrequently: true });
+        pen.drawImage(picture, 0, 0, 24, 24);
+        const color = model.artGlow(pen.getImageData(0, 0, 24, 24).data);
+        if (color) frame.style.setProperty("--viz-color", color);
+      } catch {}
+    };
+    picture.src = url;
+  }
+
+  function renderViz() {
+    const { visualizer } = lyricsSettings(), card = state.card;
+    const ready = state.view === "now" && !!card?.title && card.duration > 0 && !!lyrics.peaks;
+    const bars = ready && (visualizer === "bars" || visualizer === "both");
+    const glow = ready && (visualizer === "glow" || visualizer === "both");
+    document.body.classList.toggle("tvVizBars", bars);
+    document.body.classList.toggle("tvVizGlow", glow);
+    if (!bars && !glow) return;
+    const seconds = positionNow(), quiet = card.state === "playing" ? 1 : 0.35;
+    if (bars) {
+      const box = $("tvViz");
+      if (box.children.length !== VIZ_BARS) box.replaceChildren(...Array.from({ length: VIZ_BARS }, () => document.createElement("i")));
+      (model.vizLevels(lyrics.peaks, seconds, card.duration, VIZ_BARS) || []).forEach((level, i) => { box.children[i].style.transform = `scaleY(${(0.06 + 0.94 * level * quiet).toFixed(3)})`; });
+    }
+    if (glow) document.querySelector(".tvArtFrame").style.setProperty("--viz", (model.peakAt(lyrics.peaks, seconds, card.duration) * quiet).toFixed(3));
+  }
+
   function swapAnimation() {
     const main = document.querySelector(".tvMain");
     main.classList.remove("tvSwap");
@@ -301,6 +418,8 @@
     $("tvArtist").textContent = view.artist || "";
     $("tvAlbum").textContent = view.album || "";
     renderArtistArt(view);
+    renderLyrics(view);
+    vizColor(view.art || "");
     const art = $("tvArt");
     if (view.art) { if (art.getAttribute("src") !== view.art) { art.src = view.art; crossfade(".tvBackdropLayer", view.art); } }
     else if (art.hasAttribute("src")) { art.removeAttribute("src"); crossfade(".tvBackdropLayer", ""); }
@@ -365,6 +484,7 @@
         if (waveKey !== waveFor) return;
         if (!result?.peaks && triesLeft > 1) return void setTimeout(() => { if (waveKey === waveFor) loadWave(url, waveFor, triesLeft - 1); }, WAVE_RETRY_MS);
         wave.setPeaks(result?.peaks || null);
+        lyrics.peaks = Array.isArray(result?.peaks) && result.peaks.length ? result.peaks : null;
         $("tvWaveNote").textContent = model.waveNote(result);
       })
       .catch(() => {});
@@ -381,6 +501,7 @@
     if (nextKey !== waveKey) {
       waveKey = nextKey;
       wave.setPeaks(null);
+      lyrics.peaks = null;
       $("tvWaveNote").textContent = "";
       if (nextWave) loadWave(nextWave, nextKey, WAVE_TRIES);
     }
@@ -428,6 +549,7 @@
     state.receivedAt = Date.now();
     trackChanged();
     artistChanged();
+    lyricsChanged();
     sourceChanged();
     profilesChanged();
     render();
@@ -453,6 +575,7 @@
       state.receivedAt = Date.now();
       trackChanged();
       artistChanged();
+      lyricsChanged();
       profilesChanged();
       render();
     } catch (error) {
@@ -732,6 +855,7 @@
   }
 
   setInterval(tick, 1000);
+  setInterval(() => { if (!document.hidden) { placeLyrics(); renderViz(); } }, 100);
   setInterval(() => { if (!document.hidden) void refreshWeather(); }, 600000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void refreshWeather(); });
   void refreshWeather();
@@ -752,6 +876,9 @@
     artistArt: artistArtSettings,
     setArtistArt,
     setArtistRotate,
+    lyrics: lyricsSettings,
+    setLyrics,
+    setVisualizer,
     queue: () => {
       if (state.system === "lyrion") return { system: "lyrion", status: state.lyrionStatus, total: Number(state.lyrionStatus?.queueCount) || 0 };
       const zone = state.zones.find((item) => item.zone_id === state.card?.id);

@@ -88,6 +88,8 @@ The ⚙ button opens **Settings**:
 - **Theme**: the same themes as the web page. The logo in the corner opens this menu too.
 - **Idle Screen**: Off, 1, 3, 5, 10 or 15 minutes (default 3). After that long without a remote press on Now Playing, the screen shows only the album art, the song, a large clock and the weather. Any key brings the controls back. Each TV keeps its own setting.
 - **Artist Art**: the photo and logo of the artist playing. Shown when the server has it set up. See [Artist art](#artist-art).
+- **Lyrics**: On or Off (default Off). See [Lyrics](#lyrics).
+- **Visualizer**: Off, Bars, Glow or Glow + Bars (default Off). See [Lyrics](#lyrics).
 - **Back to Now Playing**: Off, 1, 2.5, 5 or 10 minutes (default 2.5). After that long without a remote press or a voice command, Browse and any open menu close and the TV goes back to Now Playing, so a TV left on Browse still reaches the idle screen. Browse remembers its section; the search text is cleared.
 
 ![Idle screen](screenshots/tv-idle.jpg)
@@ -168,6 +170,15 @@ Only an artist with exactly the same name is used. Two artists can still share a
 When several artists share a track, the photo is of the first one and the names stay as text.
 
 Photos and logos are made and uploaded by TheAudioDB's community.
+
+## Lyrics
+
+With **Settings > Lyrics** on, Now Playing shows the words beside the album art in place of the song details. The route to the device and Up Next stay on screen. Timed lyrics follow the song: the current line is large and lit, sung lines fade, and the list scrolls by itself. Lyrics without timing are marked **Not Timed** and scroll at the pace of the song. A song with none says **No Lyrics Found**, an instrumental says **Instrumental**, and the usual details stay.
+
+Lyrics come from [LRCLIB](https://lrclib.net), a free lyrics site. Rabbit Hole sends it the artist, title, album and length of the song playing, nothing else, and only while Lyrics is on. When the exact album is not found, it searches for the same title by the first artist and takes only a recording within two seconds of the same length, so a live or extended version never gets the wrong words. Answers are kept on the server: found lyrics for 60 days, songs without any for 7. Radio and other streams without a length are never looked up.
+
+**Settings > Visualizer** adds bars under the album art, a glow around it in the art's own colour, or both. They move with the shape of the song taken from its waveform, the same one the seek bar draws, not a live sound analysis, so a song with no waveform shows neither.
+
 
 ## Weather
 
