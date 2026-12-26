@@ -184,13 +184,20 @@ test("a photo that does not load is skipped, and when none load there is no phot
   assert.equal(tv.artistArtView(art, { turn: 1, failed: new Set(art.photos) }).photo, "");
 });
 
+test("each return to an artist starts on the photo after the last one shown, unless a photo was picked or rotation is off", () => {
+  const visit = { every: 120000, choice: "", last: 0, photos: 4 };
+  assert.deepEqual([undefined, 0, 1, 2, 3].map((last) => tv.photoStart({ ...visit, last })), [0, 1, 2, 3, 0]);
+  assert.equal(tv.photoStart({ ...visit, last: 3, photos: 2 }), 0, "a shorter list than last time still lands on a photo");
+  for (const change of [{ every: 0 }, { choice: "2" }, { choice: "none" }, { photos: 1 }, { photos: 0 }]) assert.equal(tv.photoStart({ ...visit, ...change }), 0, JSON.stringify(change));
+});
+
 test("a photo turns only when rotation is on, its time is up, there is another one, and Now Playing is in view without a menu", () => {
   const due = { every: 60000, turnedAt: 1000, now: 61000, photos: 2, choice: "", view: "now", menuOpen: false };
   assert.equal(tv.photoTurnDue(due), true);
   for (const change of [{ every: 0 }, { now: 60999 }, { photos: 1 }, { choice: "none" }, { choice: "hidden" }, { view: "browse" }, { menuOpen: true }]) assert.equal(tv.photoTurnDue({ ...due, ...change }), false, JSON.stringify(change));
 });
 
-test("Rotate Photos is off until chosen, names its time, and the menu marks the photo on screen", () => {
+test("Rotate Photos turns every 2 minutes until another time is chosen, names its time, and the menu marks the photo on screen", () => {
   const menu = browse.artistArtMenu({ on: true, artist: "Mira Vale", photos: 3, logo: true, choice: "", shown: 2, rotate: 30000 });
   assert.deepEqual(menu.actions.map((action) => action.label), ["Photo 1", "Photo 2", "Photo 3 (Current)", "No Photo", "Wrong Artist: Hide It All", "Rotate Photos: 30 Seconds", "Turn Off for Every Artist"]);
   assert.equal(menu.focus, 2);
@@ -198,5 +205,7 @@ test("Rotate Photos is off until chosen, names its time, and the menu marks the 
   const times = browse.rotateMenu(60000);
   assert.deepEqual(times.actions.map((action) => action.label), ["Off", "30 Seconds", "1 Minute (Current)", "2 Minutes", "5 Minutes"]);
   assert.deepEqual(times.actions[1].call, { kind: "artist-rotate", ms: 30000 });
-  assert.match(read("public", "tv.js"), /store\.get\("artistArt\.rotate", "0"\)/);
+  assert.equal(tv.ROTATE_AFTER_MS, 120000);
+  assert.ok(browse.rotateMenu(tv.ROTATE_AFTER_MS).actions.some((action) => action.label === "2 Minutes (Current)"));
+  assert.match(read("public", "tv.js"), /store\.get\("artistArt\.rotate", String\(model\.ROTATE_AFTER_MS\)\)/);
 });

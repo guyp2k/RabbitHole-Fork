@@ -165,7 +165,7 @@ With `THEAUDIODB_API_KEY` set on the server, Now Playing shows a photo of the ar
 
 Only an artist with exactly the same name is used. Two artists can still share a name, so **Settings > Artist Art** lets you pick another photo, choose **No Photo**, hide the art for an artist with **Wrong Artist: Hide It All**, or turn it off for every artist. Each TV keeps its own choices.
 
-**Rotate Photos**, in the same menu, shows the artist's photos in turn: every 30 seconds, 1, 2 or 5 minutes (off by default). It starts with the photo you picked, also runs on the idle screen, and never brings back art you hid with **No Photo** or **Wrong Artist**.
+**Rotate Photos**, in the same menu, shows the artist's photos in turn: every 30 seconds, 1, 2 (the default) or 5 minutes, or not at all. It starts with the photo you picked; when you have not picked one, each return to an artist starts with the photo after the last one that TV showed. It also runs on the idle screen, and never brings back art you hid with **No Photo** or **Wrong Artist**.
 
 When several artists share a track, the photo is of the first one and the names stay as text.
 

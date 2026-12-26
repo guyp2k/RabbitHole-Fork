@@ -177,13 +177,28 @@
 
   const artistArt = { enabled: false, artist: "", found: null, photo: "", logo: "", drawn: "", turn: 0, turnedAt: 0, failed: new Set() };
 
+  const REMEMBERED_ARTISTS = 300;
+
   function artistChoices() {
     try { return JSON.parse(store.get("artistArt.choices", "{}")) || {}; } catch { return {}; }
   }
 
+  function lastPhotos() {
+    try { return new Map(JSON.parse(store.get("artistArt.last", "[]"))); } catch { return new Map(); }
+  }
+
+  function rememberPhoto() {
+    const { artist, photos, choice, rotate, turn } = artistArtSettings();
+    if (!artist || photos < 2 || choice || !(rotate > 0)) return;
+    const last = lastPhotos();
+    last.delete(artist);
+    last.set(artist, turn % photos);
+    store.set("artistArt.last", JSON.stringify([...last].slice(-REMEMBERED_ARTISTS)));
+  }
+
   function artistArtSettings() {
     const photos = artistArt.found?.photos || [];
-    const settings = { enabled: artistArt.enabled, on: store.get("artistArt.on", "1") === "1", artist: artistArt.artist, photos: photos.length, logo: !!artistArt.found?.logo, choice: artistChoices()[artistArt.artist] || "", turn: artistArt.turn, failed: artistArt.failed, rotate: Number(store.get("artistArt.rotate", "0")) || 0 };
+    const settings = { enabled: artistArt.enabled, on: store.get("artistArt.on", "1") === "1", artist: artistArt.artist, photos: photos.length, logo: !!artistArt.found?.logo, choice: artistChoices()[artistArt.artist] || "", turn: artistArt.turn, failed: artistArt.failed, rotate: Number(store.get("artistArt.rotate", String(model.ROTATE_AFTER_MS))) || 0 };
     return { ...settings, shown: photos.indexOf(model.artistArtView(artistArt.found, settings).photo) };
   }
 
@@ -203,6 +218,7 @@
     if (!model.photoTurnDue({ every: rotate, turnedAt: artistArt.turnedAt, now: Date.now(), photos, choice, view: state.view, menuOpen: !$("tvMenu").hidden })) return;
     artistArt.turn += 1;
     artistArt.turnedAt = Date.now();
+    rememberPhoto();
     render();
   }
 
@@ -214,6 +230,7 @@
       if (choice && choice !== "0") choices[artistArt.artist] = choice;
       store.set("artistArt.choices", JSON.stringify(choices));
       restartPhotos();
+      rememberPhoto();
     }
     artistChanged();
     render();
@@ -227,7 +244,15 @@
     restartPhotos();
     if (!artist) return;
     getJson(`/api/artist-art?name=${encodeURIComponent(artist)}`)
-      .then((found) => { if (artistArt.artist === artist) { artistArt.found = found; artistArt.turnedAt = Date.now(); render(); } })
+      .then((found) => {
+        if (artistArt.artist !== artist) return;
+        artistArt.found = found;
+        const { rotate, choice, photos } = artistArtSettings();
+        artistArt.turn = model.photoStart({ every: rotate, choice, last: lastPhotos().get(artist), photos });
+        artistArt.turnedAt = Date.now();
+        rememberPhoto();
+        render();
+      })
       .catch(() => setTimeout(() => { if (artistArt.artist === artist && !artistArt.found) { artistArt.artist = ""; artistChanged(); } }, 65000));
   }
 
