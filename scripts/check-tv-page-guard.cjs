@@ -59,10 +59,15 @@ const page = `<!doctype html><meta name="viewport" content="width=device-width">
     for (const [url, body] of [
       [change, { volume: -20 }], [change, { adaptive: true }], ["/api/volume", { level: "-20" }], ["/api/instances/a/undo"], ["/api/instances/a/restartcap", { maxDb: 0 }], ["/api/instances/a/presets/8/apply"], ["/api/instances/a/presets/99/apply"],
       ["/api/livepresets/Adaptive/apply"], ["/api/presets", { includeVolume: true }], ["/api/config/live", { fields: { adaptive_volume: "0" } }], [stage, { live: { adaptive_volume: { value: "1" } } }], [stage, { http: { defaults_volume: "-10" } }],
-      [stage, { http: { fixed_volume_enabled: "0" } }], [stage, { http: { dsd_gain_6db: "1" } }], ["/api/config/apply", {}], ["/api/restore"], ["/api/speakers", {}]
+      [stage, { http: { fixed_volume_enabled: "0" } }], [stage, { http: { dsd_gain_6db: "1" } }], ["/api/config/apply", {}], ["/api/profile/load", { name: "Evening" }], ["/api/restore"], ["/api/speakers", {}]
     ]) assert.equal(await call("POST", url, body), false, `${url} ${JSON.stringify(body)} is locked`);
     saved["/api/config/pending"] = { live: {}, http: { samplerate: "0" } };
     assert.equal(await call("POST", "/api/config/apply", {}), true, "applying staged changes without volume is allowed");
+    assert.equal(await call("POST", "/api/config/apply", { switch_to: "Evening" }), false, "an apply that also loads a whole preset is locked");
+    assert.equal(await call("POST", "/api/config/apply", { switch_to: "", save: { name: "Mine" } }), true, "an apply that only clears the preset name, or saves one, is allowed");
+
+    const refusal = await tab.evaluate(async () => (await fetch("/api/volume", { method: "POST" })).json());
+    assert.deepEqual([refusal.error, refusal.detail], Array(2).fill("Locked on the TV because it can change the volume"), "HQPweb and HQPTuner both find the reason");
 
     const before = sent.length;
     await tab.evaluate(() => { for (const body of ['{"volume":-10}', '{"shaper":"4"}']) { const call = new XMLHttpRequest(); call.open("POST", "/api/xhr"); call.send(body); } });

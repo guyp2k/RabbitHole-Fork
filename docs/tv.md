@@ -163,7 +163,7 @@ When the server restarts with a new version of the TV page, every open TV page r
 
 In the [Android TV app](../android-tv/README.md) (0.1.3 or later), when the zone plays through HQPlayer, the zone's name in the signal chain opens a menu of the HQPlayer pages the server knows: HQPweb, HQPTuner and HQPlayer's web interface (`HQPWEB_URL`, `HQPTUNER_URL`, `HQPLAYER_WEB_URL`). The page opens full screen. The arrows move a pointer, faster while held, and scroll at the top and bottom edges; **OK** presses; **Back** returns to Now Playing.
 
-Changes made there are real HQPlayer changes. Volume is locked: the pointer does not press a volume control, and the app drops requests that set the volume, its limits, its startup level, gain or loudness, along with HQPweb's Undo and restart volume cap, a preset that saved a volume, and HQPTuner's Restore and speaker settings. Loading a whole HQPTuner preset is allowed, as switching profiles is, and brings that preset's own settings with it.
+Changes made there are real HQPlayer changes. Volume is locked: the pointer does not press a volume control, and the app drops requests that set the volume, its limits, its startup level, gain or loudness, along with HQPweb's Undo and restart volume cap, a preset that saved a volume, and HQPTuner's Restore, speaker settings and loading of a whole preset. Load those from a computer.
 
 HQPlayer's web interface asks for a login on some of its pages, such as Configuration. The app does not sign in, so those stay closed. HQPTuner may ask for HQPlayer's username and password the first time on each TV; leave Host empty. A TV browser does not show the menu.
 

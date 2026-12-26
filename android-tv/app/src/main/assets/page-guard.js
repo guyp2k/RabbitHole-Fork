@@ -2,7 +2,7 @@
   if (window.rabbitHoleGuard) return;
   const VOLUME = /volume|\bvol\b/i;
   const LOUDNESS = /volume|\bvol\b|gain|loudness|^adaptive$/i;
-  const LOCKED_CALLS = /\/(undo|restartcap|restore|speakers)$/;
+  const LOCKED_CALLS = /\/(undo|restartcap|restore|speakers|profile\/load)$/;
   const CONTROLS = "input, select, button, [role=slider], [role=spinbutton]";
   const FIELDS = "input, select, textarea, [role=slider], [role=spinbutton]";
 
@@ -54,6 +54,7 @@
     if (!value || typeof value !== "object") return false;
     return Object.entries(value).some(([key, inner]) => {
       if (key === "includeVolume") return inner !== false;
+      if (key === "switch_to") return !!inner;
       if (key === "volume" && (inner === "hqplayer" || inner === "fixed")) return false;
       if (LOUDNESS.test(key)) return inner !== null;
       return (/^(action|command|cmd)$/i.test(key) && VOLUME.test(String(inner))) || namesLoudness(inner);
@@ -96,7 +97,8 @@
     const method = String(init.method || request?.method || "GET").toUpperCase();
     const body = init.body ?? (request && method !== "GET" && method !== "HEAD" ? await request.clone().text() : undefined);
     if (await changesLoudness(method, new URL(request?.url || input, location.href), body)) {
-      return new Response(JSON.stringify({ error: "Volume is locked on the TV" }), { status: 423, headers: { "content-type": "application/json" } });
+      const message = "Locked on the TV because it can change the volume";
+      return new Response(JSON.stringify({ error: message, detail: message }), { status: 423, headers: { "content-type": "application/json" } });
     }
     return realFetch(input, init);
   };
