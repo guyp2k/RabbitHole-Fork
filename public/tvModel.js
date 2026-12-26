@@ -314,6 +314,8 @@
 
   const RETURN_AFTER_MS = 150000;
 
+  const ROTATE_AFTER_MS = 120000;
+
   function returnDue({ lastInput = 0, now = 0, view = "", menuOpen = false } = {}, after = RETURN_AFTER_MS) {
     return Number(after) > 0 && (view !== "now" || menuOpen) && now - lastInput >= after;
   }
@@ -328,6 +330,10 @@
     const first = photos[Number(choice)] ? Number(choice) : 0;
     const usable = [...photos.slice(first), ...photos.slice(0, first)].filter((photo) => !failed.has(photo));
     return { photo: choice === "none" ? "" : usable[turn % usable.length] || "", logo: art.logo || "" };
+  }
+
+  function photoStart({ every, choice, last, photos }) {
+    return every > 0 && !choice && photos > 1 && Number.isInteger(last) ? (last + 1) % photos : 0;
   }
 
   function photoTurnDue({ every, turnedAt, now, photos, choice, view, menuOpen }) {
@@ -411,5 +417,5 @@
     return menu ? `[${menu}]` : "";
   }
 
-  return { artGlow, lyricsQuery, untimed, lyricLine, peakAt, vizLevels, artistArtView, photoTurnDue, logoBounds, focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  return { artGlow, lyricsQuery, untimed, lyricLine, peakAt, vizLevels, artistArtView, photoStart, photoTurnDue, logoBounds, focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, ROTATE_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });
