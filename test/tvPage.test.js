@@ -492,14 +492,14 @@ test("on a Roon zone the signal chain starts with where Roon says the track come
   assert.match(source, /const parts = \[state\.system === "roon" \? state\.source\?\.content : "", state\.system === "roon" \? "Roon" : "Lyrion", card\.room\];/);
   assert.match(source, /shown = parts\.filter\(Boolean\)/);
   assert.match(source, /shown\.forEach\(\(part, index\) =>/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=29"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=30"/);
 });
 
 test("Up and Down from a result move through the result rows first, scrolled out of view or not, and only leave the results from the top or bottom row", () => {
   const source = read("tv.js");
   assert.match(source, /const grid = \(direction === "up" \|\| direction === "down"\) && from\.closest\("#tvGrid"\);/);
   assert.match(source, /const best = \(grid && pick\(\[\.\.\.grid\.querySelectorAll\("\[data-tv-focus\]"\)\]\.filter\(focusable\)\)\) \|\| pick\(candidates\(\)\);/);
-  assert.match(read("tv.html"), /\/tv\.js\?v=29"/);
+  assert.match(read("tv.html"), /\/tv\.js\?v=30"/);
   const tile = (x, y) => ({ rect: { left: x, top: y, width: 200, height: 200 } });
   const from = { left: 400, top: 640, width: 200, height: 200 };
   const above = tile(400, 330), key = tile(400, 420);
@@ -531,7 +531,7 @@ test("the last chip of the chain lights like a DAC LED on every player: PCM up t
   assert.match(source, /if \(led && index === shown\.length - 1\) bold\.dataset\.led = led;/);
   const css = read("tv.css");
   for (const [name, color] of [["yellow", "#ffd84a"], ["white", "#ffffff"], ["cyan", "#3fe0ff"], ["red", "#ff4a4a"]]) assert.ok(css.includes(`.tvChain b[data-led="${name}"] { --led: ${color}; }`), name);
-  assert.match(read("tv.html"), /\/tvModel\.js\?v=16"[\s\S]*\/tv\.js\?v=29"/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=17"[\s\S]*\/tv\.js\?v=30"/);
 });
 
 test("the last chip of the chain names the rate reaching the device, not the output type: DSD64 and up by multiple, PCM in kHz, on HQPlayer, Roon and Lyrion, and Roon falls back to the output name only when the rate is not known", () => {
@@ -548,5 +548,5 @@ test("the last chip of the chain names the rate reaching the device, not the out
   const source = read("tv.js");
   assert.match(source, /const rate = model\.rateLabel\(model\.deviceRate\(state\.system, h, state\.source, lyrion\) \|\| \{\}\);/);
   assert.match(source, /if \(h && h\.rate\) parts\.push\("HQPlayer", rate\);\s*else if \(choosable\) parts\.push\("HQPlayer"\);\s*else if \(state\.system === "roon"\) parts\.push\(state\.source\?\.device, rate \|\| state\.source\?\.output\);\s*else parts\.push\(rate\);/);
-  assert.match(read("tv.html"), /\/tvModel\.js\?v=16"[\s\S]*\/tv\.js\?v=29"/);
+  assert.match(read("tv.html"), /\/tvModel\.js\?v=17"[\s\S]*\/tv\.js\?v=30"/);
 });

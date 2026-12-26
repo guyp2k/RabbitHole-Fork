@@ -61,6 +61,12 @@
     return { outputId: output.output_id, value: volume.value ?? null, min: volume.min ?? 0, max: volume.max ?? 100, step: volume.step ?? 1, type: volume.type || "", muted: !!volume.is_muted };
   }
 
+  function radioSongLength(now) {
+    const enriched = now.radio_enrichment || {};
+    const ms = Number(now.radio_lookup?.durationMs) || (enriched.verified ? Number(enriched.durationMs) : 0);
+    return ms > 0 ? ms / 1000 : 0;
+  }
+
   function roonCard(zone) {
     if (!zone) return null;
     const now = zone.now_playing || null;
@@ -79,6 +85,7 @@
       art: now ? roonArt(now) : "",
       position: Math.max(0, Number(now?.seek_position || 0)),
       duration: live ? 0 : length,
+      songLength: live ? radioSongLength(now) : length,
       live,
       canSeek: !!zone.is_seek_allowed && length > 0 && !live,
       stars,
@@ -354,8 +361,14 @@
   }
 
   function lyricsQuery(card) {
-    if (!card || !card.title || !card.artist || card.live || !(Number(card.duration) > 0)) return null;
-    return { artist: card.artist, title: card.title, album: card.album || "", duration: String(Math.round(card.duration)) };
+    const seconds = Number(card?.live ? card.songLength : card?.duration);
+    if (!card || !card.title || !card.artist || !(seconds > 0)) return null;
+    return { artist: card.artist, title: card.title, album: card.album || "", duration: String(Math.round(seconds)) };
+  }
+
+  function untimed(lyrics) {
+    if (!lyrics?.synced) return lyrics;
+    return { ...lyrics, synced: false, lines: lyrics.lines.map(({ text }) => ({ text })) };
   }
 
   function lyricLine(lyrics, seconds) {
@@ -398,5 +411,5 @@
     return menu ? `[${menu}]` : "";
   }
 
-  return { artGlow, lyricsQuery, lyricLine, peakAt, vizLevels, artistArtView, photoTurnDue, logoBounds, focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
+  return { artGlow, lyricsQuery, untimed, lyricLine, peakAt, vizLevels, artistArtView, photoTurnDue, logoBounds, focusSelector, ambientDue, returnDue, trackSwap, waveNote, AMBIENT_AFTER_MS, RETURN_AFTER_MS, weatherChip, clock, roonSummary, roonCard, lyrionCard, formatChips, roonQuality, rateLed, deviceLed, deviceRate, rateLabel, view, seekHeld, pickZone, pickPlayer, keyAction, keyDirection, isBack, nextFocus };
 });
